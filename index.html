@@ -791,7 +791,7 @@
   <img class="install-icon" src="./icon-192.png" alt="" width="38" height="38">
   <div class="install-copy">
     <div id="installTitle" class="install-title">홈 화면에 앱으로 추가</div>
-    <div id="installDesc" class="install-desc">커뮤니티 인기글을 앱처럼 바로 열어요</div>
+    <div id="installDesc" class="install-desc">앱처럼 바로 열어요</div>
   </div>
   <button id="installAction" class="install-action" type="button">추가</button>
   <button id="installClose" class="install-close" type="button" aria-label="설치 안내 닫기">
@@ -2461,7 +2461,7 @@
       installAction.hidden = true;
     } else {
       installTitle.textContent = "홈 화면에 앱으로 추가";
-      installDesc.textContent = "커뮤니티 인기글을 앱처럼 바로 열어요";
+      installDesc.textContent = "앱처럼 바로 열어요";
       installAction.hidden = false;
     }
     installBar.hidden = false;
@@ -2482,7 +2482,8 @@
         if (ev.userChoice && typeof ev.userChoice.then === "function") {
           ev.userChoice.then(function (choice) {
             hideInstallBar();
-            if (!choice || choice.outcome !== "accepted") lsSet(INSTALL_DISMISS_KEY, String(Date.now()));
+            if (choice && choice.outcome === "accepted") showToast("홈 화면에 추가했어요");
+            else lsSet(INSTALL_DISMISS_KEY, String(Date.now()));
           }).catch(function () { hideInstallBar(); });
         } else {
           hideInstallBar();
