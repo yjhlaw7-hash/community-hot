@@ -543,7 +543,7 @@
     .site-chip { height: 38px; }
   }
 
-  /* ── 오늘의 핫이슈 3줄 요약 · 광고 슬롯 ── */
+  /* ── 실시간 뉴스 3줄 요약 · 광고 슬롯 ── */
   .hot-summary {
     margin: 14px 0 2px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--surface); overflow: hidden;
@@ -609,6 +609,8 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .hs-views { flex: none; margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+  .hs-ext { flex: none; color: var(--ink-3); }
+  a.hs-line:hover .hs-ext { color: var(--ink); }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .hs-site { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
   }
@@ -635,9 +637,11 @@
     .hs-title { font-size: 14px; }
     .hs-body { padding: 8px 8px 10px; }
     .hs-line { gap: 6px; padding: 6px 7px; }
-    .hs-text { font-size: 13px; }
-    .hs-views { font-size: 11px; }
-    .ad-slot { margin: 8px 0 10px; }
+    .hs-text {
+      font-size: 13px; line-height: 1.35; white-space: normal;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    .hs-views { font-size: 11px; }    .ad-slot { margin: 8px 0 10px; }
     .ad-slot.top .ad-ph { height: 70px; }
     .ad-slot.mid .ad-ph { height: 92px; }
   }
@@ -762,7 +766,7 @@
 <main class="wrap board">
   <section id="hotSummary" class="hot-summary" aria-labelledby="hotSummaryTitle" hidden>
     <div class="hs-head">
-      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">HOT</span>오늘의 핫이슈 3줄 요약</h2>
+      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 뉴스 3줄 요약</h2>
       <span id="hotSummaryMeta" class="hs-meta"></span>
       <button id="hotSummaryToggle" class="hs-toggle" type="button" aria-expanded="true" aria-controls="hotSummaryBody">접기</button>
     </div>
@@ -781,8 +785,8 @@
   <div id="list" aria-live="polite"></div>
 
   <footer class="foot">
-    더쿠·클리앙·뽐뿌·엠팍·인벤·인티·웃대·이토·82쿡·SLR·보배·오유·와고·펨코·루리(이슈링크 커뮤니티 베스트 15곳)와<br>
-    네이트판·개드립·아카라이브·디시인사이드를 30분마다 자동으로 모아 보여줘요.<br>
+    <span id="footSites"></span> 19개 커뮤니티의 인기글을 30분마다 자동으로 모아 보여줘요.<br>
+    위쪽 ‘실시간 뉴스 3줄 요약’은 연합뉴스·SBS RSS에서 모은 최신 기사로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
   </footer>
@@ -821,12 +825,19 @@
   ];
   var SITE_NAME = {};
   SITE_LIST.forEach(function (s) { SITE_NAME[s[0]] = s[1]; });
+  // 커뮤니티 칩·푸터 순서: 한글 가나다순 (localeCompare('ko'), 숫자·영문은 앞뒤 자연 순서)
+  var SITE_LIST_KO = SITE_LIST.slice().sort(function (a, b) {
+    return a[1].localeCompare(b[1], "ko") || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  });
   var SITE_HUE = {
     theqoo: 280, clien: 195, ppomppu: 28, mlbpark: 235, inven: 140, instiz: 170,
     humoruniv: 48, etoland: 8, "82cook": 100, slr: 255, bobae: 320, todayhumor: 75,
     ygosu: 300, pann: 12, dogdrip: 92, arca: 262, fmkorea: 345, ruliweb: 215, dcinside: 222
   };
   var TAIL_SITES = { fmkorea: 1, ruliweb: 1, dcinside: 1 };
+  // (커뮤니티 칩은 가나다순으로 정렬해 보여 주므로 tail 우측 정렬은 쓰지 않는다)
+  // 실시간 뉴스 요약 카드의 언론사 색 (연합뉴스 파랑 · SBS 빨강)
+  var NEWS_HUE = { yna: 215, sbs: 4 };
   var SORT_LIST = [["adj", "인기"], ["read", "조회"], ["comment", "댓글"], ["time", "최신"]];
   var HOUR_LIST = [[1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
   var DEFAULT_EXCLUDE = ["fmkorea", "ruliweb", "dcinside"];
@@ -1004,6 +1015,7 @@
     topicCounts: {},          // 주제별 건수
     muteOpen: false,
     summaryFile: undefined,   // data/summary.json (undefined=아직 확인 전, null=없음·비어 있음)
+    embeddedSummary: null,    // data/posts.json 의 news (summary.json 과 같은 내용 — 더 최신인 쪽을 표시)
     summaryOpen: lsGet("ui:summaryOpen") !== "0"
   };
 
@@ -1106,15 +1118,12 @@
     });
     siteChips.appendChild(all);
 
-    SITE_LIST.forEach(function (pair) {
-      if (TAIL_SITES[pair[0]]) {
-        var gap = document.createElement("span");
-        gap.className = "site-gap";
-        gap.setAttribute("aria-hidden", "true");
-        siteChips.appendChild(gap);
-      }
+    var footSitesEl = document.getElementById("footSites");
+    if (footSitesEl) footSitesEl.textContent = SITE_LIST_KO.map(function (s) { return s[1]; }).join("·") + "";
+    // 커뮤니티 칩은 '전체 보기' 다음에 한글 가나다순. 실패 표시(down)가 붙은 칩도 같은 순서 안에 놓인다.
+    SITE_LIST_KO.forEach(function (pair) {
       var b = makeChip(pair[1], { "data-site": pair[0], "aria-pressed": "false", "aria-label": pair[1] + " 포함/제외" });
-      b.className = "site-chip" + (TAIL_SITES[pair[0]] ? " tail" : "");
+      b.className = "site-chip";
       b.style.setProperty("--h", String(SITE_HUE[pair[0]] || 220));
       b.addEventListener("click", function () {
         if (state.exclude.has(pair[0])) state.exclude.delete(pair[0]);
@@ -1387,6 +1396,7 @@
       return f && typeof f.site === "string";
     }) : [];
     state.partial = state.sitesFailed.map(function (f) { return f.site; });
+    state.embeddedSummary = normalizeSummary(data.news);
     state.mergedKey = "";
     topicCache = {};
     detectNew(state.items);
@@ -1581,8 +1591,8 @@
     return it.time_rel || "";
   }
 
-  // ── 오늘의 핫이슈 3줄 요약 (data/summary.json 우선, 없거나 비면 posts.json 자동 요약) ──
-  var KW_STOP = { "진짜": 1, "정말": 1, "그냥": 1, "이거": 1, "저거": 1, "이것": 1, "그것": 1, "오늘": 1, "어제": 1, "요즘": 1, "지금": 1, "우리": 1, "나는": 1, "내가": 1, "제가": 1, "사람": 1, "생각": 1, "경우": 1, "문제": 1, "때문": 1, "정도": 1, "시간": 1, "얘기": 1, "이야기": 1, "사건": 1, "현실": 1, "반응": 1, "소감": 1, "근황": 1, "대참사": 1, "썰": 1, "뭐가": 1, "뭐": 1, "무슨": 1, "합니다": 1, "했는데": 1, "하는": 1, "있는": 1, "없는": 1, "되는": 1, "될": 1, "이런": 1, "저런": 1, "어떤": 1, "모든": 1, "다시": 1, "너무": 1, "아직": 1, "이미": 1, "제발": 1, "한번": 1, "혹시": 1, "최근": 1, "결국": 1, "나라": 1, "자기": 1, "대통령": 1, "생방송": 1, "사태": 1, "방법": 1, "수밖": 1, "물리적": 1 };
+  // ── 실시간 뉴스 3줄 요약 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
+  var KW_STOP = { "진짜": 1, "정말": 1, "그냥": 1, "이거": 1, "저거": 1, "이것": 1, "그것": 1, "오늘": 1, "어제": 1, "내일": 1, "요즘": 1, "지금": 1, "우리": 1, "나는": 1, "내가": 1, "제가": 1, "사람": 1, "생각": 1, "경우": 1, "문제": 1, "때문": 1, "정도": 1, "시간": 1, "얘기": 1, "이야기": 1, "사건": 1, "현실": 1, "반응": 1, "소감": 1, "근황": 1, "대참사": 1, "썰": 1, "뭐가": 1, "뭐": 1, "무슨": 1, "합니다": 1, "했는데": 1, "하는": 1, "있는": 1, "없는": 1, "되는": 1, "될": 1, "이런": 1, "저런": 1, "그런": 1, "어떤": 1, "모든": 1, "다시": 1, "너무": 1, "아직": 1, "이미": 1, "제발": 1, "한번": 1, "혹시": 1, "최근": 1, "결국": 1, "나라": 1, "자기": 1, "대통령": 1, "생방송": 1, "사태": 1, "방법": 1, "수밖": 1, "물리적": 1, "마땅": 1, "함께": 1, "모두": 1, "가장": 1, "특히": 1, "관련": 1, "대한": 1, "위한": 1, "통해": 1, "대해": 1, "이번": 1, "지난": 1, "올해": 1, "내년": 1, "현재": 1, "당시": 1, "첫": 1, "같은": 1, "다른": 1, "여전히": 1 };
   var KW_ENG_STOP = { jpg: 1, jpeg: 1, png: 1, gif: 1, mp4: 1, twt: 1, vcr: 1, the: 1, and: 1, you: 1, "for": 1, with: 1, "this": 1, that: 1, img: 1, webp: 1, com: 1 };
   var KW_PART = /^(.*?)(에서|으로|이라고|라고|까지|부터|에게|처럼|보다|이랑|에는|에도|에|의|은|는|이|가|을|를|도|로|와|과|만|랑|란)$/;
   var KW_TAIL = /(요|다|까|네|죠|고|는|은|던|면|며|게|데|한|할|된|될|인|임|함|중|해|여|서|써|하|되|돼|려|어|아|지|긴|난|간|든|길|줄|수|것|거|때|듯)$/;
@@ -1615,7 +1625,7 @@
       var w = 10 - i;
       if (w <= 0) return;
       var seen = {};
-      kwTokens(it.title).forEach(function (tk) {
+      kwTokens(it.title || it.text).forEach(function (tk) {
         if (seen[tk]) return;
         seen[tk] = 1;
         if (scores[tk] == null) { scores[tk] = 0; first[tk] = i; order.push(tk); }
@@ -1627,30 +1637,6 @@
       return first[a] - first[b];
     });
     return order.slice(0, 5);
-  }
-
-  function hotTop(n) {
-    var defEx = new Set(DEFAULT_EXCLUDE);
-    var arr = scoreFeed(3, "adj", defEx);
-    if (arr.length < n) arr = scoreFeed(24, "adj", defEx);
-    if (arr.length < n) arr = scoreFeed(24, "adj", new Set());
-    return arr.slice(0, n);
-  }
-
-  function autoSummary() {
-    var top = hotTop(3);
-    if (!top.length) return null;
-    return {
-      auto: true,
-      keywords: extractKeywords(hotTop(10)),
-      lines: top.map(function (it) {
-        return {
-          text: it.title || "", title: it.title || "", url: it.url || "",
-          site: it.site || "", site_name: it.site_name || SITE_NAME[it.site] || it.site || "",
-          views: num(it.views), comments: num(it.comments)
-        };
-      })
-    };
   }
 
   function normalizeSummary(data) {
@@ -1670,30 +1656,33 @@
         text: text, title: typeof r.title === "string" ? r.title : "",
         url: typeof r.url === "string" && /^https?:\/\//i.test(r.url) ? r.url : "",
         site: typeof r.site === "string" ? r.site : "",
-        site_name: typeof r.site_name === "string" ? r.site_name : (SITE_NAME[r.site] || ""),
+        site_name: typeof r.site_name === "string" ? r.site_name : (SITE_NAME[r.site] || r.site || ""),
+        time: typeof r.time === "string" ? r.time : "",
+        ts: num(r.ts),
         views: num(r.views), comments: num(r.comments)
       });
     });
     lines = lines.slice(0, 3);
     if (!lines.length) return null;
     var kws = Array.isArray(data.keywords) ? data.keywords.filter(function (x) { return typeof x === "string" && x.trim(); }).slice(0, 5) : [];
-    return { lines: lines, keywords: kws };
+    return {
+      lines: lines, keywords: kws,
+      updated_ts: num(data.updated_ts),
+      updated_at: typeof data.updated_at === "string" ? data.updated_at : "",
+      source: typeof data.source === "string" ? data.source : ""
+    };
   }
 
-  function fillSummaryLine(ln) {
-    var out = { text: ln.text, title: ln.title, url: ln.url, site: ln.site, site_name: ln.site_name, views: num(ln.views), comments: num(ln.comments) };
-    if ((!out.url || !out.site_name || !out.views) && out.title && state.items.length) {
-      for (var i = 0; i < state.items.length; i++) {
-        var it = state.items[i];
-        if (it.title && (it.title === out.title || it.title.indexOf(out.title) === 0 || out.title.indexOf(it.title) === 0)) {
-          if (!out.url && it.url) out.url = it.url;
-          if (!out.site) { out.site = it.site; out.site_name = out.site_name || it.site_name || SITE_NAME[it.site] || ""; }
-          if (!out.views) out.views = num(it.views);
-          break;
-        }
-      }
-    }
-    return out;
+  // summary.json 은 수동 커밋분일 수 있고, posts.json 은 30분마다 자동 커밋되므로
+  // 두 곳에 실린 실시간 뉴스 중 updated_ts 가 더 최신인 쪽을 고른다.
+  function summaryStamp(s) {
+    return s && s.lines && s.lines.length ? (num(s.updated_ts) || 0) : -1;
+  }
+  function pickSummary() {
+    var a = state.summaryFile, b = state.embeddedSummary;
+    var sa = summaryStamp(a), sb = summaryStamp(b);
+    if (sa < 0 && sb < 0) return null;
+    return sb > sa ? b : a;
   }
 
   function shortKST(ts) {
@@ -1726,27 +1715,18 @@
 
   function renderSummary() {
     if (!hotSummary) return;
-    if (state.summaryFile === undefined) { hotSummary.hidden = true; return; }
-    var sum = null;
-    if (state.summaryFile && state.summaryFile.lines && state.summaryFile.lines.length) {
-      sum = {
-        auto: false,
-        keywords: state.summaryFile.keywords || [],
-        lines: state.summaryFile.lines.map(fillSummaryLine)
-      };
-    } else {
-      sum = autoSummary();
-    }
-    if (!sum || !sum.lines.length) { hotSummary.hidden = true; return; }
+    var sum = pickSummary();
+    if (!sum) { hotSummary.hidden = true; return; }
     hotSummary.hidden = false;
 
-    hotSummaryMeta.textContent = state.updatedTs ? shortKST(state.updatedTs) : "";
-    hotSummaryMeta.title = (sum.auto ? "data/posts.json 상위 인기글 자동 요약" : "data/summary.json 요약") +
-      (state.updatedTs ? " · " + fmtKST(state.updatedTs, true) + " KST 기준" : "");
+    var stampTs = num(sum.updated_ts) || state.updatedTs;
+    hotSummaryMeta.textContent = stampTs ? shortKST(stampTs) : "";
+    hotSummaryMeta.title = "실시간 뉴스 RSS(" + (sum.source || "연합뉴스·SBS") + ")" +
+      (stampTs ? " · " + fmtKST(stampTs, true) + " KST 기준" : "");
 
     hotKeywords.innerHTML = "";
     var kws = (sum.keywords || []).filter(Boolean).slice(0, 5);
-    if (!kws.length) kws = extractKeywords(hotTop(10));
+    if (!kws.length) kws = extractKeywords(sum.lines);
     if (kws.length) {
       var lab = document.createElement("span");
       lab.className = "hs-kw-label";
@@ -1777,7 +1757,7 @@
         row.href = url;
         row.target = "_blank";
         row.rel = "noopener noreferrer";
-        row.title = (ln.text || ln.title || "") + " — 새 탭에서 원문 열기";
+        row.title = (ln.text || ln.title || "") + " — 새 탭에서 기사 원문 열기";
       }
       var numEl = document.createElement("span");
       numEl.className = "hs-num";
@@ -1789,7 +1769,7 @@
         var st = document.createElement("span");
         st.className = "hs-site";
         st.textContent = siteName;
-        st.style.setProperty("--h", String(SITE_HUE[ln.site] || 220));
+        st.style.setProperty("--h", String(NEWS_HUE[ln.site] || SITE_HUE[ln.site] || 220));
         row.appendChild(st);
       }
       var txt = document.createElement("span");
@@ -1797,11 +1777,18 @@
       txt.textContent = ln.text || ln.title || "";
       row.appendChild(txt);
 
-      if (num(ln.views) > 0) {
+      var metaText = ln.time || "";
+      if (!metaText && num(ln.views) > 0) metaText = "조회 " + fmtNum(ln.views);
+      if (metaText) {
         var vw = document.createElement("span");
         vw.className = "hs-views";
-        vw.textContent = "조회 " + fmtNum(ln.views);
+        vw.textContent = metaText;
         row.appendChild(vw);
+      }
+      if (url) {
+        var ext = glyph("external", 12);
+        ext.classList.add("hs-ext");
+        row.appendChild(ext);
       }
       li.appendChild(row);
       hotLines.appendChild(li);

@@ -6,6 +6,10 @@
 네이트판·개드립·아카라이브·디시인사이드 직접 파서(4곳)를 돌리고
 `data/posts.json` 을 만든다.
 
+함께 공개 RSS(연합뉴스 최신기사 · SBS 정치·경제·사회)에서 실시간 뉴스 3건을 골라
+`data/summary.json` 에 저장하고, 같은 내용을 `data/posts.json` 의 `news` 필드에도 넣는다
+(update.yml 이 `data/posts.json` 만 커밋하므로, 페이지는 둘 중 더 최신 것을 보여 준다).
+
 - 한 사이트가 실패해도 나머지는 정상 저장하고 `sites_failed` 에 이유를 남긴다.
 - 아무것도 수집하지 못하면 기존 `data/posts.json` 을 덮어쓰지 않고 종료코드 1 로 끝난다.
 """
@@ -16,9 +20,11 @@ import re
 import sys
 import threading
 import time
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlsplit
+from email.utils import parsedate_to_datetime
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 
@@ -966,6 +972,202 @@ def _norm_item(it):
     return out
 
 
+# ── 실시간 뉴스 3줄 요약 (공개 RSS, API 키 불필요) ─────────────────────────
+NEWS_OUT_PATH = os.path.join(ROOT, "data", "summary.json")
+NEWS_MAX = 3
+NEWS_PER_PUBLISHER = 2   # 한 언론사가 3줄을 다 차지하지 않게 최대 2건
+NEWS_TIMEOUT = 10
+
+# (code, 언론사명, 피드 이름, RSS URL)
+# 연합뉴스·SBS 모두 기사 원문 직링크를 내려주고 API 키 없이 열린다.
+# (KBS·MBC RSS 는 오류 페이지로 바뀌어 제외, Google News RSS 는 링크가 news.google.com 경유라 제외)
+NEWS_FEEDS = [
+    ("yna", "연합뉴스", "연합뉴스 최신기사", "https://www.yna.co.kr/rss/news.xml"),
+    ("sbs", "SBS", "SBS 정치", "https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=01&plink=RSSREADER"),
+    ("sbs", "SBS", "SBS 사회", "https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=03&plink=RSSREADER"),
+]
+# 머리기사에서 뺄 정형 코너(포토·그래픽·연재 인터뷰·시각 헤드라인·마켓시황 등)
+NEWS_SKIP_RE = re.compile(
+    r"^\s*\[(포토|그래픽|영상|사진|표|부고|인사|동향|게시판|일지|신년인터뷰|특징주|카툰|만평|모퉁이|글로벌 마켓시황)\]"
+    r"|^\[[^\]]*시각 헤드라인\]"
+)
+
+
+def _write_json(path, payload):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+    os.replace(tmp_path, path)
+
+
+def _rss_ts(text):
+    text = (text or "").strip()
+    if not text:
+        return 0
+    try:
+        dt = parsedate_to_datetime(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp())
+    except Exception:
+        pass
+    for fmt in ("%Y-%m-%d %H:%M:%S %z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            dt = datetime.strptime(text, fmt)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=KST)
+            return int(dt.timestamp())
+        except Exception:
+            continue
+    return 0
+
+
+def _news_clean_url(url):
+    """SBS RSS 링크의 추적 파라미터(plink·cooper)를 떼고 기사 직링크만 남긴다."""
+    url = html_lib.unescape((url or "").strip())
+    if not url.startswith(("http://", "https://")):
+        return ""
+    try:
+        parts = urlsplit(url)
+    except Exception:
+        return ""
+    host = (parts.hostname or "").lower()
+    if host.endswith("sbs.co.kr"):
+        q = [(k, v) for k, v in parse_qsl(parts.query) if k == "news_id"]
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(q), ""))
+    return url
+
+
+def _news_title_key(title):
+    return re.sub(r"[^\w가-힣]+", "", title or "").lower()
+
+
+def fetch_news_feed(code, publisher, feed_name, url):
+    """RSS 하나 → 기사 목록. 실패하면 예외를 밖으로 던진다."""
+    headers = {
+        "User-Agent": UPSTREAM_UA,
+        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        "Accept-Language": "ko-KR,ko;q=0.9",
+    }
+    resp = requests.get(url, timeout=NEWS_TIMEOUT, headers=headers)
+    resp.raise_for_status()
+    root = ET.fromstring(resp.content)
+    channel = root.find("channel")
+    if channel is None:
+        channel = root
+    out = []
+    for it in channel.findall("item"):
+        title = re.sub(r"\s+", " ", _clean(it.findtext("title") or "")).strip()
+        if not title or NEWS_SKIP_RE.match(title):
+            continue
+        link = _news_clean_url(it.findtext("link"))
+        if not link:
+            continue
+        ts = _rss_ts(it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date"))
+        if ts <= 0:
+            continue
+        out.append({
+            "code": code,
+            "publisher": publisher,
+            "title": title[:MAX_TITLE_LEN],
+            "url": link,
+            "ts": ts,
+        })
+    return out
+
+
+def _news_time_label(ts, now):
+    k = datetime.fromtimestamp(ts, KST)
+    n = datetime.fromtimestamp(now, KST)
+    return k.strftime("%H:%M") if k.date() == n.date() else k.strftime("%m-%d %H:%M")
+
+
+def fetch_news(now):
+    """연합뉴스·SBS RSS에서 최신 주요 뉴스 3건을 골라 data/summary.json 페이로드를 만든다.
+
+    실패한 피드는 건너뛰고, 쓸 수 있는 기사가 하나도 없으면 None.
+    """
+    cands = []
+    feeds_meta = []
+    for code, publisher, name, url in NEWS_FEEDS:
+        try:
+            items = fetch_news_feed(code, publisher, name, url)
+            feeds_meta.append({"name": name, "ok": bool(items), "items": len(items), "error": "" if items else "empty"})
+            print("  %s: %d건" % (name, len(items)), flush=True)
+            cands.extend(items)
+        except Exception as exc:  # noqa: BLE001 - 피드별 실패를 기록하고 계속
+            err = _err_text(exc)
+            feeds_meta.append({"name": name, "ok": False, "items": 0, "error": err})
+            print("  %s: 실패 - %s" % (name, err), flush=True)
+
+    if not cands:
+        return None
+
+    cands.sort(key=lambda x: -x["ts"])
+    seen_urls, seen_titles, rest = set(), set(), []
+    for it in cands:
+        tk = _news_title_key(it["title"])
+        if not tk or it["url"] in seen_urls or tk in seen_titles:
+            continue
+        seen_urls.add(it["url"])
+        seen_titles.add(tk)
+        rest.append(it)
+
+    picked, picked_ids, by_pub = [], set(), {}
+    for it in rest:
+        if len(picked) >= NEWS_MAX:
+            break
+        if by_pub.get(it["publisher"], 0) >= NEWS_PER_PUBLISHER:
+            continue
+        by_pub[it["publisher"]] = by_pub.get(it["publisher"], 0) + 1
+        picked.append(it)
+        picked_ids.add(id(it))
+    # 한 언론사만 살아 있을 때처럼 모자라면 남은 기사로 채운다.
+    if len(picked) < NEWS_MAX:
+        for it in rest:
+            if id(it) in picked_ids:
+                continue
+            picked.append(it)
+            picked_ids.add(id(it))
+            if len(picked) >= NEWS_MAX:
+                break
+    picked.sort(key=lambda x: -x["ts"])
+
+    lines = []
+    for it in picked[:NEWS_MAX]:
+        lines.append({
+            "text": it["title"],
+            "title": it["title"],
+            "site": it["code"],
+            "site_name": it["publisher"],
+            "url": it["url"],
+            "ts": it["ts"],
+            "time": _news_time_label(it["ts"], now),
+        })
+    return {
+        "updated_at": datetime.fromtimestamp(now, KST).isoformat(timespec="seconds"),
+        "updated_ts": int(now),
+        "source": "연합뉴스·SBS RSS",
+        "feeds": feeds_meta,
+        "keywords": [],
+        "lines": lines,
+    }
+
+
+def load_prev_summary():
+    """직전 data/summary.json (RSS 수집이 모두 실패했을 때 마지막 뉴스 유지용)."""
+    try:
+        with open(NEWS_OUT_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and isinstance(data.get("lines"), list) and data["lines"]:
+            return data
+    except Exception:
+        pass
+    return None
+
+
 def main():
     started = time.time()
     now = started
@@ -973,7 +1175,7 @@ def main():
     prev_items = load_prev_items()
     prev_links = load_prev_links()
 
-    print("[1/2] 이슈링크 골라보기(15개 커뮤니티, 3/6/12/24시간) 수집 중…", flush=True)
+    print("[1/3] 이슈링크 골라보기(15개 커뮤니티, 3/6/12/24시간) 수집 중…", flush=True)
     il_items, il_meta = fetch_issuelink_all()
     print("  이슈링크: windows=%s unique=%d errors=%d" % (
         il_meta["windows"], il_meta["unique_items"], len(il_meta["errors"])), flush=True)
@@ -995,7 +1197,7 @@ def main():
         "kept": resolve_stats["kept"],
     }
 
-    print("[2/2] 네이트판·개드립·아카라이브·디시인사이드 수집 중…", flush=True)
+    print("[2/3] 네이트판·개드립·아카라이브·디시인사이드 수집 중…", flush=True)
     ext_results = {}
     with ThreadPoolExecutor(max_workers=4) as pool:
         futs = {pool.submit(fetch_ext_site, code, fn, now): (code, name, fn)
@@ -1068,6 +1270,18 @@ def main():
     sites_ok = [c for c in SITE_ORDER if c in set(sites_ok)]
     sites_failed.sort(key=lambda f: order_idx.get(f["site"], 99))
 
+    print("[3/3] 실시간 뉴스 RSS(연합뉴스·SBS) 수집 중…", flush=True)
+    news = fetch_news(started)
+    if news and news.get("lines"):
+        _write_json(NEWS_OUT_PATH, news)
+        print("  실시간 뉴스 %d건:" % len(news["lines"]), flush=True)
+        for ln in news["lines"]:
+            print("   - [%s %s] %s (%s)" % (ln["site_name"], ln["time"], ln["title"], ln["url"]), flush=True)
+    else:
+        news = load_prev_summary()
+        print("  실시간 뉴스: RSS 수집 실패 - %s" % (
+            "기존 data/summary.json 유지" if news else "저장된 요약 없음"), flush=True)
+
     updated = datetime.fromtimestamp(started, KST)
     total_links = len(normalized)
     direct_links = sum(1 for it in normalized if not is_issuelink_url(it.get("url")))
@@ -1090,6 +1304,7 @@ def main():
         "site_counts": site_counts,
         "links": link_stats,
         "sources": sources,
+        "news": news,
         "items": normalized,
     }
 
@@ -1105,12 +1320,7 @@ def main():
         print("수집된 글이 0건이라 기존 data/posts.json 을 그대로 둡니다.", flush=True)
         return 1
 
-    os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
-    tmp_path = OUT_PATH + ".tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
-    os.replace(tmp_path, OUT_PATH)
+    _write_json(OUT_PATH, payload)
     size_kb = os.path.getsize(OUT_PATH) / 1024.0
     print("저장: %s (%.1f KB, %.1f초)" % (os.path.relpath(OUT_PATH, ROOT), size_kb, time.time() - started), flush=True)
     return 0
