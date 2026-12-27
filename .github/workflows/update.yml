@@ -1,1 +1,46 @@
-YAML
+
+name: Update community hot posts
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-community-hot
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch community hot posts
+        run: python scripts/fetch_posts.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/posts.json
+          if git diff --cached --quiet; then
+            echo "data/posts.json: 변경 없음"
+            exit 0
+          fi
+          git commit -m "chore: update community hot posts ($(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')) [skip ci]"
+          git push
