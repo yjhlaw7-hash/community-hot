@@ -4,20 +4,35 @@
 
 - 사이트: https://yjhlaw7-hash.github.io/community-hot/
 - 30분마다 GitHub Actions가 `scripts/fetch_posts.py`를 실행해 `data/posts.json`을 갱신합니다.
-- 제목(또는 `원문 열기`)을 누르면 새 탭에서 원문이 바로 열립니다.
+- 제목(또는 `원문 열기`)을 누르면 새 탭에서 원문이 바로 열립니다 — 이슈링크를 거치지 않고 원문 커뮤니티 직링크로 연결됩니다.
 
 ## 수집 대상 (19곳)
 
 - 이슈링크 커뮤니티 베스트 15곳: 더쿠, 클리앙, 뽐뿌, MLB파크, 인벤, 인스티즈, 웃긴대학, 이토랜드, 82쿡, SLR클럽, 보배드림, 오늘의유머, 웃긴자료, 펨코, 루리웹
 - 직접 파서 4곳: 네이트판(톡커들의 선택), 개드립(인기글), 아카라이브(베스트 라이브), 디시인사이드(실시간 베스트)
+  - 아카라이브는 해외(GitHub Actions 러너) IP에서 Cloudflare 403으로 막혀 실패하면 `sites_failed`에 기록하고 나머지만 보여 줍니다.
 
 ## 구조
 
 - `index.html` — 정적 페이지. `data/posts.json`을 읽어 시간 범위(1·3·6·12·24시간), 정렬(인기·조회·댓글·최신), 주제 탭(전체·유머·정치·경제·연예·IT), 사이트별 포함·제외, 검색, 키워드 숨김, 저장함, 다크 모드를 브라우저에서 처리합니다.
 - `scripts/fetch_posts.py` — 수집 스크립트. 이슈링크 3·6·12·24시간 창(각 1·2페이지)과 직접 파서 4곳을 돌려 `data/posts.json`을 만듭니다. 직전 `data/posts.json`에 없던 글에는 `is_new: true`를 붙입니다. 사이트별 실패는 `sites_failed`에 기록하고 계속 진행합니다.
-- `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `new_count`, `items`).
+- `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `new_count`, `links`, `items`). 이슈링크에서 온 항목은 `il`(이슈링크 URL) 필드를 함께 가져 다음 회차 링크 캐시로 재사용합니다.
 - `og-image.png` — 1200×630 Open Graph / Twitter Card 썸네일(Pillow로 제작, `head`의 `og:image`·`twitter:image`에 연결).
+- `manifest.json` · `sw.js` · `icon-192.png` · `icon-512.png` — PWA(홈 화면에 추가)용 매니페스트·서비스워커·아이콘(아이콘은 `.scratch/make_icons.py`로 Pillow 제작).
 - `.github/workflows/update.yml` — 30분마다(`*/30 * * * *`) + 수동 실행(`workflow_dispatch`). 변경이 있으면 `[skip ci]`로 자동 커밋·푸시합니다.
+
+## 원문 직링크 전환 (이슈링크 Location 해석)
+
+- 이슈링크 글 링크(`/community/go/{site}/{id}`)는 `301/302/303/307/308 + Location: <원문 URL>`로 답합니다. `scripts/fetch_posts.py`의 `resolve_issuelink_links()`가 리다이렉트를 따라가지 않고(원문 사이트로 요청하지 않음) `Location` 헤더만 읽어 `url`을 원문 직링크로 바꿔 끼웁니다. HEAD 우선, 실패 시 GET, 동시 4요청·건당 6초·전체 180초 예산.
+- 해외 러너에서 원문 사이트가 403·406·430·timeout으로 막힌 곳(뽐뿌·보배드림·오유·펨코·루리 등)도 사용자 링크는 원문 직링크가 됩니다.
+- 이미 해석한 링크는 항목의 `il` 필드로 `data/posts.json`에 남아 다음 회차엔 다시 요청하지 않습니다(캐시). 실패하면 그 항목만 이슈링크 URL을 유지합니다. 결과 비율은 `links.direct_pct`과 Actions 로그 `직링크: N/N건 (100.0%)`으로 확인합니다.
+- `is_new` 판정은 `url`과 `il`을 모두 직전 수집본과 비교해, 링크 형식이 바뀌어도 기존 글이 NEW로 잘못 뜨지 않습니다.
+
+## PWA (홈 화면에 추가)
+
+- `manifest.json` — `name: 커뮤니티 인기글`, `short_name: 인기글`, `start_url/scope: ./`, `display: standalone`, `theme_color/background_color: #0F1216`, 아이콘 `icon-192.png`·`icon-512.png`(any + maskable).
+- `sw.js` — 정적 셸(`/`, `index.html`, `manifest.json`, 아이콘, `og-image.png`)은 캐시 우선 + 백그라운드 갱신, `data/posts.json`·`data/summary.json`은 **네트워크 우선**(항상 최신, 오프라인일 때만 캐시 폴백). `index.html`의 `load` 이벤트에서 `./sw.js`를 등록합니다.
+- 설치 안내 — Android/Chrome은 `beforeinstallprompt`가 오면 하단 배너(`홈 화면에 앱으로 추가` + `추가` 버튼)를 띄우고, 버튼을 누르면 네이티브 설치 프롬프트를 호출합니다. iOS Safari(미설치)는 1회 닫을 수 있는 `공유 버튼 → 홈 화면에 추가` 안내를 보여 줍니다. 닫으면 Android는 14일, iOS는 계속 숨깁니다(`localStorage: ui:installDismissed`).
 
 ## 읽음 표시 · NEW · ▲ 급상승
 
