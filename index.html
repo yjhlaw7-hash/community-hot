@@ -543,7 +543,7 @@
     .site-chip { height: 38px; }
   }
 
-  /* ── 실시간 뉴스 3줄 요약 · 광고 슬롯 ── */
+  /* ── 실시간 뉴스 5줄 요약 · 광고 슬롯 ── */
   .hot-summary {
     margin: 14px 0 2px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--surface); overflow: hidden;
@@ -766,7 +766,7 @@
 <main class="wrap board">
   <section id="hotSummary" class="hot-summary" aria-labelledby="hotSummaryTitle" hidden>
     <div class="hs-head">
-      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 뉴스 3줄 요약</h2>
+      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 뉴스 5줄 요약</h2>
       <span id="hotSummaryMeta" class="hs-meta"></span>
       <button id="hotSummaryToggle" class="hs-toggle" type="button" aria-expanded="true" aria-controls="hotSummaryBody">접기</button>
     </div>
@@ -786,7 +786,7 @@
 
   <footer class="foot">
     <span id="footSites"></span> 19개 커뮤니티의 인기글을 30분마다 자동으로 모아 보여줘요.<br>
-    위쪽 ‘실시간 뉴스 3줄 요약’은 연합뉴스·SBS RSS에서 모은 최신 기사로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
+    위쪽 ‘실시간 뉴스 5줄 요약’은 연합뉴스·SBS RSS에서 모은 최신 기사로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
   </footer>
@@ -1601,7 +1601,7 @@
     return it.time_rel || "";
   }
 
-  // ── 실시간 뉴스 3줄 요약 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
+  // ── 실시간 뉴스 5줄 요약 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
   var KW_STOP = { "진짜": 1, "정말": 1, "그냥": 1, "이거": 1, "저거": 1, "이것": 1, "그것": 1, "오늘": 1, "어제": 1, "내일": 1, "요즘": 1, "지금": 1, "우리": 1, "나는": 1, "내가": 1, "제가": 1, "사람": 1, "생각": 1, "경우": 1, "문제": 1, "때문": 1, "정도": 1, "시간": 1, "얘기": 1, "이야기": 1, "사건": 1, "현실": 1, "반응": 1, "소감": 1, "근황": 1, "대참사": 1, "썰": 1, "뭐가": 1, "뭐": 1, "무슨": 1, "합니다": 1, "했는데": 1, "하는": 1, "있는": 1, "없는": 1, "되는": 1, "될": 1, "이런": 1, "저런": 1, "그런": 1, "어떤": 1, "모든": 1, "다시": 1, "너무": 1, "아직": 1, "이미": 1, "제발": 1, "한번": 1, "혹시": 1, "최근": 1, "결국": 1, "나라": 1, "자기": 1, "대통령": 1, "생방송": 1, "사태": 1, "방법": 1, "수밖": 1, "물리적": 1, "마땅": 1, "함께": 1, "모두": 1, "가장": 1, "특히": 1, "관련": 1, "대한": 1, "위한": 1, "통해": 1, "대해": 1, "이번": 1, "지난": 1, "올해": 1, "내년": 1, "현재": 1, "당시": 1, "첫": 1, "같은": 1, "다른": 1, "여전히": 1 };
   var KW_ENG_STOP = { jpg: 1, jpeg: 1, png: 1, gif: 1, mp4: 1, twt: 1, vcr: 1, the: 1, and: 1, you: 1, "for": 1, with: 1, "this": 1, that: 1, img: 1, webp: 1, com: 1 };
   var KW_PART = /^(.*?)(에서|으로|이라고|라고|까지|부터|에게|처럼|보다|이랑|에는|에도|에|의|은|는|이|가|을|를|도|로|와|과|만|랑|란)$/;
@@ -1672,7 +1672,7 @@
         views: num(r.views), comments: num(r.comments)
       });
     });
-    lines = lines.slice(0, 3);
+    lines = lines.slice(0, 5);
     if (!lines.length) return null;
     var kws = Array.isArray(data.keywords) ? data.keywords.filter(function (x) { return typeof x === "string" && x.trim(); }).slice(0, 5) : [];
     return {
@@ -1758,7 +1758,7 @@
     }
 
     hotLines.innerHTML = "";
-    sum.lines.slice(0, 3).forEach(function (ln, i) {
+    sum.lines.slice(0, 5).forEach(function (ln, i) {
       var li = document.createElement("li");
       var url = /^https?:\/\//i.test(ln.url || "") ? ln.url : "";
       var row = document.createElement(url ? "a" : "div");

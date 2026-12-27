@@ -6,7 +6,7 @@
 네이트판·개드립·아카라이브·디시인사이드 직접 파서(4곳)를 돌리고
 `data/posts.json` 을 만든다.
 
-함께 공개 RSS(연합뉴스 최신기사 · SBS 정치·경제·사회)에서 실시간 뉴스 3건을 골라
+함께 공개 RSS(연합뉴스 최신기사 · SBS 정치·경제·사회)에서 실시간 뉴스 5건을 골라
 `data/summary.json` 에 저장하고, 같은 내용을 `data/posts.json` 의 `news` 필드에도 넣는다
 (update.yml 이 `data/posts.json` 만 커밋하므로, 페이지는 둘 중 더 최신 것을 보여 준다).
 
@@ -972,10 +972,10 @@ def _norm_item(it):
     return out
 
 
-# ── 실시간 뉴스 3줄 요약 (공개 RSS, API 키 불필요) ─────────────────────────
+# ── 실시간 뉴스 5줄 요약 (공개 RSS, API 키 불필요) ─────────────────────────
 NEWS_OUT_PATH = os.path.join(ROOT, "data", "summary.json")
-NEWS_MAX = 3
-NEWS_PER_PUBLISHER = 2   # 한 언론사가 3줄을 다 차지하지 않게 최대 2건
+NEWS_MAX = 5
+NEWS_PER_PUBLISHER = 3   # 한 언론사가 5줄을 다 차지하지 않게 최대 3건
 NEWS_TIMEOUT = 10
 
 # (code, 언론사명, 피드 이름, RSS URL)
@@ -1085,7 +1085,7 @@ def _news_time_label(ts, now):
 
 
 def fetch_news(now):
-    """연합뉴스·SBS RSS에서 최신 주요 뉴스 3건을 골라 data/summary.json 페이로드를 만든다.
+    """연합뉴스·SBS RSS에서 최신 주요 뉴스 5건을 골라 data/summary.json 페이로드를 만든다.
 
     실패한 피드는 건너뛰고, 쓸 수 있는 기사가 하나도 없으면 None.
     """

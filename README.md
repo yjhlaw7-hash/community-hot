@@ -54,10 +54,10 @@
 
 ## 요약·광고 설정
 
-- **실시간 뉴스 3줄 요약** — `scripts/fetch_posts.py`가 공개 RSS(연합뉴스 최신기사 · SBS 정치 · SBS 사회, API 키 없음)에서 최신 주요 기사 3건을 골라 `data/summary.json`에 저장합니다. 각 줄은 언론사명·시각·헤드라인과 **기사 원문 직링크**(새 탭)입니다. 연합뉴스·SBS는 한 언론사가 3줄을 다 차지하지 않게 최대 2건, 포토·그래픽·시각 헤드라인 같은 정형 코너는 제외합니다.
+- **실시간 뉴스 5줄 요약** — `scripts/fetch_posts.py`가 공개 RSS(연합뉴스 최신기사 · SBS 정치 · SBS 사회, API 키 없음)에서 최신 주요 기사 5건을 골라 `data/summary.json`에 저장합니다. 각 줄은 언론사명·시각·헤드라인과 **기사 원문 직링크**(새 탭)입니다. 연합뉴스·SBS는 한 언론사가 5줄을 다 차지하지 않게 최대 3건, 포토·그래픽·시각 헤드라인 같은 정형 코너는 제외합니다.
   - `.github/workflows/update.yml`은 `data/posts.json`만 커밋하므로, 스크립트는 같은 뉴스 요약을 `data/posts.json`의 `news` 필드에도 넣습니다. 페이지는 `data/summary.json`과 `posts.json.news` 중 `updated_ts`가 더 최신인 쪽을 표시합니다(30분마다 도는 Actions가 `posts.json`으로 뉴스를 계속 갱신).
   - RSS 피드가 모두 실패하면 기존 `data/summary.json`을 그대로 두고, 그 내용을 `news`에 실어 보냅니다.
-  - `keywords`가 비어 있으면 뉴스 3줄 제목에서 핵심 키워드 칩을 자동으로 뽑습니다.
+  - `keywords`가 비어 있으면 뉴스 5줄 제목에서 핵심 키워드 칩을 자동으로 뽑습니다.
   ```json
   {
     "updated_at": "2026-12-28T07:40:00+09:00",
