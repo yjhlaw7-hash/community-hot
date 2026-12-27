@@ -31,7 +31,6 @@
   }
   ```
 - **광고 슬롯** — `index.html` 스크립트 맨 위 `const AD_CONFIG = { showPlaceholders: true, adfitTop: '', adfitMid: '' };` 한 줄로 켜고 끕니다. `showPlaceholders: true`이면 광고 코드가 비었을 때 옅은 점선 안내를 보여 주고, `adfitTop`(1~5위 아래 가로 배너) · `adfitMid`(20위 아래 중간 슬롯)에 애드핏 광고단위 ID(`DAN-...`) 또는 애드핏·애드센스 광고 HTML 코드를 넣으면 바로 광고가 뜹니다.
-- **하단 유입 배너** — 푸터 직전 `.inflow` 섹션에 `60초 실시간 뉴스` · `무료 생활법률 도구 모음` 카드 2개가 정적으로 들어 있습니다.
 
 ## 로컬 실행
 
