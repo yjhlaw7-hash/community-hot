@@ -787,6 +787,21 @@ def fetch_ext_site(code, fn, now):
     return None, _err_text(last)
 
 
+def load_prev_items():
+    """직전 data/posts.json 의 url 집합을 읽는다. 없거나 깨져 있으면 빈 dict."""
+    try:
+        with open(OUT_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        prev = {}
+        for it in data.get("items") or []:
+            url = (it.get("url") or "").strip()
+            if url:
+                prev[url] = it
+        return prev
+    except Exception:
+        return {}
+
+
 def _norm_item(it):
     url = (it.get("url") or "").strip()
     if not url.startswith(("http://", "https://")):
@@ -868,6 +883,15 @@ def main():
     order_idx = {code: i for i, code in enumerate(SITE_ORDER)}
     normalized.sort(key=lambda it: (order_idx.get(it["site"], 99), it["rank"] or 9999, -it["ts"]))
 
+    # 직전 수집본에 없던 글이면 is_new=true (첫 수집이거나 직전 파일이 없으면 아무것도 표시하지 않는다)
+    prev_items = load_prev_items()
+    new_count = 0
+    if prev_items:
+        for it in normalized:
+            if it["url"] not in prev_items:
+                it["is_new"] = True
+                new_count += 1
+
     site_counts = {}
     for it in normalized:
         site_counts[it["site"]] = site_counts.get(it["site"], 0) + 1
@@ -882,13 +906,14 @@ def main():
         "total": len(normalized),
         "sites_ok": sites_ok,
         "sites_failed": sites_failed,
+        "new_count": new_count,
         "site_counts": site_counts,
         "sources": sources,
         "items": normalized,
     }
 
-    print("결과: 게시글 %d건 · 성공 %d곳 · 실패 %d곳" % (
-        len(normalized), len(sites_ok), len(sites_failed)), flush=True)
+    print("결과: 게시글 %d건 · 성공 %d곳 · 실패 %d곳 · 새 글 %d건" % (
+        len(normalized), len(sites_ok), len(sites_failed), new_count), flush=True)
     if sites_failed:
         print("실패: " + ", ".join("%s(%s)" % (f["name"], f["reason"][:60]) for f in sites_failed), flush=True)
 

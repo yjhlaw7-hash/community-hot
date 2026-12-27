@@ -5,7 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="더쿠·클리앙·뽐뿌·엠팍·인벤·인스티즈·웃대·이토·82쿡·SLR·보배·오유·와고·네이트판·개드립·아카라이브·펨코·루리웹·디시인사이드 인기글을 한 화면에 모아 보는 커뮤니티 인기글 모음">
-<title>커뮤니티 인기글</title>
+<meta name="theme-color" content="#0F1216">
+<title>커뮤니티 인기글 — 국내 19개 커뮤니티 실시간 베스트</title>
+<link rel="canonical" href="https://yjhlaw7-hash.github.io/community-hot/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="커뮤니티 인기글">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="커뮤니티 인기글 — 국내 19개 커뮤니티 실시간 베스트">
+<meta property="og:description" content="더쿠·클리앙·뽐뿌·엠팍·인벤·인스티즈·웃대·이토·82쿡·SLR·보배·오유·와고·네이트판·개드립·아카라이브·펨코·루리웹·디시인사이드 인기글을 주제별 탭으로 한 화면에 모아 보는 커뮤니티 인기글 포털">
+<meta property="og:url" content="https://yjhlaw7-hash.github.io/community-hot/">
+<meta property="og:image" content="https://yjhlaw7-hash.github.io/community-hot/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="커뮤니티 인기글 — 국내 19개 커뮤니티 실시간 베스트">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="커뮤니티 인기글 — 국내 19개 커뮤니티 실시간 베스트">
+<meta name="twitter:description" content="국내 19개 커뮤니티 인기글을 주제별 탭으로 한 화면에 모아 보는 실시간 베스트 포털">
+<meta name="twitter:image" content="https://yjhlaw7-hash.github.io/community-hot/og-image.png">
 <style>
   :root {
     --bg: #FFFFFF;
@@ -219,6 +236,35 @@
   }
   .site-chip.down::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--bad); flex: none; }
   .site-gap { flex: 1 1 0; min-width: 0; }
+
+  /* ── 주제별 빠른 탭 ───────────────────────────── */
+  .topic-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  .topic-chip {
+    position: relative; flex: none; height: 34px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--ink-2);
+    font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .topic-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
+  .topic-chip:hover { color: var(--ink); border-color: var(--ink-3); }
+  .topic-chip .tcnt { font-size: 11px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .topic-chip.on { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .topic-chip.on:hover { color: #FFFFFF; border-color: var(--accent); }
+  .topic-chip.on .tcnt { color: rgba(255, 255, 255, .82); }
+  .topic-chip.zero { opacity: .55; }
+  .topic-chip.on.zero { opacity: 1; }
+  @media (max-width: 899px) {
+    .topic-bar {
+      flex-wrap: nowrap; overflow-x: auto; gap: 4px;
+      margin: 0 -16px; padding: 0 16px 3px;
+      scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch;
+    }
+    .topic-bar::-webkit-scrollbar { display: none; }
+    .topic-chip { height: 38px; padding: 0 8px; font-size: 12px; gap: 3px; }
+    .topic-chip .tcnt { font-size: 10.5px; }
+  }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .site-chip.on { color: hsl(var(--h) 75% 84%); background: hsl(var(--h) 36% 20%); border-color: hsl(var(--h) 30% 34%); }
   }
@@ -285,8 +331,8 @@
 
   .row {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 42px;
-    grid-template-areas: "rank main star" "rank meta star";
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas: "rank main actions" "rank meta actions";
     align-items: center; column-gap: 6px; row-gap: 1px;
     min-height: 56px; padding: 6px 2px 6px 6px;
     border-bottom: 1px solid var(--line-2);
@@ -328,15 +374,34 @@
   .row-meta .dot { opacity: .5; flex: none; }
   .row-meta .author { overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
 
-  .star {
-    grid-area: star; justify-self: end;
-    width: 42px; height: 42px; flex: none;
+  .row-badges { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .badge {
+    display: inline-flex; align-items: center; height: 17px; padding: 0 5px;
+    border-radius: 4px; font-size: 10.5px; font-weight: 800; line-height: 1;
+    letter-spacing: -0.01em; white-space: nowrap;
+  }
+  .badge.new { background: var(--accent); color: #FFFFFF; letter-spacing: .04em; }
+  .badge.rising { background: #FFF1D6; color: #9A5200; }
+  .badges-meta { display: none; }
+  @media (max-width: 899px) {
+    .badges-inline { display: none; }
+    .badges-meta { display: inline-flex; }
+  }
+
+  .row-actions {
+    grid-area: actions; justify-self: end;
+    display: flex; align-items: center; gap: 0;
+  }
+  .row-actions button {
+    width: 38px; height: 38px; flex: none;
     border: 0; border-radius: 999px; background: transparent; color: var(--ink-3);
     display: inline-flex; align-items: center; justify-content: center;
     transition: transform .12s ease-out, color .15s ease;
   }
-  .star:hover { color: var(--ink-2); }
-  .star:active { transform: scale(.88); }
+  .row-actions button:hover { color: var(--ink-2); }
+  .row-actions button:active { transform: scale(.88); }
+  .row-actions button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .row-actions .share:hover { color: var(--accent); }
   .star.on { color: var(--star); }
   .star.on .glyph { fill: currentColor; }
 
@@ -347,7 +412,7 @@
   @media (min-width: 900px) {
     .cols {
       display: grid;
-      grid-template-columns: 40px 80px minmax(0, 1fr) 236px 44px;
+      grid-template-columns: 40px 80px minmax(0, 1fr) 236px 80px;
       align-items: center; column-gap: 8px;
       padding: 7px 8px 7px 12px;
       border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
@@ -358,8 +423,8 @@
     .cols .cols-meta { text-align: right; }
     .cols + #list { border-top: 0; }
     .row {
-      grid-template-columns: 40px minmax(0, 1fr) 236px 44px;
-      grid-template-areas: "rank main meta star";
+      grid-template-columns: 40px minmax(0, 1fr) 236px 80px;
+      grid-template-areas: "rank main meta actions";
       align-items: center; column-gap: 8px; row-gap: 0;
       min-height: 52px; padding: 6px 8px 6px 12px;
     }
@@ -367,7 +432,7 @@
     .row-main .site-tag { width: 80px; height: 22px; font-size: 11.5px; padding: 0 4px; }
     .row-title { font-size: 15.5px; }
     .row-meta { justify-content: flex-end; }
-    .star { justify-self: center; }
+    .row-actions { justify-self: center; gap: 2px; }
   }
 
   .empty {
@@ -393,6 +458,10 @@
   .row-title { text-decoration: none; color: var(--ink); cursor: pointer; }
   .row-title:hover { text-decoration: underline; text-underline-offset: 2px; }
   .row-title:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+  .row.is-read .row-title { color: var(--ink-3); font-weight: 500; }
+  .row.is-read .row-cmt { opacity: .65; }
+  .row.is-read .row-open { opacity: .6; }
+  .row.is-read .site-tag { opacity: .6; }
   .row-open {
     flex: none; display: inline-flex; align-items: center; gap: 2px;
     font-size: 11.5px; font-weight: 700; color: var(--ink-3);
@@ -442,6 +511,16 @@
   :root[data-theme="dark"] .site-chip.on { color: hsl(var(--h) 75% 84%); background: hsl(var(--h) 36% 20%); border-color: hsl(var(--h) 30% 34%); }
   :root[data-theme="dark"] .site-tag { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
   :root[data-theme="dark"] .toast { background: #ECEFF4; color: #0F1216; }
+  :root[data-theme="dark"] .topic-chip.on { color: #14161A; }
+  :root[data-theme="dark"] .topic-chip.on .tcnt { color: rgba(20, 22, 26, .7); }
+  :root[data-theme="dark"] .badge.new { color: #14161A; }
+  :root[data-theme="dark"] .badge.rising { background: rgba(255, 197, 61, .16); color: #FFC53D; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .topic-chip.on { color: #14161A; }
+    :root:not([data-theme="light"]) .topic-chip.on .tcnt { color: rgba(20, 22, 26, .7); }
+    :root:not([data-theme="light"]) .badge.new { color: #14161A; }
+    :root:not([data-theme="light"]) .badge.rising { background: rgba(255, 197, 61, .16); color: #FFC53D; }
+  }
 
   /* 모바일 밀도 조정: 기본 규칙 뒤에 와야 위 선택자들을 덮어쓴다 */
   @media (max-width: 760px) {
@@ -568,6 +647,7 @@
     <symbol id="glyph-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></symbol>
     <symbol id="glyph-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
     <symbol id="glyph-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="glyph-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol>
   </defs>
 </svg>
 
@@ -607,6 +687,7 @@
         </div>
       </div>
     </div>
+    <div id="topicChips" class="topic-bar" role="group" aria-label="주제별 보기"></div>
     <div id="siteChips" class="site-bar" role="group" aria-label="커뮤니티 포함·제외"></div>
     <div id="sourceNote" class="source-note" role="status" aria-live="polite"></div>
     <div id="mutePanel" class="mute-panel" hidden>
@@ -644,7 +725,8 @@
   <footer class="foot">
     더쿠·클리앙·뽐뿌·엠팍·인벤·인티·웃대·이토·82쿡·SLR·보배·오유·와고·펨코·루리(이슈링크 커뮤니티 베스트 15곳)와<br>
     네이트판·개드립·아카라이브·디시인사이드를 30분마다 자동으로 모아 보여줘요.<br>
-    제목이나 ‘원문 열기’를 누르면 새 탭에서 원문이 바로 열려요. 저장한 글은 이 브라우저에만 남아요.
+    제목이나 ‘원문 열기’를 누르면 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
+    주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
   </footer>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -685,6 +767,28 @@
   var STALE_AFTER = 75 * 60;   // 초: 30분 주기 자동 수집이 이보다 늦으면 '지연' 표시
   var AUTO_REFRESH = 5 * 60;   // 초: 화면이 보일 때 목록을 다시 받아오는 주기
 
+  // ── 주제별 빠른 탭 ────────────────────────────────────
+  var TOPIC_LIST = [["all", "전체"], ["humor", "유머"], ["politics", "정치"], ["economy", "경제"], ["entertain", "연예"], ["it", "IT"]];
+  var TOPIC_ORDER = ["politics", "economy", "it", "entertain"];
+  // 한국 커뮤니티 제목 기준 키워드 (앞 주제부터 우선 적용, 유머는 맨 마지막)
+  var TOPIC_KW = {
+    politics: "대통령 윤석열 이재명 문재인 박근혜 김대중 노무현 이명박 전두환 계엄 탄핵 국회 국회의원 여당 야당 민주당 국민의힘 국힘 조국 한동훈 김건희 이준석 천하람 안철수 홍준표 오세훈 김동연 원희룡 이언주 조희대 헌법재판소 헌재 검찰 특검 공수처 장관 의원 투표 대선 총선 지선 후보 선거운동 선거판 공약 탄핵소추 시국선언 정부 청와대 용산 외교 북한 김정은 국방 병무 모병제 안보 개헌 법안 시위 집회 촛불 광화문 보수 진보 좌파 우파 친일 종북 매국 반일 규탄 논평 대변인 정당 정치 국정 감사원 법무부 통일부 외교부 국방부 국무총리 총리 여야 필리버스터 거부권 사면 특별검사 내란 반란 뇌물 청탁 국정원 대북 핵무기 미사일 안보실 정책 당대표 원내대표 상임위 국회의장 문체부 행안부".split(" "),
+    economy: "주식 코스피 코스닥 나스닥 비트코인 비트 코인 이더리움 가상화폐 암호화폐 부동산 집값 월세 전월세 전세사기 전세대출 전세보증 청약 분양 재개발 재건축 대출 금리 기준금리 환율 달러 엔화 위안 원화 물가 인플레이션 인플레 세금 종부세 양도세 재산세 취득세 증여세 상속세 연금 퇴직금 월급 연봉 최저임금 최저시급 소득 gdp 수출 수입 무역 관세 기업 대기업 중소기업 실적 매출 영업이익 적자 흑자 상장 공모주 배당 펀드 etf 저축 적금 예금 은행 신용카드 체크카드 파산 회생 투자 재테크 창업 스타트업 벤처 삼성전자 하이닉스 현대차 기아 셀트리온 상승장 하락장 폭락 폭등 급등 급락 휘발유 경유 전기요금 가스요금 난방비 관리비 부자 상속 증여 주담대 깡통전세 분양가 공시지가 자산 빚 채무 부채 경기침체 불황 호황 무역수지 한은 한국은행 보험 보험료 실손 국민연금 건강보험 건보료 전기세 가스비 소비자물가 물가상승 코인판 주식시장 증시 시가총액 배당금 월급날 연말정산 종합소득세 부가세 법인세 급여 임금 스톡옵션 주주 주총 지분 매각 인수 합병 m&a".split(" "),
+    it: "아이폰 갤럭시 갤럭시폰 스마트폰 안드로이드 아이패드 맥북 노트북 컴퓨터 cpu gpu 그래픽카드 엔비디아 amd 인텔 라이젠 rtx 지포스 ssd 메모리 모니터 키보드 마우스 공유기 태블릿 스마트워치 에어팟 버즈 이어폰 헤드폰 애플 구글 마이크로소프트 윈도우 맥os ios 리눅스 우분투 크롬 브라우저 인터넷 와이파이 통신사 skt kt lgu+ 알뜰폰 5g ai 인공지능 챗gpt chatgpt gpt 오픈ai 클로드 제미나이 제미니 딥시크 llm 로봇 반도체 게임 스팀 닌텐도 플스 플레이스테이션 엑스박스 배틀그라운드 마인크래프트 오버워치 발로란트 유튜브 틱톡 인스타그램 페이스북 트위터 디스코드 레딧 깃허브 코딩 프로그래밍 개발자 앱 어플 업데이트 해킹 보안 개인정보 버그 오류 서버 클라우드 알고리즘 테크 버튜버 숏츠 쇼츠 릴스 메타버스 vr ar nft 스마트홈 iot 웨어러블 스피커 충전기 보조배터리 케이블 usb c타입 와이파이6 폴드 플립 갤워치 아이워치 맥미니 아이맥 에어북".split(" "),
+    entertain: "아이돌 연예인 배우 가수 컴백 데뷔 앨범 뮤직비디오 콘서트 팬미팅 드라마 영화 개봉 박스오피스 예능 출연 시청률 하차 열애 스캔들 화보 시상식 오스카 그래미 빌보드 방탄 bts 블랙핑크 트와이스 뉴진스 세븐틴 스트레이키즈 임영웅 걸그룹 보이그룹 솔로 타이틀곡 음원 차트 연예대상 감독 작가님 웹툰 웹드라마 ost 배역 캐스팅 주연 조연 신인감독 멜론 아이유 제니 로제 리사 설현 박보검 전현무 환승연애 연프 미우새 냉부 나영석 pd kbs sbs mbc jtbc tvn ocn 쿠팡플레이 디즈니 플러스 넷플릭스 hbo 티빙 웨이브 팬사인회 굿즈 데뷔곡 라이브 무대 안무 퍼포먼스 밴드 싱어송라이터 발라드 래퍼 힙합 성우 뮤지컬 배우님 감독님 드라마틱 ott 시즌2 시즌3 해리포터 예고편 예고 스포일러".split(" "),
+    humor: "웃긴 웃겨 웃기 웃참 빵터 빵웃 레전드 미친 미쳤 미쳐 어이없 황당 실화 썰 짤 꿀잼 개웃 개꿀 노잼 유머 개그 드립 만화 댕댕 댕댕이 냥이 고양이 강아지 멍뭉 펭귄 푸바오 원숭이 귀여 귀엽 짱구 햄스터 토끼 앵무새 수달 물개 코끼리 캥거루 기린 너구리 병아리 대참사 웃대 웃자 개썰 눈물겨운 안습".split(" ")
+  };
+  var TOPIC_HUMOR_RE = /(ㅋ|ㅎ){2,}|(ㅋ|ㅎ)[\s.~!?]*$|ㅠ{2,}/;
+  var TOPIC_HUMOR_SITES = { humoruniv: 1, todayhumor: 1, ygosu: 1 };
+  var TOPIC_MEDIA_RE = /\.(?:jpg|jpeg|png|gif|mp4|webm|webp|twt|manhwa)\b/i;
+
+  // ── 읽음 표시 · NEW · 급상승 ───────────────────────────
+  var READ_MAX = 1000;          // 읽은 글 URL 최근 1,000건 유지
+  var NEW_TTL = 30 * 60;        // 초: 이번 방문에서 새로 뜬 글에 NEW 배지를 유지하는 시간
+  var NEW_RECENT = 45 * 60;     // 초: 첫 방문(스냅샷 없음) 때 NEW로 보는 최근 작성 시간
+  var RISING_MAX = 8;           // 급상승 배지는 상위 8건까지
+  var RISING_PER_SITE = 2;      // 한 커뮤니티에서 최대 2건
+
   function labelOf(pairs, v) {
     for (var i = 0; i < pairs.length; i++) if (pairs[i][0] === v) return pairs[i][1];
     return "";
@@ -702,13 +806,15 @@
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 
-  // ── 설정 읽기 ──────────────────────────────────────────
+  // ── 설정 읽기 ─────────────────────────────────────┐
   function loadSettings() {
-    var hours = 3, sort = "adj", exclude = DEFAULT_EXCLUDE.slice(), mutes = [];
+    var hours = 3, sort = "adj", exclude = DEFAULT_EXCLUDE.slice(), mutes = [], topic = "all";
     var h = parseInt(lsGet("set:hours"), 10);
     if (HOUR_LIST.some(function (x) { return x[0] === h; })) hours = h;
     var s = lsGet("set:sort");
     if (SORT_LIST.some(function (x) { return x[0] === s; })) sort = s;
+    var tp = lsGet("set:topic");
+    if (TOPIC_LIST.some(function (x) { return x[0] === tp; })) topic = tp;
     var ex = lsGet("set:exclude");
     if (ex != null) {
       try {
@@ -729,7 +835,45 @@
         }
       } catch (e) {}
     }
-    return { hours: hours, sort: sort, exclude: exclude, mutes: mutes };
+    return { hours: hours, sort: sort, exclude: exclude, mutes: mutes, topic: topic };
+  }
+
+  function loadRead() {
+    var map = {}, order = [];
+    try {
+      var arr = JSON.parse(lsGet("read:urls") || "[]");
+      if (Array.isArray(arr)) arr.forEach(function (u) {
+        if (typeof u === "string" && u && !map[u]) { map[u] = 1; order.push(u); }
+      });
+    } catch (e) {}
+    if (order.length > READ_MAX) {
+      var cut = order.splice(0, order.length - READ_MAX);
+      cut.forEach(function (u) { delete map[u]; });
+    }
+    return { map: map, order: order };
+  }
+
+  function loadNewMap() {
+    var out = {}, now = Math.floor(Date.now() / 1000);
+    try {
+      var obj = JSON.parse(lsGet("new:map") || "{}");
+      if (obj && typeof obj === "object") Object.keys(obj).forEach(function (k) {
+        if (num(obj[k]) > now) out[k] = num(obj[k]);
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  function loadSeen() {
+    try {
+      var arr = JSON.parse(lsGet("seen:urls") || "null");
+      if (Array.isArray(arr)) {
+        var out = {};
+        arr.forEach(function (u) { if (typeof u === "string") out[u] = 1; });
+        return out;
+      }
+    } catch (e) {}
+    return null;
   }
 
   function loadSaved() {
@@ -760,9 +904,11 @@
   // ── 상태 ───────────────────────────────────────────────
   var saved0 = loadSettings();
   var tab0 = ssGet("ui:tab") === "saved" ? "saved" : "live";
+  var read0 = loadRead();
   var state = {
     hours: saved0.hours,
     sort: saved0.sort,
+    topic: saved0.topic,
     exclude: new Set(saved0.exclude),
     mutes: saved0.mutes,
     q: "",
@@ -781,6 +927,12 @@
     error: "",
     lastFetchAt: 0,
     saved: loadSaved(),
+    read: read0.map,          // 읽은 글 URL
+    readOrder: read0.order,   // 오래된 것부터 (READ_MAX 유지)
+    newMap: loadNewMap(),     // NEW 배지 URL → 만료 시각(초)
+    seen: loadSeen(),         // 직전 방문 때의 글 URL 스냅샷 (null=첫 방문)
+    rising: {},               // 지금 목록의 ▲ 급상승 URL
+    topicCounts: {},          // 주제별 건수
     muteOpen: false,
     summaryFile: undefined,   // data/summary.json (undefined=아직 확인 전, null=없음·비어 있음)
     summaryOpen: lsGet("ui:summaryOpen") !== "0"
@@ -792,6 +944,7 @@
   var refreshBtn = $("refreshBtn"), themeBtn = $("themeBtn"), tabLive = $("tabLive"), tabSaved = $("tabSaved"),
       savedCount = $("savedCount"), statusEl = $("status"), statusText = $("statusText"),
       hourChips = $("hourChips"), sortChips = $("sortChips"), siteChips = $("siteChips"),
+      topicChips = $("topicChips"),
       sourceNote = $("sourceNote"),
       qEl = $("q"), qClear = $("qClear"), muteToggle = $("muteToggle"), mutePanel = $("mutePanel"),
       muteInput = $("muteInput"), muteAddBtn = $("muteAddBtn"), muteChips = $("muteChips"),
@@ -835,6 +988,22 @@
   }
 
   function buildChips() {
+    TOPIC_LIST.forEach(function (pair) {
+      var b = makeChip(pair[1], { "data-topic": pair[0], "aria-pressed": "false", "aria-label": pair[1] + " 주제" });
+      b.className = "topic-chip";
+      var c = document.createElement("span");
+      c.className = "tcnt";
+      c.textContent = "0";
+      b.appendChild(c);
+      b.addEventListener("click", function () {
+        if (state.topic === pair[0]) return;
+        state.topic = pair[0];
+        lsSet("set:topic", state.topic);
+        onFilterChanged();
+      });
+      topicChips.appendChild(b);
+    });
+
     HOUR_LIST.forEach(function (pair) {
       var b = makeChip(pair[1], { "data-hour": String(pair[0]), "aria-pressed": "false", "aria-label": pair[2] + " 보기" });
       b.addEventListener("click", function () {
@@ -903,6 +1072,11 @@
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    Array.prototype.forEach.call(topicChips.children, function (b) {
+      var on = b.dataset.topic === state.topic;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     Array.prototype.forEach.call(siteButtons(), function (b) {
       var code = b.dataset.site;
       var on = code === "" ? state.exclude.size === 0 : !state.exclude.has(code);
@@ -914,6 +1088,186 @@
       else b.removeAttribute("title");
     });
     updateSourceNote();
+  }
+
+  function updateTopicCounts(counts) {
+    counts = counts || {};
+    Array.prototype.forEach.call(topicChips.children, function (b) {
+      var code = b.dataset.topic;
+      var n = code === "all" ? num(counts.all) : num(counts[code]);
+      var c = b.querySelector(".tcnt");
+      if (c) c.textContent = fmtNum(n);
+      b.classList.toggle("zero", n === 0);
+    });
+  }
+
+  // ── 주제 분류 (제목 키워드 + 커뮤니티 성격) ─────────────
+  var topicCache = {};
+  var topicAsciiRe = {};
+  function topicKwMatch(low, toks, kws) {
+    for (var i = 0; i < kws.length; i++) {
+      var k = kws[i];
+      if (/[가-힣]/.test(k)) {
+        for (var j = 0; j < toks.length; j++) {
+          var t = toks[j];
+          // 두 글자 이하는 어절 첫머리에서만 (예: '드립'이 '부탁드립니다'에 걸리지 않게)
+          if (k.length >= 3 ? t.indexOf(k) !== -1 : t.indexOf(k) === 0) return k;
+        }
+      } else {
+        var re = topicAsciiRe[k];
+        if (!re) {
+          re = new RegExp("(^|[^0-9a-z])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^0-9a-z])");
+          topicAsciiRe[k] = re;
+        }
+        if (re.test(low)) return k;
+      }
+    }
+    return "";
+  }
+
+  function classifyTopic(title, site) {
+    var raw = String(title || "");
+    var low = raw.toLowerCase();
+    var toks = low.match(/[0-9a-z가-힣]+/g) || [];
+    for (var i = 0; i < TOPIC_ORDER.length; i++) {
+      if (topicKwMatch(low, toks, TOPIC_KW[TOPIC_ORDER[i]])) return TOPIC_ORDER[i];
+    }
+    if (topicKwMatch(low, toks, TOPIC_KW.humor) || TOPIC_HUMOR_RE.test(raw)) return "humor";
+    if (TOPIC_HUMOR_SITES[site] && (site === "humoruniv" || TOPIC_MEDIA_RE.test(raw))) return "humor";
+    return "";
+  }
+
+  function topicOf(it) {
+    var key = it.url || it.title || "";
+    if (topicCache[key] === undefined) topicCache[key] = classifyTopic(it.title, it.site);
+    return topicCache[key];
+  }
+
+  // ── 읽음 표시 ──────────────────────────────────────
+  function markRead(url) {
+    if (!url || state.read[url]) return;
+    state.read[url] = 1;
+    state.readOrder.push(url);
+    while (state.readOrder.length > READ_MAX) {
+      var old = state.readOrder.shift();
+      delete state.read[old];
+    }
+    lsSet("read:urls", JSON.stringify(state.readOrder));
+    if (!listEl) return;
+    Array.prototype.forEach.call(listEl.querySelectorAll(".row"), function (r) {
+      if (r.dataset.url === url) r.classList.add("is-read");
+    });
+  }
+
+  // ── NEW 배지 (서버 is_new + 직전 방문 스냅샷 비교) ────
+  function detectNew(items) {
+    var now = Math.floor(Date.now() / 1000);
+    var baseTs = state.updatedTs || now;
+    var prev = state.seen;
+    var map = state.newMap;
+    var changed = false;
+    Object.keys(map).forEach(function (u) {
+      if (map[u] <= now) { delete map[u]; changed = true; }
+    });
+    var snap = {};
+    (items || []).forEach(function (it) {
+      var u = it.url;
+      if (!u) return;
+      snap[u] = 1;
+      var has = map[u] && map[u] > now;
+      var fresh = false;
+      if (it.is_new === true) {
+        fresh = true;
+        if (!has) map[u] = now + NEW_TTL * 2;
+      } else if (!has && prev && !prev[u]) {
+        fresh = true;
+        map[u] = now + NEW_TTL;
+      } else if (!has && !prev) {
+        // 첫 방문: 200개가 전부 NEW가 되지 않도록 최근 45분 이내 작성 글만
+        var ts = num(it.ts);
+        if (ts > 0 && baseTs - ts >= 0 && baseTs - ts <= NEW_RECENT) {
+          fresh = true;
+          map[u] = now + NEW_TTL;
+        }
+      }
+      if (fresh && !has) changed = true;
+    });
+    state.seen = snap;
+    lsSet("seen:urls", JSON.stringify(Object.keys(snap)));
+    if (changed) lsSet("new:map", JSON.stringify(map));
+  }
+
+  function isNewItem(it) {
+    if (!it || !it.url) return false;
+    if (it.is_new === true) return true;
+    var exp = state.newMap[it.url];
+    return !!(exp && exp > Date.now() / 1000);
+  }
+
+  // ── ▲ 급상승 (조회·댓글 / 작성 경과 시간, 상위 8건·사이트당 2건) ──
+  function computeRising(base) {
+    var baseTs = state.updatedTs || (Date.now() / 1000);
+    var cands = [];
+    (base || []).forEach(function (it) {
+      var ts = num(it.ts), v = num(it.views);
+      if (ts <= 0 || v <= 0) return;
+      var ageH = (baseTs - ts) / 3600;
+      if (ageH < 0) ageH = 0;
+      if (ageH > 24) return;
+      if (ageH < 0.5) ageH = 0.5;
+      var score = (v + 6 * num(it.comments)) / ageH;
+      if (score >= 50) cands.push([score, it]);
+    });
+    cands.sort(function (a, b) { return b[0] - a[0]; });
+    var out = {}, perSite = {}, n = 0;
+    for (var i = 0; i < cands.length && n < RISING_MAX; i++) {
+      var site = cands[i][1].site || "";
+      if ((perSite[site] || 0) >= RISING_PER_SITE) continue;
+      out[cands[i][1].url] = 1;
+      perSite[site] = (perSite[site] || 0) + 1;
+      n++;
+    }
+    return out;
+  }
+
+  // ── 공유 (모바일 Web Share / 그 외 클립보드 복사) ────
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    var ok = false;
+    try { ta.select(); ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function shareItem(it) {
+    var url = it.url || "";
+    if (!url) return;
+    var title = it.title || "";
+    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    if (isMobile && navigator.share) {
+      navigator.share({ title: title, text: title, url: url }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        copyShareLink(title, url);
+      });
+    } else {
+      copyShareLink(title, url);
+    }
+  }
+  function copyShareLink(title, url) {
+    copyText((title ? title + " - " : "") + url).then(function (ok) {
+      showToast(ok ? "링크 복사됨!" : "링크를 복사하지 못했어요");
+    });
   }
 
   // ── 상단 요약(마지막 갱신 시각 · 성공/실패 사이트 수) ─────
@@ -965,6 +1319,8 @@
     }) : [];
     state.partial = state.sitesFailed.map(function (f) { return f.site; });
     state.mergedKey = "";
+    topicCache = {};
+    detectNew(state.items);
     rebuildFeed();
     updateChips();
     renderAll();
@@ -1110,12 +1466,11 @@
         return tokens.every(function (t) { return hay.indexOf(t) !== -1; });
       });
     }
-    var limited = searched.slice(0, LIMIT);
     var mutes = state.mutes.map(function (m) { return m.toLowerCase(); }).filter(Boolean);
     var muted = 0;
     var out = [];
-    for (var i = 0; i < limited.length; i++) {
-      var it = limited[i];
+    for (var i = 0; i < searched.length; i++) {
+      var it = searched[i];
       var title = (it.title || "").toLowerCase();
       if (mutes.length && mutes.some(function (m) { return title.indexOf(m) !== -1; })) {
         muted++;
@@ -1123,7 +1478,21 @@
       }
       out.push(it);
     }
-    return { list: out, muted: muted, matched: searched.length };
+    // 주제별 건수(현재 시간·커뮤니티·검색·숨김 조건 기준)와 주제 필터 — 주제를 고른 뒤 상위 LIMIT건을 보여 준다
+    var counts = { all: out.length };
+    TOPIC_LIST.forEach(function (p) { if (p[0] !== "all") counts[p[0]] = 0; });
+    var tags = [];
+    for (var k = 0; k < out.length; k++) {
+      var tg = topicOf(out[k]);
+      tags.push(tg);
+      if (tg) counts[tg]++;
+    }
+    var filtered = out;
+    if (state.topic !== "all") {
+      filtered = [];
+      for (var m = 0; m < out.length; m++) if (tags[m] === state.topic) filtered.push(out[m]);
+    }
+    return { list: filtered.slice(0, LIMIT), base: filtered.slice(0, LIMIT), muted: muted, matched: searched.length, total: filtered.length, counts: counts };
   }
 
   function agoText(ts) {
@@ -1441,7 +1810,26 @@
     return el;
   }
 
-  // ── 게시판 행 ──────────────────────────────────────────
+  // ── 게시판 행 ──────────────────────────────────────
+  function buildBadges(it) {
+    var box = document.createElement("span");
+    box.className = "row-badges";
+    if (isNewItem(it)) {
+      var b = document.createElement("span");
+      b.className = "badge new";
+      b.textContent = "NEW";
+      box.appendChild(b);
+    }
+    if (it.url && state.rising[it.url]) {
+      var r = document.createElement("span");
+      r.className = "badge rising";
+      r.textContent = "▲ 급상승";
+      r.title = "최근 조회·댓글 흐름이 가파른 글";
+      box.appendChild(r);
+    }
+    return box;
+  }
+
   function buildRow(it) {
     var url = it.url || "";
     var safeUrl = /^https?:\/\//i.test(url) ? url : "";
@@ -1450,6 +1838,8 @@
     var row = document.createElement("article");
     row.className = "row";
     row.dataset.site = it.site || "";
+    row.dataset.url = url;
+    if (state.read[url]) row.classList.add("is-read");
     var rk = Number(it.rank) || 0;
     if (rk >= 1 && rk <= 3) row.classList.add("top3");
 
@@ -1477,6 +1867,9 @@
       title.className = "row-title";
     }
     title.textContent = it.title || "";
+    if (safeUrl) {
+      title.addEventListener("click", function () { markRead(url); });
+    }
 
     var cmt = document.createElement("span");
     cmt.className = "row-cmt" + (Number(it.comments) > 0 ? "" : " zero");
@@ -1485,6 +1878,12 @@
     main.appendChild(tag);
     main.appendChild(title);
     main.appendChild(cmt);
+
+    var inlineBadges = buildBadges(it);
+    if (inlineBadges.childNodes.length) {
+      inlineBadges.classList.add("badges-inline");
+      main.appendChild(inlineBadges);
+    }
 
     if (safeUrl) {
       var open = document.createElement("a");
@@ -1495,18 +1894,24 @@
       open.title = "새 탭에서 원문 열기";
       open.appendChild(document.createTextNode("원문 열기"));
       open.appendChild(glyph("external", 12));
+      open.addEventListener("click", function () { markRead(url); });
       main.appendChild(open);
     }
 
     var meta = document.createElement("div");
     meta.className = "row-meta";
+    var metaBadges = buildBadges(it);
+    if (metaBadges.childNodes.length) {
+      metaBadges.classList.add("badges-meta");
+      meta.appendChild(metaBadges);
+    }
     var parts = [];
     if (Number(it.views) > 0) parts.push("조회 " + fmtNum(it.views));
     var tr = relOf(it);
     if (tr) parts.push(tr);
     if (it.author) parts.push(it.author);
     parts.forEach(function (text, i) {
-      if (i > 0) {
+      if (i > 0 || meta.childNodes.length) {
         var d = document.createElement("span");
         d.className = "dot";
         d.textContent = "·";
@@ -1531,10 +1936,27 @@
       toggleSaved(it);
     });
 
+    var share = document.createElement("button");
+    share.type = "button";
+    share.className = "share";
+    share.title = "링크 공유";
+    share.setAttribute("aria-label", "링크 공유");
+    share.appendChild(glyph("share", 17));
+    share.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      shareItem(it);
+    });
+
+    var actions = document.createElement("div");
+    actions.className = "row-actions";
+    actions.appendChild(share);
+    actions.appendChild(star);
+
     row.appendChild(rank);
     row.appendChild(main);
     row.appendChild(meta);
-    row.appendChild(star);
+    row.appendChild(actions);
     return row;
   }
 
@@ -1566,6 +1988,7 @@
     if (state.tab === "saved") {
       var saved = Object.keys(state.saved).map(function (u) { return state.saved[u]; });
       saved.sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); });
+      state.rising = computeRising(saved);
       if (!saved.length) {
         frag.appendChild(emptyBox("저장한 글이 없어요", "글 오른쪽의 별을 누르면 여기에 모아 볼 수 있어요."));
       } else {
@@ -1575,6 +1998,9 @@
       sumMeta.textContent = "저장한 글";
     } else {
       var v = visibleList();
+      state.topicCounts = v.counts;
+      updateTopicCounts(v.counts);
+      state.rising = computeRising(v.base);
       if (!v.list.length) {
         if (state.error && !state.items.length) {
           frag.appendChild(emptyBox("목록을 불러오지 못했어요", state.error, true));
@@ -1586,6 +2012,8 @@
           frag.appendChild(emptyBox("이 시간대에 표시할 글이 없어요", "시간 범위를 넓히거나 다른 커뮤니티를 포함해 보세요."));
         } else if (state.q.trim()) {
           frag.appendChild(emptyBox("조건에 맞는 글이 없어요", "‘" + state.q.trim() + "’에 맞는 글이 없어요. 검색어를 바꾸거나 지워 보세요."));
+        } else if (state.topic !== "all") {
+          frag.appendChild(emptyBox("‘" + labelOf(TOPIC_LIST, state.topic) + "’ 주제 글이 없어요", "다른 주제를 고르거나 ‘전체’를 눌러 보세요."));
         } else if (v.muted > 0) {
           frag.appendChild(emptyBox("조건에 맞는 글이 없어요", "숨김 키워드 때문에 모두 가려졌어요. 키워드 숨김에서 태그를 눌러 해제해 보세요."));
         } else {
@@ -1607,8 +2035,9 @@
           }
         });
       }
-      sumCount.textContent = v.list.length + "건" + (v.muted > 0 ? " · 숨김 " + v.muted + "건" : "");
-      sumMeta.textContent = ariaOf(HOUR_LIST, state.hours) + " · " + labelOf(SORT_LIST, state.sort) + "순 · " +
+      sumCount.textContent = v.list.length + "건" + (v.total > v.list.length ? " / 전체 " + fmtNum(v.total) + "건" : "") + (v.muted > 0 ? " · 숨김 " + v.muted + "건" : "");
+      sumMeta.textContent = ariaOf(HOUR_LIST, state.hours) + " · " + labelOf(SORT_LIST, state.sort) + "순" +
+        (state.topic === "all" ? "" : " · " + labelOf(TOPIC_LIST, state.topic)) + " · " +
         (SITE_LIST.length - state.exclude.size) + "개 커뮤니티";
     }
     listEl.innerHTML = "";
@@ -1623,6 +2052,7 @@
     tabLive.setAttribute("aria-selected", live ? "true" : "false");
     tabSaved.setAttribute("aria-selected", live ? "false" : "true");
     savedCount.textContent = String(Object.keys(state.saved).length);
+    if (topicChips) topicChips.hidden = !live;
   }
 
   function updateStatus() {
