@@ -839,9 +839,12 @@
   // 실시간 뉴스 요약 카드의 언론사 색 (연합뉴스 파랑 · SBS 빨강)
   var NEWS_HUE = { yna: 215, sbs: 4 };
   var SORT_LIST = [["adj", "인기"], ["read", "조회"], ["comment", "댓글"], ["time", "최신"]];
-  var HOUR_LIST = [[1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
-  var DEFAULT_EXCLUDE = ["fmkorea", "ruliweb", "dcinside"];
-  var LIMIT = 200;
+  // 시간 범위: 0 = 전체(수집된 모든 시간대 글) · 기본값은 전체
+  var HOUR_LIST = [[0, "전체", "전체 시간"], [1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
+  var DEFAULT_HOURS = 0;
+  var DEFAULT_EXCLUDE = [];          // 기본 커뮤니티: '전체 보기'(제외 없음 — 모든 커뮤니티 글 노출)
+  var PREFS_VER = "2";               // 필터 기본값 버전 — v2(2026-12-28): 전체 보기 · 전체 시간 · 전체 주제
+  var LIMIT = 1000;                  // 한 번에 보여 줄 최대 건수(수집 상한 약 732건 → 기본 화면에 전부 노출)
   var MUTE_SUGGEST = ["광고", "정치", "성인", "스포"];
   var DATA_URL = "./data/posts.json";
   var STALE_AFTER = 75 * 60;   // 초: 30분 주기 자동 수집이 이보다 늦으면 '지연' 표시
@@ -888,22 +891,29 @@
 
   // ── 설정 읽기 ─────────────────────────────────────┐
   function loadSettings() {
-    var hours = 3, sort = "adj", exclude = DEFAULT_EXCLUDE.slice(), mutes = [], topic = "all";
-    var h = parseInt(lsGet("set:hours"), 10);
-    if (HOUR_LIST.some(function (x) { return x[0] === h; })) hours = h;
+    var hours = DEFAULT_HOURS, sort = "adj", exclude = DEFAULT_EXCLUDE.slice(), mutes = [], topic = "all";
+    // 이전 버전(set:ver 없음)에서 저장해 둔 시간·커뮤니티·주제 필터는 한 번만 새 기본값(전체 보기 · 전체 시간 · 전체 주제)으로
+    // 초기화한다. 그 뒤 사용자가 직접 바꾼 필터는 set:ver 가 이 버전과 같으므로 그대로 유지된다.
+    if (lsGet("set:ver") !== PREFS_VER) {
+      lsDel("set:hours"); lsDel("set:exclude"); lsDel("set:topic");
+      lsSet("set:ver", PREFS_VER);
+    } else {
+      var h = parseInt(lsGet("set:hours"), 10);
+      if (HOUR_LIST.some(function (x) { return x[0] === h; })) hours = h;
+      var tp = lsGet("set:topic");
+      if (TOPIC_LIST.some(function (x) { return x[0] === tp; })) topic = tp;
+      var ex = lsGet("set:exclude");
+      if (ex != null) {
+        try {
+          var a = JSON.parse(ex);
+          if (Array.isArray(a)) {
+            exclude = a.filter(function (c) { return typeof c === "string" && SITE_NAME[c]; });
+          }
+        } catch (e) {}
+      }
+    }
     var s = lsGet("set:sort");
     if (SORT_LIST.some(function (x) { return x[0] === s; })) sort = s;
-    var tp = lsGet("set:topic");
-    if (TOPIC_LIST.some(function (x) { return x[0] === tp; })) topic = tp;
-    var ex = lsGet("set:exclude");
-    if (ex != null) {
-      try {
-        var a = JSON.parse(ex);
-        if (Array.isArray(a)) {
-          exclude = a.filter(function (c) { return typeof c === "string" && SITE_NAME[c]; });
-        }
-      } catch (e) {}
-    }
     var mu = lsGet("set:mutes");
     if (mu != null) {
       try {
@@ -1457,7 +1467,7 @@
   // ── 정렬·시간 창 합치기 (원래 서버 _merge 로직을 브라우저에서) ──
   function scoreFeed(hours, sort, excludeSet) {
     var base = state.updatedTs || (Date.now() / 1000);
-    var cutoff = base - hours * 3600;
+    var cutoff = hours > 0 ? base - hours * 3600 : 0;   // hours === 0 이면 시간 제한 없음(전체)
     var sorted = state.items.slice().sort(function (a, b) {
       return (num(a.rank) || 0) - (num(b.rank) || 0);
     });
@@ -1468,7 +1478,7 @@
       if (!SITE_NAME[code]) return;
       if (excludeSet && excludeSet.has(code)) return;
       var ts = num(it.ts);
-      if (ts > 0 && ts < cutoff) return;
+      if (hours > 0 && ts > 0 && ts < cutoff) return;
       if (ts <= 0 && hours === 1) return; // 시각 없는 일간 랭킹(네이트판)은 1시간 보기에서 제외
       if (!groups[code]) {
         groups[code] = [];
@@ -2091,10 +2101,16 @@
           }
         });
       }
+      // 목록에 실제로 담긴 커뮤니티 수 (제외 칩 수가 아니라 지금 보이는 글의 커뮤니티를 센다)
+      var siteSeen = {}, siteN = 0;
+      v.list.forEach(function (it) {
+        var code = String(it.site || "");
+        if (code && !siteSeen[code]) { siteSeen[code] = 1; siteN++; }
+      });
       sumCount.textContent = v.list.length + "건" + (v.total > v.list.length ? " / 전체 " + fmtNum(v.total) + "건" : "") + (v.muted > 0 ? " · 숨김 " + v.muted + "건" : "");
       sumMeta.textContent = ariaOf(HOUR_LIST, state.hours) + " · " + labelOf(SORT_LIST, state.sort) + "순" +
         (state.topic === "all" ? "" : " · " + labelOf(TOPIC_LIST, state.topic)) + " · " +
-        (SITE_LIST.length - state.exclude.size) + "개 커뮤니티";
+        siteN + "개 커뮤니티";
     }
     listEl.innerHTML = "";
     listEl.appendChild(frag);
