@@ -1,0 +1,911 @@
+#!/usr/bin/env python3
+"""커뮤니티 인기글 — 정적 사이트(GitHub Pages)용 수집 스크립트.
+
+`mini-apps/community-hot/app.py` 의 파서를 그대로 재사용해
+이슈링크 골라보기(15개 커뮤니티, 3·6·12·24시간 창)와
+네이트판·개드립·아카라이브·디시인사이드 직접 파서(4곳)를 돌리고
+`data/posts.json` 을 만든다.
+
+- 한 사이트가 실패해도 나머지는 정상 저장하고 `sites_failed` 에 이유를 남긴다.
+- 아무것도 수집하지 못하면 기존 `data/posts.json` 을 덮어쓰지 않고 종료코드 1 로 끝난다.
+"""
+import html as html_lib
+import json
+import os
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+
+import requests
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_PATH = os.path.join(ROOT, "data", "posts.json")
+
+# 시간 창(이슈링크는 최소 3시간). 1시간 보기는 3시간 결과에서 클라이언트가 골라낸다.
+ISSUELINK_WINDOWS = (3, 6, 12, 24)
+ISSUELINK_PAGES = (1, 2)
+RETRIES = 1
+
+KST = timezone(timedelta(hours=9))
+
+FILTER_URL = (
+    "https://www.issuelink.co.kr/community/filterview/"
+    "{exclude}/{hours}/{sort}/_self/blank/blank/blank"
+)
+
+# 화면 칩 순서와 같은 커뮤니티 목록 (왼쪽 → 오른쪽).
+# 펨코·루리·디시는 맨 오른쪽에 두고 기본 제외한다.
+SITES = [
+    ("theqoo", "더쿠"),
+    ("clien", "클량"),
+    ("ppomppu", "뽐뿌"),
+    ("mlbpark", "엠팍"),
+    ("inven", "인벤"),
+    ("instiz", "인티"),
+    ("humoruniv", "웃대"),
+    ("etoland", "이토"),
+    ("82cook", "82쿡"),
+    ("slr", "SLR"),
+    ("bobae", "보배"),
+    ("todayhumor", "오유"),
+    ("ygosu", "와고"),
+    ("pann", "네이트판"),
+    ("dogdrip", "개드립"),
+    ("arca", "아카"),
+    ("fmkorea", "펨코"),
+    ("ruliweb", "루리"),
+    ("dcinside", "디시"),
+]
+SITE_NAME = dict(SITES)
+SITE_ORDER = [code for code, _ in SITES]
+
+# 이슈링크가 대신 긁어 주는 15곳 (URL 의 exclude 파라미터에는 이 코드만 넣어야 한다)
+ISSUELINK_CODES = [
+    "theqoo", "clien", "ppomppu", "mlbpark", "inven", "instiz",
+    "humoruniv", "etoland", "82cook", "slr", "bobae", "todayhumor",
+    "ygosu", "fmkorea", "ruliweb",
+]
+ISSUELINK_SET = set(ISSUELINK_CODES)
+
+SORTS = {"adj": "인기순", "read": "조회순", "comment": "댓글순", "time": "최신순"}
+HOURS_ALLOWED = (1, 3, 6, 12, 24)
+DEFAULT_EXCLUDE = ["fmkorea", "ruliweb", "dcinside"]
+DEFAULT_HOURS = 3
+DEFAULT_SORT = "adj"
+DEFAULT_LIMIT = 200
+MAX_LIMIT = 200
+
+CACHE_TTL = 60            # 초: 이 안에는 다시 부르지 않는다
+STALE_MAX_AGE = 6 * 3600  # 초: 장애 시 이보다 오래된 캐시는 쓰지 않는다
+SITE_TIMEOUT = 12         # 초: 새 사이트 하나당 타임아웃 (GitHub Actions 해외 러너 기준)
+ISSUELINK_TIMEOUT = 15    # 초: 이슈링크 한 페이지 타임아웃
+UPSTREAM_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
+
+MAX_TITLE_LEN = 160
+MAX_AUTHOR_LEN = 40
+
+# ── 공통 ──────────────────────────────────────────────────────────────────
+TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _int(text):
+    digits = re.sub(r"[^\d]", "", text or "")
+    return int(digits) if digits else 0
+
+
+def _clean(text):
+    text = TAG_RE.sub("", text or "")
+    text = html_lib.unescape(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _rel_time(ts, now=None):
+    """ts(초) -> '2시간 10분 전' 같은 표시 문자열."""
+    if not ts:
+        return ""
+    now = now or time.time()
+    d = max(0, int(now - ts))
+    if d < 60:
+        return "방금"
+    m = d // 60
+    if m < 60:
+        return "%d분 전" % m
+    h = m // 60
+    if h < 24:
+        return "%d시간 전" % h
+    return "%d일 전" % (h // 24)
+
+
+def _get_html(url, timeout, referer=None):
+    headers = {
+        "User-Agent": UPSTREAM_UA,
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "ko-KR,ko;q=0.9",
+    }
+    if referer:
+        headers["Referer"] = referer
+    resp = requests.get(url, timeout=timeout, headers=headers)
+    resp.raise_for_status()
+    return resp.content.decode("utf-8", "replace") if resp.content else resp.text
+
+
+def _item(code, title, url, comments=0, views=0, author="", ts=0, time_rel=""):
+    return {
+        "rank": 0,
+        "site": code,
+        "site_name": SITE_NAME.get(code, code),
+        "title": (title or "")[:MAX_TITLE_LEN],
+        "comments": int(comments or 0),
+        "views": int(views or 0),
+        "author": (author or "")[:MAX_AUTHOR_LEN],
+        "time_rel": time_rel or "",
+        "url": url,
+        "ts": int(ts or 0),
+    }
+
+
+# ── 이슈링크 HTML 파싱 ─────────────────────────────────────────────────────
+TR_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S | re.I)
+RANK_RE = re.compile(
+    r'<td[^>]*class="[^"]*\brank_bg\b[^"]*\bs_bg_([a-z0-9_]+)[^"]*"[^>]*>\s*(\d+)',
+    re.S | re.I,
+)
+RANK_SMALL_RE = re.compile(r"<small>\s*([^<]*?)\s*</small>")
+LINK_RE = re.compile(
+    r"<span[^>]*class=\"title\"[^>]*>\s*<a[^>]*?href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>",
+    re.S | re.I,
+)
+CMT_RE = re.compile(r"<small>\s*\[\s*([\d,]+)\s*\]\s*</small>\s*$", re.S)
+DATE_RE = re.compile(
+    r"<div[^>]*class=\"second_date\"[^>]*>\s*<span>\s*([^<]*?)\s*</span>\s*<span>\s*\(([^)]*)\)\s*</span>",
+    re.S | re.I,
+)
+HIT_RE = re.compile(r"<span[^>]*class=\"hit\"[^>]*>\s*([^<]*?)\s*</span>", re.S | re.I)
+NICK_RE = re.compile(r"<span[^>]*class=\"nick\"[^>]*>\s*<a[^>]*>(.*?)</a>", re.S | re.I)
+
+
+def _fmt_rel(raw):
+    """ '(2 시간, 33 분전)' -> '2시간 33분 전' """
+    s = re.sub(r"\s+", " ", (raw or "").strip())
+    if not s:
+        return ""
+    m = re.match(r"^(\d+)\s*시간\s*,\s*(\d+)\s*분\s*전$", s)
+    if m:
+        return "%s시간 %s분 전" % (m.group(1), m.group(2))
+    m = re.match(r"^(\d+)\s*일\s*,\s*(\d+)\s*시간\s*전$", s)
+    if m:
+        return "%s일 %s시간 전" % (m.group(1), m.group(2))
+    m = re.match(r"^(\d+)\s*(시간|분|일)\s*전$", s)
+    if m:
+        return "%s%s 전" % (m.group(1), m.group(2))
+    return s
+
+
+def _parse_ts(date_text):
+    text = re.sub(r"\s+", " ", (date_text or "").strip())
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y.%m.%d %H:%M:%S"):
+        try:
+            return int(datetime.strptime(text, fmt).replace(tzinfo=KST).timestamp())
+        except Exception:
+            continue
+    return 0
+
+
+def _abs_url(href):
+    href = html_lib.unescape(href or "").strip()
+    if href.startswith("//"):
+        return "https:" + href
+    if href.startswith("/"):
+        return "https://www.issuelink.co.kr" + href
+    if not href.startswith(("http://", "https://")):
+        return "https://www.issuelink.co.kr/" + href.lstrip("./")
+    return href
+
+
+def parse_items(page):
+    """이슈링크 골라보기 HTML 에서 글 목록을 뽑는다. 구조가 달라도 예외를 내지 않는다."""
+    items = []
+    seen = set()
+    if not page:
+        return items
+    for m_tr in TR_RE.finditer(page):
+        row = m_tr.group(1)
+        m_rank = RANK_RE.search(row)
+        if not m_rank:
+            continue
+        m_link = LINK_RE.search(row)
+        if not m_link:
+            continue
+
+        site = m_rank.group(1).lower()
+        rank = _int(m_rank.group(2))
+        url = _abs_url(m_link.group(1))
+        if not url.startswith("http") or url in seen:
+            continue
+
+        title_html = m_link.group(2)
+        comments = 0
+        m_cmt = CMT_RE.search(title_html)
+        if m_cmt:
+            comments = _int(m_cmt.group(1))
+            title_html = title_html[: m_cmt.start()]
+        title = _clean(title_html)[:MAX_TITLE_LEN]
+        if not title:
+            continue
+
+        # 순위 칸 안의 <small>약칭</small>
+        first_cell_end = row.find("</td>")
+        head = row[:first_cell_end] if first_cell_end > 0 else row[:400]
+        m_nm = RANK_SMALL_RE.search(head)
+        site_name = (_clean(m_nm.group(1)) if m_nm else "") or SITE_NAME.get(site, site)
+        site_name = site_name[:12]
+
+        m_date = DATE_RE.search(row)
+        date_str = m_date.group(1) if m_date else ""
+        time_rel = _fmt_rel(m_date.group(2)) if m_date else ""
+        ts = _parse_ts(date_str)
+
+        m_hit = HIT_RE.search(row)
+        views = _int(m_hit.group(1)) if m_hit else 0
+
+        m_nick = NICK_RE.search(row)
+        author = _clean(m_nick.group(1))[:MAX_AUTHOR_LEN] if m_nick else ""
+
+        seen.add(url)
+        items.append(
+            {
+                "rank": rank,
+                "site": site,
+                "site_name": site_name,
+                "title": title,
+                "comments": comments,
+                "views": views,
+                "author": author,
+                "time_rel": time_rel,
+                "url": url,
+                "ts": ts,
+            }
+        )
+    return items
+
+
+# ── 새 커뮤니티 파서 ───────────────────────────────────────────────────────
+DC_URL = "https://gall.dcinside.com/board/lists/?id=dcbest"
+DC_ROW_RE = re.compile(
+    r'<tr[^>]*class="[^"]*\bus-post\b[^"]*"[^>]*>(.*?)</tr>', re.S | re.I
+)
+DC_TIT_RE = re.compile(r'<td[^>]*class="gall_tit[^"]*"[^>]*>(.*?)</td>', re.S | re.I)
+DC_A_RE = re.compile(r'<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.S | re.I)
+DC_REPLY_RE = re.compile(r'<span[^>]*class="reply_num"[^>]*>\s*\[\s*([\d,]+)')
+DC_NICK_RE = re.compile(r'data-nick="([^"]*)"')
+DC_DATE_RE = re.compile(r'<td[^>]*class="gall_date"[^>]*title="([^"]+)"')
+DC_VIEW_RE = re.compile(r'<td[^>]*class="gall_count"[^>]*>\s*([^<]*)</td>')
+DC_REC_RE = re.compile(r'<td[^>]*class="gall_recommend"[^>]*>\s*([^<]*)</td>')
+
+
+def fetch_dcinside(now):
+    """디시인사이드 실시간 베스트 (로그인 없이 공개)."""
+    page = _get_html(DC_URL, SITE_TIMEOUT, referer="https://gall.dcinside.com/")
+    items = []
+    for row in DC_ROW_RE.findall(page):
+        m_tit = DC_TIT_RE.search(row)
+        if not m_tit:
+            continue
+        cell = m_tit.group(1)
+        m_a = DC_A_RE.search(cell)
+        if not m_a:
+            continue
+        href = html_lib.unescape(m_a.group(1)).strip()
+        title = _clean(m_a.group(2))
+        if not title or "/board/view/" not in href:
+            continue
+        if href.startswith("//"):
+            url = "https:" + href
+        elif href.startswith("/"):
+            url = "https://gall.dcinside.com" + href
+        else:
+            url = href
+
+        m_cmt = DC_REPLY_RE.search(cell)
+        m_nick = DC_NICK_RE.search(row)
+        m_date = DC_DATE_RE.search(row)
+        ts = 0
+        if m_date:
+            try:
+                ts = int(
+                    datetime.strptime(m_date.group(1).strip(), "%Y-%m-%d %H:%M:%S")
+                    .replace(tzinfo=KST)
+                    .timestamp()
+                )
+            except Exception:
+                ts = 0
+        m_view = DC_VIEW_RE.search(row)
+        items.append(
+            _item(
+                "dcinside",
+                title,
+                url,
+                comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                views=_int(m_view.group(1)) if m_view else 0,
+                author=_clean(m_nick.group(1)) if m_nick else "",
+                ts=ts,
+                time_rel=_rel_time(ts, now),
+            )
+        )
+    return items
+
+
+PANN_URL = "https://pann.nate.com/talk/ranking"
+PANN_LIST_RE = re.compile(
+    r'<ul[^>]*class="[^"]*\bpost_wrap\b[^"]*"[^>]*>(.*?)</ul>', re.S | re.I
+)
+PANN_LI_RE = re.compile(r"<li[^>]*>(.*?)</li>", re.S | re.I)
+PANN_RANK_RE = re.compile(r'class="no\d*"[^>]*>\s*<span>\s*(\d+)')
+PANN_TITLE_RE = re.compile(
+    r'<h2>\s*<a[^>]*href="(/talk/\d+)"([^>]*)>(.*?)</a>', re.S | re.I
+)
+PANN_TATTR_RE = re.compile(r'title="([^"]*)"')
+PANN_CMT_RE = re.compile(r'class="reple-num"[^>]*>\s*\(?\s*([\d,]+)')
+PANN_CNT_RE = re.compile(r'class="count"[^>]*>\s*조회\s*([\d,]+)')
+PANN_RCM_RE = re.compile(r'class="rcm"[^>]*>\s*추천\s*([\d,]+)')
+
+
+def fetch_pann(now):
+    """네이트판 '톡커들의 선택' 랭킹. 목록에 작성 시각이 없어 일간 랭킹(ts=0)으로 둔다."""
+    page = _get_html(PANN_URL, SITE_TIMEOUT, referer="https://pann.nate.com/")
+    m_list = PANN_LIST_RE.search(page)
+    block = m_list.group(1) if m_list else ""
+    items = []
+    for li in PANN_LI_RE.findall(block):
+        m_t = PANN_TITLE_RE.search(li)
+        if not m_t:
+            continue
+        href = html_lib.unescape(m_t.group(1)).strip()
+        m_attr = PANN_TATTR_RE.search(m_t.group(2) or "")
+        title = (
+            _clean(html_lib.unescape(m_attr.group(1))) if m_attr else _clean(m_t.group(3))
+        )
+        if not title:
+            continue
+        m_cmt = PANN_CMT_RE.search(li)
+        m_cnt = PANN_CNT_RE.search(li)
+        items.append(
+            _item(
+                "pann",
+                title,
+                "https://pann.nate.com" + href,
+                comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                views=_int(m_cnt.group(1)) if m_cnt else 0,
+                ts=0,
+                time_rel="일간 랭킹",
+            )
+        )
+    return items
+
+
+DOGDRIP_URL = "https://www.dogdrip.net/index.php?mid=dogdrip&sort_index=popular"
+DOG_ROW_RE = re.compile(
+    r'<li[^>]*class="[^"]*\bwebzine\b[^"]*"[^>]*>(.*?)</li>', re.S | re.I
+)
+DOG_A_RE = re.compile(
+    r'<a[^>]*href="([^"]+)"[^>]*class="[^"]*title-link[^"]*"[^>]*>(.*?)</a>',
+    re.S | re.I,
+)
+DOG_CMT_RE = re.compile(
+    r'</a>\s*<span[^>]*class="[^"]*text-primary[^"]*"[^>]*>\s*([\d,]+)\s*</span>',
+    re.S | re.I,
+)
+DOG_TIME_RE = re.compile(r'fa-clock[^>]*>\s*</i>\s*([^<]+?)\s*</span>', re.S | re.I)
+DOG_NICK_RE = re.compile(
+    r'<a[^>]*class="[^"]*member_\d+[^"]*"[^>]*>(.*?)</a>', re.S | re.I
+)
+REL_TIME_RE = re.compile(r"(\d+)\s*(초|분|시간|일)\s*전")
+
+
+def _rel_text_to_ts(text, now):
+    m = REL_TIME_RE.search(text or "")
+    if not m:
+        if "방금" in (text or ""):
+            return int(now)
+        return 0
+    n = int(m.group(1))
+    unit = m.group(2)
+    mul = {"초": 1, "분": 60, "시간": 3600, "일": 86400}.get(unit, 60)
+    return int(now - n * mul)
+
+
+def fetch_dogdrip(now):
+    """개드립 인기글 (조회수는 목록에 없어 0)."""
+    page = _get_html(DOGDRIP_URL, SITE_TIMEOUT, referer="https://www.dogdrip.net/")
+    items = []
+    for row in DOG_ROW_RE.findall(page):
+        m_a = DOG_A_RE.search(row)
+        if not m_a:
+            continue
+        href = html_lib.unescape(m_a.group(1)).strip()
+        title = _clean(m_a.group(2))
+        if not title:
+            continue
+        if href.startswith("//"):
+            url = "https:" + href
+        elif href.startswith("/"):
+            url = "https://www.dogdrip.net" + href
+        else:
+            url = href
+        m_cmt = DOG_CMT_RE.search(row)
+        m_time = DOG_TIME_RE.search(row)
+        ts = _rel_text_to_ts(m_time.group(1), now) if m_time else 0
+        m_nick = DOG_NICK_RE.search(row)
+        author = _clean(m_nick.group(1)) if m_nick else ""
+        if author == "회원정보보기":
+            author = ""
+        items.append(
+            _item(
+                "dogdrip",
+                title,
+                url,
+                comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                views=0,
+                author=author,
+                ts=ts,
+                time_rel=_rel_time(ts, now),
+            )
+        )
+    return items
+
+
+ARCA_URL = "https://arca.live/b/live"
+ARCA_A_RE = re.compile(
+    r'<a class="title hybrid-title" href="([^"]+)"[^>]*>(.*?)</a>', re.S
+)
+ARCA_CMT_RE = re.compile(r'<span class="comment-count">\[([\d,]+)\]</span>')
+ARCA_INFO_RE = re.compile(r'<span class="info">.*?</span>', re.S)
+ARCA_TIME_RE = re.compile(r'<time datetime="([^"]+)"')
+ARCA_AUTHOR_RE = re.compile(
+    r'<span class="vcol col-author">(.*?)</span>\s*<span class="vcol col-time">', re.S
+)
+ARCA_FILTER_RE = re.compile(r'data-filter="([^"]+)"')
+ARCA_VIEW_RE = re.compile(r'<span class="vcol col-view">\s*([\d,]+)')
+ARCA_RATE_RE = re.compile(r'<span class="vcol col-rate">\s*([\d,]+)')
+
+
+def fetch_arca(now):
+    """아카라이브 '베스트 라이브' (추천 많이 받은 글)."""
+    page = _get_html(ARCA_URL, SITE_TIMEOUT, referer="https://arca.live/")
+    chunks = re.split(r'<div class="vrow hybrid">', page)[1:]
+    items = []
+    for ch in chunks:
+        m_a = ARCA_A_RE.search(ch)
+        if not m_a:
+            continue
+        href = html_lib.unescape(m_a.group(1)).strip()
+        inner = m_a.group(2)
+        m_cmt = ARCA_CMT_RE.search(inner)
+        title = _clean(ARCA_INFO_RE.sub("", inner))
+        if not title:
+            continue
+        url = ("https:" + href) if href.startswith("//") else (
+            "https://arca.live" + href if href.startswith("/") else href
+        )
+        ts = 0
+        m_dt = ARCA_TIME_RE.search(ch)
+        if m_dt:
+            try:
+                ts = int(
+                    datetime.fromisoformat(m_dt.group(1).replace("Z", "+00:00")).timestamp()
+                )
+            except Exception:
+                ts = 0
+        author = ""
+        m_au = ARCA_AUTHOR_RE.search(ch)
+        if m_au:
+            m_f = ARCA_FILTER_RE.search(m_au.group(1))
+            author = _clean(html_lib.unescape(m_f.group(1))) if m_f else _clean(m_au.group(1))
+        m_v = ARCA_VIEW_RE.search(ch)
+        items.append(
+            _item(
+                "arca",
+                title,
+                url,
+                comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                views=_int(m_v.group(1)) if m_v else 0,
+                author=author,
+                ts=ts,
+                time_rel=_rel_time(ts, now),
+            )
+        )
+    return items
+
+
+# 코드, 화면 이름, 수집 함수 — ThreadPoolExecutor(max_workers=4) 로 병렬 조회
+EXT_SITES = [
+    ("pann", "네이트판", fetch_pann),
+    ("dogdrip", "개드립", fetch_dogdrip),
+    ("arca", "아카", fetch_arca),
+    ("dcinside", "디시", fetch_dcinside),
+]
+
+
+
+
+# ── 이슈링크 조회 ──────────────────────────────────────────────────────────
+def fetch_issuelink_page(page_no, exclude, hours, sort):
+    slug = ",".join(exclude) if exclude else "none"
+    url = FILTER_URL.format(exclude=slug, hours=hours, sort=sort)
+    if page_no and page_no > 1:
+        url = url + "/%d" % page_no
+    page = _get_html(
+        url, ISSUELINK_TIMEOUT, referer="https://www.issuelink.co.kr/community/filterview"
+    )
+    return parse_items(page)
+
+
+def fetch_issuelink(exclude, hours, sort):
+    """1페이지(1~100위) + 2페이지(101~200위)를 동시에 불러 합친다."""
+    futs = {}
+    pages = {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for n in (1, 2):
+            futs[n] = pool.submit(fetch_issuelink_page, n, exclude, hours, sort)
+        done, _ = wait(list(futs.values()), timeout=ISSUELINK_TIMEOUT + 0.4)
+    for n, f in futs.items():
+        if f in done:
+            try:
+                pages[n] = f.result() or []
+            except Exception:
+                pages[n] = []
+        else:
+            pages[n] = []
+    p1 = pages.get(1) or []
+    p2 = pages.get(2) or []
+    if not p1:
+        return p2
+    if len(p1) >= 90:
+        seen = {it["url"] for it in p1}
+        for it in p2:
+            if it["url"] not in seen:
+                p1.append(it)
+                seen.add(it["url"])
+    return p1
+
+
+
+
+def _num(v):
+    try:
+        return int(v or 0)
+    except Exception:
+        return 0
+
+
+def _merge(il_items, ext_lists, exclude, hours, sort, now):
+    """이슈링크 15곳 + 새 사이트들을 시간 창으로 거르고, 정렬별 점수로 섞은 뒤 순위를 다시 매긴다."""
+    cutoff = now - hours * 3600
+    groups = {}
+    order_codes = []
+
+    def add(code, it):
+        if code not in groups:
+            groups[code] = []
+            order_codes.append(code)
+        groups[code].append(it)
+
+    for it in il_items or []:
+        code = (it.get("site") or "").lower()
+        if code not in ISSUELINK_SET or code in exclude:
+            continue
+        ts = _num(it.get("ts"))
+        if ts > 0 and ts < cutoff:
+            continue
+        if ts <= 0 and hours == 1:
+            continue
+        add(code, it)
+
+    for code, _name, _fn in EXT_SITES:
+        if code in exclude:
+            continue
+        for it in ext_lists.get(code) or []:
+            ts = _num(it.get("ts"))
+            if ts > 0 and ts < cutoff:
+                continue
+            if ts <= 0 and hours == 1:  # 시각 없는 일간 랭킹(네이트판)은 1시간 보기에서 뺀다
+                continue
+            add(code, it)
+
+    scored = []
+    if sort == "adj":
+        # 각 커뮤니티 안의 순위(1위→)를 점수로 바꿔 여러 커뮤니티가 번갈아 섞이게 한다
+        for code in order_codes:
+            for idx, it in enumerate(groups[code]):
+                score = 1.0 / (1.0 + idx)
+                scored.append((score, it))
+        scored.sort(
+            key=lambda p: (
+                -p[0],
+                -(_num(p[1].get("views")) + 3 * _num(p[1].get("comments"))),
+                -_num(p[1].get("ts")),
+            )
+        )
+    elif sort in ("read", "comment"):
+        field = "views" if sort == "read" else "comments"
+        other = "comments" if sort == "read" else "views"
+        for code in order_codes:
+            lst = groups[code]
+            mx = max([_num(it.get(field)) for it in lst] or [0])
+            for idx, it in enumerate(lst):
+                val = _num(it.get(field))
+                score = (val / float(mx)) if mx > 0 else 0.0
+                scored.append((score, it))
+        scored.sort(
+            key=lambda p: (
+                -p[0],
+                -_num(p[1].get(field)),
+                -_num(p[1].get(other)),
+                -_num(p[1].get("ts")),
+            )
+        )
+    else:  # time
+        for code in order_codes:
+            for it in groups[code]:
+                scored.append((0.0, it))
+        scored.sort(
+            key=lambda p: (
+                0 if _num(p[1].get("ts")) > 0 else 1,
+                -_num(p[1].get("ts")),
+            )
+        )
+
+    out = []
+    for i, (_score, it) in enumerate(scored):
+        it = dict(it)
+        it["rank"] = i + 1
+        out.append(it)
+    return out
+
+
+def shape(items, q, limit):
+    """검색어 필터를 적용하고 limit 까지 자른다."""
+    out = items
+    if q:
+        tokens = [t.lower() for t in q.split(" ") if t]
+        if tokens:
+            def hit(it):
+                hay = (it.get("title", "") + " " + it.get("author", "")).lower()
+                return all(t in hay for t in tokens)
+            out = [it for it in out if hit(it)]
+    return out[:limit], len(out)
+
+
+
+
+# ── 수집 ────────────────────────────────────────────────────────────────────
+def _err_text(exc):
+    return ("%s: %s" % (type(exc).__name__, exc))[:200]
+
+
+def fetch_issuelink_all():
+    """이슈링크 골라보기(모든 15개 커뮤니티 포함)를 시간 창마다 1·2페이지(최대 200위) 수집.
+
+    같은 글이 여러 창에 나오면 가장 높은 순위(가장 작은 rank)를 남긴다.
+    """
+    def one(hours, page_no):
+        url = FILTER_URL.format(exclude="none", hours=hours, sort="adj")
+        if page_no > 1:
+            url = url + "/%d" % page_no
+        last = None
+        for attempt in range(RETRIES + 1):
+            try:
+                page = _get_html(
+                    url, ISSUELINK_TIMEOUT,
+                    referer="https://www.issuelink.co.kr/community/filterview",
+                )
+                return hours, page_no, parse_items(page), ""
+            except Exception as exc:  # noqa: BLE001 - 사이트별 실패를 기록하고 계속
+                last = exc
+                if attempt < RETRIES:
+                    time.sleep(1.5 + attempt)
+        return hours, page_no, None, _err_text(last)
+
+    jobs = [(h, p) for h in ISSUELINK_WINDOWS for p in ISSUELINK_PAGES]
+    pages = {}
+    errors = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futs = [pool.submit(one, h, p) for h, p in jobs]
+        for fut in as_completed(futs):
+            h, p, items, err = fut.result()
+            if items is None:
+                errors.append("hours=%dh page=%d: %s" % (h, p, err))
+            else:
+                pages[(h, p)] = items
+
+    merged = {}
+    window_counts = {}
+    ok_windows = 0
+    for h in ISSUELINK_WINDOWS:
+        p1 = pages.get((h, 1))
+        p2 = pages.get((h, 2))
+        if p1 is None and p2 is None:
+            window_counts[str(h)] = 0
+            continue
+        ok_windows += 1
+        page_items = []
+        if p1:
+            page_items.extend(p1)
+        if p2 and (not p1 or len(p1) >= 90):
+            seen_p = {it["url"] for it in page_items}
+            for it in p2:
+                if it["url"] not in seen_p:
+                    page_items.append(it)
+                    seen_p.add(it["url"])
+        window_counts[str(h)] = len(page_items)
+        for it in page_items:
+            key = it["url"]
+            prev = merged.get(key)
+            if prev is None:
+                merged[key] = it
+                continue
+            if it.get("rank") and (not prev.get("rank") or it["rank"] < prev["rank"]):
+                prev["rank"] = it["rank"]
+            for field in ("title", "author", "site_name", "time_rel"):
+                if not prev.get(field) and it.get(field):
+                    prev[field] = it[field]
+            for field in ("comments", "views", "ts"):
+                if not prev.get(field) and it.get(field):
+                    prev[field] = it[field]
+
+    items = list(merged.values())
+    meta = {
+        "ok": ok_windows > 0 and bool(items),
+        "ok_windows": ok_windows,
+        "windows": window_counts,
+        "unique_items": len(items),
+        "errors": errors[:12],
+    }
+    return items, meta
+
+
+def fetch_ext_site(code, fn, now):
+    """직접 파서 한 곳. 실패해도 예외를 밖으로 던지지 않고 (items, error) 로 돌려준다."""
+    last = None
+    for attempt in range(RETRIES + 1):
+        try:
+            items = fn(now) or []
+            if items:
+                for idx, it in enumerate(items, 1):
+                    it["rank"] = idx
+                return items, ""
+            last = ValueError("empty result")
+        except Exception as exc:  # noqa: BLE001 - 사이트별 실패를 기록하고 계속
+            last = exc
+        if attempt < RETRIES:
+            time.sleep(1.5 + attempt)
+    return None, _err_text(last)
+
+
+def _norm_item(it):
+    url = (it.get("url") or "").strip()
+    if not url.startswith(("http://", "https://")):
+        return None
+    return {
+        "rank": _num(it.get("rank")),
+        "site": (it.get("site") or "").strip().lower(),
+        "site_name": (it.get("site_name") or "").strip()[:12],
+        "title": (it.get("title") or "").strip()[:MAX_TITLE_LEN],
+        "comments": _num(it.get("comments")),
+        "views": _num(it.get("views")),
+        "author": (it.get("author") or "").strip()[:MAX_AUTHOR_LEN],
+        "time_rel": (it.get("time_rel") or "").strip()[:20],
+        "url": url,
+        "ts": _num(it.get("ts")),
+    }
+
+
+def main():
+    started = time.time()
+    now = started
+
+    print("[1/2] 이슈링크 골라보기(15개 커뮤니티, 3/6/12/24시간) 수집 중…", flush=True)
+    il_items, il_meta = fetch_issuelink_all()
+    print("  이슈링크: windows=%s unique=%d errors=%d" % (
+        il_meta["windows"], il_meta["unique_items"], len(il_meta["errors"])), flush=True)
+    for e in il_meta["errors"]:
+        print("   - " + e, flush=True)
+
+    print("[2/2] 네이트판·개드립·아카라이브·디시인사이드 수집 중…", flush=True)
+    ext_results = {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {pool.submit(fetch_ext_site, code, fn, now): (code, name, fn)
+                for code, name, fn in EXT_SITES}
+        for fut in as_completed(futs):
+            code, name, _fn = futs[fut]
+            try:
+                items, err = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                items, err = None, _err_text(exc)
+            ext_results[code] = {"items": items or [], "ok": bool(items and not err), "error": err}
+            if items:
+                print("  %s(%s): %d건" % (name, code, len(items)), flush=True)
+            else:
+                print("  %s(%s): 실패 - %s" % (name, code, err or "empty"), flush=True)
+
+    items = []
+    sites_ok = []
+    sites_failed = []
+    sources = {}
+
+    if il_meta["ok"]:
+        sites_ok.extend(ISSUELINK_CODES)
+        items.extend(il_items)
+    else:
+        reason = "; ".join(il_meta["errors"])[:200] or "이슈링크 응답 없음"
+        for code in ISSUELINK_CODES:
+            sites_failed.append({"site": code, "name": SITE_NAME[code], "reason": reason})
+    sources["issuelink"] = il_meta
+
+    for code, name, _fn in EXT_SITES:
+        res = ext_results.get(code) or {"ok": False, "items": [], "error": "수집 안 됨"}
+        sources[code] = {"ok": res["ok"], "items": len(res["items"]), "error": res["error"]}
+        if res["ok"]:
+            sites_ok.append(code)
+            items.extend(res["items"])
+        else:
+            sites_failed.append({"site": code, "name": name, "reason": res["error"] or "empty"})
+
+    normalized = []
+    seen_urls = set()
+    for it in items:
+        nit = _norm_item(it)
+        if not nit or nit["url"] in seen_urls:
+            continue
+        seen_urls.add(nit["url"])
+        normalized.append(nit)
+
+    order_idx = {code: i for i, code in enumerate(SITE_ORDER)}
+    normalized.sort(key=lambda it: (order_idx.get(it["site"], 99), it["rank"] or 9999, -it["ts"]))
+
+    site_counts = {}
+    for it in normalized:
+        site_counts[it["site"]] = site_counts.get(it["site"], 0) + 1
+
+    sites_ok = [c for c in SITE_ORDER if c in set(sites_ok)]
+    sites_failed.sort(key=lambda f: order_idx.get(f["site"], 99))
+
+    updated = datetime.fromtimestamp(started, KST)
+    payload = {
+        "updated_at": updated.isoformat(timespec="seconds"),
+        "updated_ts": int(started),
+        "total": len(normalized),
+        "sites_ok": sites_ok,
+        "sites_failed": sites_failed,
+        "site_counts": site_counts,
+        "sources": sources,
+        "items": normalized,
+    }
+
+    print("결과: 게시글 %d건 · 성공 %d곳 · 실패 %d곳" % (
+        len(normalized), len(sites_ok), len(sites_failed)), flush=True)
+    if sites_failed:
+        print("실패: " + ", ".join("%s(%s)" % (f["name"], f["reason"][:60]) for f in sites_failed), flush=True)
+
+    if not normalized:
+        print("수집된 글이 0건이라 기존 data/posts.json 을 그대로 둡니다.", flush=True)
+        return 1
+
+    os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
+    tmp_path = OUT_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+    os.replace(tmp_path, OUT_PATH)
+    size_kb = os.path.getsize(OUT_PATH) / 1024.0
+    print("저장: %s (%.1f KB, %.1f초)" % (os.path.relpath(OUT_PATH, ROOT), size_kb, time.time() - started), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
