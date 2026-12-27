@@ -947,16 +947,26 @@ def load_prev_links():
 def probe_direct_sources():
     """해외 러너에서 원문 사이트 직접 접근이 열리는지 참고용으로 찍어 본다(수집 결과에 영향 없음)."""
     targets = [
+        # 이슈링크 15곳의 공개 베스트/목록 페이지
+        ("theqoo", "https://theqoo.net/hot"),
+        ("clien", "https://www.clien.net/service/board/park"),
+        ("ppomppu", "https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard"),
+        ("mlbpark", "https://mlbpark.donga.com/mp/b.php?b=best"),
+        ("inven", "https://www.inven.co.kr/board/webzine/2097"),
+        ("instiz", "https://www.instiz.net/pt"),
+        ("humoruniv", "https://web.humoruniv.com/board/humor/list.html?table=pds"),
+        ("etoland", "https://etoland.co.kr/b/etohumor07/list"),
+        ("82cook", "https://www.82cook.com/entiz/enti.php?bn=15"),
+        ("slr", "https://www.slrclub.com/bbs/zboard.php?id=free"),
+        ("bobae", "https://www.bobaedream.co.kr/list?code=freeb"),
+        ("todayhumor", "https://www.todayhumor.co.kr/board/list.php?table=humordata"),
+        ("ygosu", "https://www.ygosu.com/community/community_ygosu_best/"),
+        ("fmkorea", "https://www.fmkorea.com/index.php?mid=best"),
+        ("ruliweb", "https://bbs.ruliweb.com/community/board/300143"),
+        # 실패(아카) 및 대체 후보
         ("arca", "https://arca.live/b/live"),
         ("blind", "https://www.teamblind.com/kr/"),
         ("quasarzone", "https://quasarzone.com/"),
-        ("fmkorea", "https://www.fmkorea.com/index.php?mid=best"),
-        ("theqoo", "https://theqoo.net/hot"),
-        ("humoruniv", "https://web.humoruniv.com/board/humor/list.html?table=pds"),
-        ("bobae", "https://www.bobaedream.co.kr/list?code=freeb"),
-        ("ruliweb", "https://bbs.ruliweb.com/community/best"),
-        ("ppomppu", "https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard"),
-        ("todayhumor", "https://www.todayhumor.co.kr/board/list.php?table=humordata"),
     ]
     headers = {
         "User-Agent": UPSTREAM_UA,
@@ -972,7 +982,7 @@ def probe_direct_sources():
         except Exception as exc:  # noqa: BLE001
             return "%s=ERR(%s)" % (name, _err_text(exc)[:40])
 
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         parts = list(pool.map(one, targets))
     print("  [진단] 원문 직접 접근: " + " · ".join(parts), flush=True)
 
