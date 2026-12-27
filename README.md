@@ -18,6 +18,21 @@
 - `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `items`).
 - `.github/workflows/update.yml` — 30분마다(`*/30 * * * *`) + 수동 실행(`workflow_dispatch`). 변경이 있으면 `[skip ci]`로 자동 커밋·푸시합니다.
 
+## 요약·광고 설정
+
+- **오늘의 핫이슈 3줄 요약** — `data/summary.json`이 있고 `lines`에 1~3개 항목이 들어 있으면 그 내용을 우선 표시하고, 파일이 없거나 비어 있으면 `data/posts.json`의 실시간 상위 3건(기본 보기와 같은 3시간·인기순·기본 제외 사이트)에서 자동으로 뽑아 표시합니다. `keywords`를 따로 넣지 않으면 상위 10건 제목에서 핵심 키워드를 자동 추출합니다.
+  ```json
+  {
+    "updated_at": "2026-12-28T01:00:00+09:00",
+    "keywords": ["키워드1", "키워드2"],
+    "lines": [
+      { "text": "한 줄 요약", "title": "원 제목", "site": "theqoo", "site_name": "더쿠", "views": 1234, "url": "https://..." }
+    ]
+  }
+  ```
+- **광고 슬롯** — `index.html` 스크립트 맨 위 `const AD_CONFIG = { showPlaceholders: true, adfitTop: '', adfitMid: '' };` 한 줄로 켜고 끕니다. `showPlaceholders: true`이면 광고 코드가 비었을 때 옅은 점선 안내를 보여 주고, `adfitTop`(1~5위 아래 가로 배너) · `adfitMid`(20위 아래 중간 슬롯)에 애드핏 광고단위 ID(`DAN-...`) 또는 애드핏·애드센스 광고 HTML 코드를 넣으면 바로 광고가 뜹니다.
+- **하단 유입 배너** — 푸터 직전 `.inflow` 섹션에 `60초 실시간 뉴스` · `무료 생활법률 도구 모음` 카드 2개가 정적으로 들어 있습니다.
+
 ## 로컬 실행
 
 ```bash
