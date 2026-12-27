@@ -6,6 +6,14 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="더쿠·클리앙·뽐뿌·엠팍·인벤·인스티즈·웃대·이토·82쿡·SLR·보배·오유·와고·네이트판·개드립·아카라이브·펨코·루리웹·디시인사이드 인기글을 한 화면에 모아 보는 커뮤니티 인기글 모음">
 <meta name="theme-color" content="#0F1216">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="인기글">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>커뮤니티 인기글 — 국내 19개 커뮤니티 실시간 베스트</title>
 <link rel="canonical" href="https://yjhlaw7-hash.github.io/community-hot/">
 <meta property="og:type" content="website">
@@ -633,6 +641,55 @@
     .ad-slot.top .ad-ph { height: 70px; }
     .ad-slot.mid .ad-ph { height: 92px; }
   }
+
+  /* ── PWA: 홈 화면에 추가 안내 바 ─────────────────── */
+  .install-bar {
+    position: fixed; z-index: 110; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: calc(100% - 24px); max-width: 640px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    box-shadow: var(--shadow-pop);
+    animation: installUp .22s ease-out;
+  }
+  @keyframes installUp {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  .install-icon { flex: none; width: 38px; height: 38px; border-radius: 9px; display: block; }
+  .install-copy { flex: 1 1 auto; min-width: 0; }
+  .install-title {
+    font-size: 13.5px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .install-desc {
+    margin-top: 1px; font-size: 12px; color: var(--ink-3); line-height: 1.4;
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  }
+  .install-desc .glyph { color: var(--ink-2); }
+  .install-action {
+    flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 8px;
+    background: var(--accent); color: #FFFFFF; font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  .install-action:active { opacity: .85; }
+  .install-close {
+    flex: none; width: 34px; height: 34px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--ink-3);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .install-close:hover { background: var(--bg-2); color: var(--ink); }
+  :root[data-theme="dark"] .install-action { color: #14161A; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .install-action { color: #14161A; }
+  }
+  @media (max-width: 400px) {
+    .install-bar { gap: 8px; padding: 9px 8px 9px 10px; }
+    .install-title { font-size: 13px; }
+    .install-desc { font-size: 11.5px; }
+    .install-action { padding: 0 11px; }
+  }
 </style>
 </head>
 <body>
@@ -648,6 +705,7 @@
     <symbol id="glyph-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
     <symbol id="glyph-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
     <symbol id="glyph-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol>
+    <symbol id="glyph-share-ios" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m8 7 4-4 4 4"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></symbol>
   </defs>
 </svg>
 
@@ -725,10 +783,21 @@
   <footer class="foot">
     더쿠·클리앙·뽐뿌·엠팍·인벤·인티·웃대·이토·82쿡·SLR·보배·오유·와고·펨코·루리(이슈링크 커뮤니티 베스트 15곳)와<br>
     네이트판·개드립·아카라이브·디시인사이드를 30분마다 자동으로 모아 보여줘요.<br>
-    제목이나 ‘원문 열기’를 누르면 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
+    제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
   </footer>
 </main>
+<div id="installBar" class="install-bar" role="region" aria-label="홈 화면에 추가" hidden>
+  <img class="install-icon" src="./icon-192.png" alt="" width="38" height="38">
+  <div class="install-copy">
+    <div id="installTitle" class="install-title">홈 화면에 앱으로 추가</div>
+    <div id="installDesc" class="install-desc">커뮤니티 인기글을 앱처럼 바로 열어요</div>
+  </div>
+  <button id="installAction" class="install-action" type="button">추가</button>
+  <button id="installClose" class="install-close" type="button" aria-label="설치 안내 닫기">
+    <svg class="glyph" aria-hidden="true" width="16" height="16"><use href="#glyph-x"></use></svg>
+  </button>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -2356,6 +2425,96 @@
 
   setInterval(function () { if (!state.loading) updateStatus(); }, 30000);
   setInterval(autoRefreshIfStale, AUTO_REFRESH * 1000);
+
+  // ── PWA: 홈 화면에 추가 안내 · Service Worker ──────────
+  var INSTALL_DISMISS_KEY = "ui:installDismissed";
+  var INSTALL_SNOOZE_MS = 14 * 24 * 3600 * 1000; // Android 배너는 닫으면 14일 동안 다시 띄우지 않음
+  var deferredInstall = null;
+  var installBar = $("installBar"), installTitle = $("installTitle"), installDesc = $("installDesc"),
+      installAction = $("installAction"), installClose = $("installClose");
+
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    } catch (e) {}
+    return window.navigator.standalone === true;
+  }
+  function isInstallDismissed() {
+    var raw = lsGet(INSTALL_DISMISS_KEY);
+    if (!raw) return false;
+    if (raw === "1") return true; // iOS 안내는 한 번 닫으면 계속 숨김
+    var ts = parseInt(raw, 10);
+    return isFinite(ts) && (Date.now() - ts) < INSTALL_SNOOZE_MS;
+  }
+  function hideInstallBar() {
+    if (installBar) installBar.hidden = true;
+  }
+  function showInstallBar(mode) {
+    if (!installBar || isStandalone() || isInstallDismissed()) return;
+    installBar.dataset.mode = mode;
+    if (mode === "ios") {
+      installTitle.textContent = "홈 화면에 앱으로 추가";
+      installDesc.innerHTML = "";
+      installDesc.appendChild(document.createTextNode("공유 버튼"));
+      installDesc.appendChild(glyph("share-ios", 15));
+      installDesc.appendChild(document.createTextNode("→ ‘홈 화면에 추가’를 누르면 돼요"));
+      installAction.hidden = true;
+    } else {
+      installTitle.textContent = "홈 화면에 앱으로 추가";
+      installDesc.textContent = "커뮤니티 인기글을 앱처럼 바로 열어요";
+      installAction.hidden = false;
+    }
+    installBar.hidden = false;
+  }
+
+  if (installBar) {
+    installClose.addEventListener("click", function () {
+      var mode = installBar.dataset.mode;
+      hideInstallBar();
+      lsSet(INSTALL_DISMISS_KEY, mode === "ios" ? "1" : String(Date.now()));
+    });
+    installAction.addEventListener("click", function () {
+      var ev = deferredInstall;
+      if (!ev || typeof ev.prompt !== "function") { hideInstallBar(); return; }
+      deferredInstall = null;
+      try {
+        ev.prompt();
+        if (ev.userChoice && typeof ev.userChoice.then === "function") {
+          ev.userChoice.then(function (choice) {
+            hideInstallBar();
+            if (!choice || choice.outcome !== "accepted") lsSet(INSTALL_DISMISS_KEY, String(Date.now()));
+          }).catch(function () { hideInstallBar(); });
+        } else {
+          hideInstallBar();
+        }
+      } catch (e) { hideInstallBar(); }
+    });
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferredInstall = e;
+      showInstallBar("android");
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredInstall = null;
+      hideInstallBar();
+      lsSet(INSTALL_DISMISS_KEY, "1");
+      showToast("홈 화면에 추가했어요");
+    });
+
+    // iOS Safari: beforeinstallprompt 가 없으므로 ‘공유 → 홈 화면에 추가’ 안내를 한 번만 보여 준다
+    var ua = navigator.userAgent || "";
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (ua.indexOf("Macintosh") !== -1 && navigator.maxTouchPoints > 1);
+    var iosOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|Whale|NAVER\(inapp/i.test(ua);
+    if (isIOS && !iosOtherBrowser && !isStandalone() && !isInstallDismissed()) {
+      setTimeout(function () { if (!deferredInstall) showInstallBar("ios"); }, 1200);
+    }
+  }
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+    });
+  }
 
   // ── 첫 화면 ────────────────────────────────────────────
   buildChips();

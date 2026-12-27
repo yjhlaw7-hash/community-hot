@@ -14,9 +14,11 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import requests
 
@@ -81,6 +83,10 @@ CACHE_TTL = 60            # 초: 이 안에는 다시 부르지 않는다
 STALE_MAX_AGE = 6 * 3600  # 초: 장애 시 이보다 오래된 캐시는 쓰지 않는다
 SITE_TIMEOUT = 12         # 초: 새 사이트 하나당 타임아웃 (GitHub Actions 해외 러너 기준)
 ISSUELINK_TIMEOUT = 15    # 초: 이슈링크 한 페이지 타임아웃
+RESOLVE_WORKERS = 4       # 이슈링크 아웃링크 → 원문 직링크 해석 동시 요청 수
+RESOLVE_TIMEOUT = 6       # 초: 직링크 한 건 해석 타임아웃
+RESOLVE_BUDGET = 180      # 초: 해석 단계 전체 시간 예산 (10분 잡 타임아웃 안에 넉넉히)
+RESOLVE_FAIL_STREAK = 12  # 연속 실패가 이만큼 이어지면 해석 중단(이슈링크 URL 유지)
 UPSTREAM_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -205,6 +211,122 @@ def _abs_url(href):
     if not href.startswith(("http://", "https://")):
         return "https://www.issuelink.co.kr/" + href.lstrip("./")
     return href
+
+
+# ── 이슈링크 아웃링크 → 원문 직링크 해석 (Location 헤더) ───────────────────
+# 이슈링크의 /community/go/{site}/{id} 는 303/307 + Location: <원문 URL> 로 답한다.
+# 리다이렉트를 따라가지 않고(원문 사이트로 요청하지 않음) Location 만 읽어 원문 직링크로 바꿔 끼운다.
+# 해외 러너에서 원문 사이트가 403/Cloudflare 로 막혀 있어도 사용자 링크는 원문이 된다.
+ISSUELINK_HOST_RE = re.compile(r"(^|\.)issuelink\.co\.kr$", re.I)
+_resolver_local = threading.local()
+
+
+def is_issuelink_url(url):
+    try:
+        host = (urlsplit((url or "").strip()).hostname or "").lower()
+    except Exception:
+        return False
+    return bool(ISSUELINK_HOST_RE.search(host))
+
+
+def _resolve_session():
+    session = getattr(_resolver_local, "session", None)
+    if session is None:
+        session = requests.Session()
+        session.headers.update({
+            "User-Agent": UPSTREAM_UA,
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "ko-KR,ko;q=0.9",
+        })
+        _resolver_local.session = session
+    return session
+
+
+def resolve_issuelink_target(url):
+    """이슈링크 아웃링크의 Location(원문 URL)을 읽는다. 실패하면 ("", 이유)."""
+    session = _resolve_session()
+    last_err = "no Location"
+    for method in ("HEAD", "GET"):
+        try:
+            resp = session.request(method, url, timeout=RESOLVE_TIMEOUT, allow_redirects=False)
+        except Exception as exc:  # noqa: BLE001 - 한 건 실패를 기록하고 계속
+            last_err = _err_text(exc)
+            continue
+        loc = (resp.headers.get("Location") or "").strip()
+        if loc.startswith("//"):
+            loc = "https:" + loc
+        if resp.status_code in (301, 302, 303, 307, 308) and loc.startswith(("http://", "https://")):
+            if not is_issuelink_url(loc):
+                return loc, ""
+            last_err = "Location 이 이슈링크 내부"
+        else:
+            last_err = "HTTP %d" % resp.status_code
+    return "", last_err
+
+
+def resolve_issuelink_links(items, prev_links):
+    """이슈링크 항목의 url 을 원문 직링크로 바꾼다(직전 수집본 캐시를 먼저 사용).
+
+    prev_links: {이슈링크 URL: 원문 URL} — 직전 data/posts.json 의 `il` 필드에서 복원.
+    실패·시간 예산 초과 항목은 이슈링크 URL 을 그대로 둔다.
+    """
+    stats = {"candidates": 0, "cache": 0, "resolved": 0, "failed": 0, "kept": 0, "errors": []}
+    todo = []
+    for it in items or []:
+        url = (it.get("url") or "").strip()
+        if not is_issuelink_url(url):
+            continue
+        stats["candidates"] += 1
+        cached = prev_links.get(url)
+        if cached and not is_issuelink_url(cached):
+            it["il"] = url
+            it["url"] = cached
+            stats["cache"] += 1
+        else:
+            todo.append(it)
+
+    if todo:
+        lock = threading.Lock()
+        state = {"next": 0, "stop": False, "fail_streak": 0}
+        deadline = time.time() + RESOLVE_BUDGET
+
+        def worker():
+            while True:
+                with lock:
+                    if state["stop"] or state["next"] >= len(todo):
+                        return
+                    it = todo[state["next"]]
+                    state["next"] += 1
+                if time.time() > deadline:
+                    with lock:
+                        state["stop"] = True
+                    return
+                loc, err = resolve_issuelink_target(it["url"])
+                with lock:
+                    if loc:
+                        it["il"] = it["url"]
+                        it["url"] = loc
+                        stats["resolved"] += 1
+                        state["fail_streak"] = 0
+                    else:
+                        stats["failed"] += 1
+                        state["fail_streak"] += 1
+                        if len(stats["errors"]) < 10:
+                            stats["errors"].append("%s → %s" % (it["url"].rsplit("/", 1)[-1], err))
+                        if state["fail_streak"] >= RESOLVE_FAIL_STREAK:
+                            state["stop"] = True
+
+        threads = [threading.Thread(target=worker, daemon=True)
+                   for _ in range(min(RESOLVE_WORKERS, len(todo)))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=max(1.0, deadline - time.time()) + RESOLVE_TIMEOUT + 2)
+
+    for it in items or []:
+        if is_issuelink_url(it.get("url") or ""):
+            stats["kept"] += 1
+    return stats
 
 
 def parse_items(page):
@@ -802,11 +924,75 @@ def load_prev_items():
         return {}
 
 
+def load_prev_links():
+    """직전 data/posts.json 의 `il`(이슈링크 URL) → `url`(원문 직링크) 캐시를 복원한다.
+
+    GitHub Actions 잡은 매번 새 체크아웃이지만 data/posts.json 이 커밋되어 있어
+    이미 해석한 링크를 다시 요청하지 않고 재사용할 수 있다.
+    """
+    links = {}
+    try:
+        with open(OUT_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return links
+    for it in data.get("items") or []:
+        il = (it.get("il") or "").strip()
+        url = (it.get("url") or "").strip()
+        if il and url and il != url and is_issuelink_url(il) and not is_issuelink_url(url):
+            links[il] = url
+    return links
+
+
+def probe_direct_sources():
+    """해외 러너에서 원문 사이트 직접 접근이 열리는지 참고용으로 찍어 본다(수집 결과에 영향 없음)."""
+    targets = [
+        ("arca", "https://arca.live/b/live"),
+        ("blind", "https://www.teamblind.com/kr/"),
+        ("quasarzone", "https://quasarzone.com/"),
+        ("fmkorea", "https://www.fmkorea.com/index.php?mid=best"),
+        ("theqoo", "https://theqoo.net/hot"),
+        ("humoruniv", "https://web.humoruniv.com/board/humor/list.html?table=pds"),
+        ("bobae", "https://www.bobaedream.co.kr/list?code=freeb"),
+        ("ruliweb", "https://bbs.ruliweb.com/community/best"),
+        ("ppomppu", "https://www.ppomppu.co.kr/zboard/zboard.php?id=freeboard"),
+        ("todayhumor", "https://www.todayhumor.co.kr/board/list.php?table=humordata"),
+    ]
+    headers = {
+        "User-Agent": UPSTREAM_UA,
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "ko-KR,ko;q=0.9",
+    }
+
+    def one(pair):
+        name, url = pair
+        try:
+            r = requests.get(url, headers=headers, timeout=SITE_TIMEOUT)
+            return "%s=%d(%dB)" % (name, r.status_code, len(r.content))
+        except Exception as exc:  # noqa: BLE001
+            return "%s=ERR(%s)" % (name, _err_text(exc)[:40])
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        parts = list(pool.map(one, targets))
+    print("  [진단] 원문 직접 접근: " + " · ".join(parts), flush=True)
+
+    try:
+        import subprocess
+        out = subprocess.run(
+            ["curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "12",
+             "-A", UPSTREAM_UA, "https://arca.live/b/live"],
+            capture_output=True, text=True, timeout=20,
+        )
+        print("  [진단] arca via curl: %s" % ((out.stdout or "").strip() or (out.stderr or "")[:60]), flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print("  [진단] arca via curl: ERR %s" % _err_text(exc), flush=True)
+
+
 def _norm_item(it):
     url = (it.get("url") or "").strip()
     if not url.startswith(("http://", "https://")):
         return None
-    return {
+    out = {
         "rank": _num(it.get("rank")),
         "site": (it.get("site") or "").strip().lower(),
         "site_name": (it.get("site_name") or "").strip()[:12],
@@ -818,11 +1004,18 @@ def _norm_item(it):
         "url": url,
         "ts": _num(it.get("ts")),
     }
+    il = (it.get("il") or "").strip()
+    if il and il != url and is_issuelink_url(il) and not is_issuelink_url(url):
+        out["il"] = il  # 원문 직링크를 다음 회차 캐시로 재사용하기 위한 이슈링크 URL
+    return out
 
 
 def main():
     started = time.time()
     now = started
+
+    prev_items = load_prev_items()
+    prev_links = load_prev_links()
 
     print("[1/2] 이슈링크 골라보기(15개 커뮤니티, 3/6/12/24시간) 수집 중…", flush=True)
     il_items, il_meta = fetch_issuelink_all()
@@ -830,6 +1023,23 @@ def main():
         il_meta["windows"], il_meta["unique_items"], len(il_meta["errors"])), flush=True)
     for e in il_meta["errors"]:
         print("   - " + e, flush=True)
+
+    print("  이슈링크 링크 → 원문 직링크 해석 중… (직전 캐시 %d건)" % len(prev_links), flush=True)
+    resolve_stats = resolve_issuelink_links(il_items, prev_links)
+    print("  직링크 해석: 후보 %d · 캐시 %d · 신규 %d · 실패 %d · 이슈링크 유지 %d" % (
+        resolve_stats["candidates"], resolve_stats["cache"], resolve_stats["resolved"],
+        resolve_stats["failed"], resolve_stats["kept"]), flush=True)
+    for e in resolve_stats["errors"]:
+        print("   - " + e, flush=True)
+    il_meta["link_resolve"] = {
+        "candidates": resolve_stats["candidates"],
+        "cache": resolve_stats["cache"],
+        "resolved": resolve_stats["resolved"],
+        "failed": resolve_stats["failed"],
+        "kept": resolve_stats["kept"],
+    }
+
+    probe_direct_sources()
 
     print("[2/2] 네이트판·개드립·아카라이브·디시인사이드 수집 중…", flush=True)
     ext_results = {}
@@ -884,11 +1094,16 @@ def main():
     normalized.sort(key=lambda it: (order_idx.get(it["site"], 99), it["rank"] or 9999, -it["ts"]))
 
     # 직전 수집본에 없던 글이면 is_new=true (첫 수집이거나 직전 파일이 없으면 아무것도 표시하지 않는다)
-    prev_items = load_prev_items()
+    # 링크가 이슈링크 → 원문 직링크로 바뀌었어도 같은 글: 이전 url 은 물론 이슈링크 URL(il) 로도 판별한다.
+    prev_known = set(prev_items.keys())
+    for _prev in prev_items.values():
+        _il = (_prev.get("il") or "").strip()
+        if _il:
+            prev_known.add(_il)
     new_count = 0
     if prev_items:
         for it in normalized:
-            if it["url"] not in prev_items:
+            if it["url"] not in prev_known and (it.get("il") or "") not in prev_known:
                 it["is_new"] = True
                 new_count += 1
 
@@ -900,6 +1115,17 @@ def main():
     sites_failed.sort(key=lambda f: order_idx.get(f["site"], 99))
 
     updated = datetime.fromtimestamp(started, KST)
+    total_links = len(normalized)
+    direct_links = sum(1 for it in normalized if not is_issuelink_url(it.get("url")))
+    link_stats = {
+        "total": total_links,
+        "direct": direct_links,
+        "issuelink": total_links - direct_links,
+        "direct_pct": round(100.0 * direct_links / total_links, 1) if total_links else 0.0,
+        "resolved_now": resolve_stats["resolved"],
+        "cached": resolve_stats["cache"],
+        "failed": resolve_stats["failed"],
+    }
     payload = {
         "updated_at": updated.isoformat(timespec="seconds"),
         "updated_ts": int(started),
@@ -908,12 +1134,16 @@ def main():
         "sites_failed": sites_failed,
         "new_count": new_count,
         "site_counts": site_counts,
+        "links": link_stats,
         "sources": sources,
         "items": normalized,
     }
 
     print("결과: 게시글 %d건 · 성공 %d곳 · 실패 %d곳 · 새 글 %d건" % (
         len(normalized), len(sites_ok), len(sites_failed), new_count), flush=True)
+    print("직링크: %d/%d건 (%.1f%%) · 이슈링크 잔존 %d건 · 이번 해석 %d건" % (
+        direct_links, total_links, link_stats["direct_pct"], total_links - direct_links,
+        resolve_stats["resolved"]), flush=True)
     if sites_failed:
         print("실패: " + ", ".join("%s(%s)" % (f["name"], f["reason"][:60]) for f in sites_failed), flush=True)
 
