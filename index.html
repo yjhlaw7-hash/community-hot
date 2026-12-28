@@ -479,6 +479,14 @@
     padding: 22px 4px calc(28px + env(safe-area-inset-bottom));
     text-align: center; font-size: 12px; line-height: 1.7; color: var(--ink-3);
   }
+  .foot-link {
+    display: inline-block; margin-top: 6px; color: var(--ink-2); font-weight: 700;
+    text-decoration: underline; text-underline-offset: 3px;
+    text-decoration-color: var(--line);
+    transition: color .15s ease, text-decoration-color .15s ease;
+  }
+  .foot-link:hover { color: var(--ink); text-decoration-color: currentColor; }
+  .foot-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
 
   /* ── 정적 웹 포털 추가 스타일 ─────────────────── */
   .row-title { text-decoration: none; color: var(--ink); cursor: pointer; }
@@ -808,6 +816,7 @@
     위쪽 ‘실시간 인기 뉴스 TOP 5’는 연합뉴스 ‘이 시각 많이 본 뉴스’ 조회수 순위 1~5위로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
+    <br><a class="foot-link" href="privacy.html">개인정보처리방침</a>
   </footer>
 </main>
 <div id="installBar" class="install-bar" role="region" aria-label="홈 화면에 추가" hidden>

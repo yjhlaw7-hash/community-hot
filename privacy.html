@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- ── GA4 연동 자리 ──────────────────────────────────────────────
+     GA_MEASUREMENT_ID에 G-XXXXXXX 를 넣으면 gtag.js가 자동으로 켜집니다.
+     비어 있으면 스크립트를 전혀 불러오지 않아 콘솔 에러·추적 요청 0건입니다. -->
+<script>
+  const GA_MEASUREMENT_ID = '';
+  (function () {
+    var id = String(GA_MEASUREMENT_ID || "").trim();
+    if (!/^G-[A-Z0-9]+$/.test(id)) return;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+    (document.head || document.documentElement).appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", id);
+  })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0F1216">
+<meta name="description" content="커뮤니티 인기글 개인정보처리방침 — 수집하는 정보, 브라우저 저장소·쿠키 활용, 외부 링크, 보유·파기, 문의처 안내">
+<title>개인정보처리방침 — 커뮤니티 인기글</title>
+<link rel="canonical" href="https://yjhlaw7-hash.github.io/community-hot/privacy.html">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --bg-2: #F5F6F8;
+    --surface: #FFFFFF;
+    --ink: #14161A;
+    --ink-2: #3F4552;
+    --ink-3: #68707E;
+    --line: #E1E4E9;
+    --line-2: #ECEEF2;
+    --accent: #D62B2B;
+    --accent-bg: rgba(214, 43, 43, .07);
+    --chip: #EEF0F4;
+    --shadow-gnb: 0 4px 14px -9px rgba(10, 16, 30, .25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F1216;
+      --bg-2: #14181E;
+      --surface: #151A21;
+      --ink: #ECEFF4;
+      --ink-2: #B7BECB;
+      --ink-3: #8791A0;
+      --line: #252B34;
+      --line-2: #1D222A;
+      --accent: #FF6B5E;
+      --accent-bg: rgba(255, 107, 94, .12);
+      --chip: #1E242D;
+      --shadow-gnb: 0 4px 16px -8px rgba(0, 0, 0, .7);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F1216;
+    --bg-2: #14181E;
+    --surface: #151A21;
+    --ink: #ECEFF4;
+    --ink-2: #B7BECB;
+    --ink-3: #8791A0;
+    --line: #252B34;
+    --line-2: #1D222A;
+    --accent: #FF6B5E;
+    --accent-bg: rgba(255, 107, 94, .12);
+    --chip: #1E242D;
+    --shadow-gnb: 0 4px 16px -8px rgba(0, 0, 0, .7);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  .glyph {
+    display: inline-block; vertical-align: middle; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ── 상단 바 (메인 페이지와 동일 톤) ─────────────────── */
+  .gnb {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow-gnb);
+  }
+  .gnb-in {
+    max-width: 900px; margin: 0 auto; padding: 0 16px;
+    min-height: 56px; display: flex; align-items: center; gap: 10px;
+  }
+  .brand {
+    margin: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap;
+    font-size: 18px; line-height: 56px; font-weight: 800; letter-spacing: -0.03em;
+    text-decoration: none; color: var(--ink);
+  }
+  .brand em { font-style: normal; color: var(--accent); }
+  .crb {
+    font-size: 12.5px; font-weight: 700; color: var(--ink-3);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+    white-space: nowrap; flex: none;
+  }
+  .gnb-btn {
+    flex: none; width: 40px; height: 40px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform .12s ease-out, background-color .15s ease;
+  }
+  .gnb-btn:hover { background: var(--bg-2); }
+  .gnb-btn:active { transform: scale(.94); }
+
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+
+  .doc-top { padding: 22px 0 4px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 38px; padding: 0 13px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface); color: var(--ink-2);
+    font-size: 13px; font-weight: 700; text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .back:hover { background: var(--bg-2); color: var(--ink); }
+  .back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .doc-head { padding: 16px 0 6px; }
+  .doc-title {
+    margin: 0; font-size: 26px; line-height: 1.3; font-weight: 800;
+    letter-spacing: -0.03em; color: var(--ink);
+  }
+  .doc-sub {
+    margin: 8px 0 0; font-size: 13.5px; line-height: 1.7; color: var(--ink-3);
+  }
+  .meta-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .meta-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700; line-height: 1.4;
+    color: var(--ink-2); background: var(--bg-2);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+    max-width: 100%; overflow-wrap: anywhere;
+  }
+  .meta-chip b { color: var(--ink); font-weight: 800; }
+
+  .lead {
+    margin: 16px 0 0; padding: 15px 16px;
+    background: var(--accent-bg); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    font-size: 14px; line-height: 1.75; color: var(--ink-2);
+  }
+  .lead strong { color: var(--ink); font-weight: 800; }
+
+  .sec {
+    margin-top: 14px; padding: 20px 22px 18px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .sec h2 {
+    margin: 0 0 10px; display: flex; align-items: flex-start; gap: 8px;
+    font-size: 16.5px; line-height: 1.45; font-weight: 800; letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .sec h2 .num {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; margin-top: 1px;
+    border-radius: 6px; background: var(--ink); color: var(--bg);
+    font-size: 12.5px; font-weight: 800; letter-spacing: 0;
+  }
+  .sec p { margin: 8px 0 0; font-size: 14px; line-height: 1.78; color: var(--ink-2); }
+  .sec p:first-of-type { margin-top: 0; }
+  .sec p strong, .sec li strong { color: var(--ink); font-weight: 700; }
+  .sec ul { margin: 8px 0 0; padding-left: 18px; }
+  .sec li { margin: 5px 0; font-size: 14px; line-height: 1.75; color: var(--ink-2); }
+  .sec li::marker { color: var(--ink-3); }
+  .sec a.inline {
+    color: var(--ink); font-weight: 700;
+    text-decoration: underline; text-underline-offset: 2px;
+    text-decoration-color: var(--line);
+    overflow-wrap: anywhere;
+  }
+  .sec a.inline:hover { text-decoration-color: var(--accent); color: var(--accent); }
+
+  .sub-h {
+    margin: 14px 0 0; font-size: 13.5px; font-weight: 800; color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .table-wrap { margin-top: 10px; }
+  table.store {
+    width: 100%; border-collapse: collapse; table-layout: fixed;
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+    font-size: 13px; line-height: 1.65;
+  }
+  table.store th {
+    background: var(--bg-2); color: var(--ink-2);
+    font-size: 12px; font-weight: 800; text-align: left;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+  }
+  table.store td {
+    padding: 9px 10px; vertical-align: top; color: var(--ink-2);
+    border-bottom: 1px solid var(--line-2); overflow-wrap: anywhere;
+  }
+  table.store tr:last-child td { border-bottom: 0; }
+  table.store td.k { color: var(--ink); font-weight: 700; }
+  table.store code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; background: var(--chip); color: var(--ink-2);
+    border-radius: 4px; padding: 1px 4px; word-break: break-all;
+  }
+  .tbl-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-3); }
+
+  .callout {
+    margin: 12px 0 0; padding: 11px 13px;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+    font-size: 13px; line-height: 1.7; color: var(--ink-2);
+  }
+  .callout strong { color: var(--ink); }
+  .contact-box {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+  }
+  .contact-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg-2); font-size: 13px; font-weight: 700; color: var(--ink);
+    max-width: 100%; overflow-wrap: anywhere;
+  }
+  .contact-item span { color: var(--ink-3); font-weight: 700; }
+
+  .doc-foot {
+    padding: 22px 4px calc(30px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    font-size: 12px; line-height: 1.7; color: var(--ink-3); text-align: center;
+  }
+
+  @media (max-width: 760px) {
+    .gnb-in { padding: 0 12px; min-height: 52px; }
+    .brand { font-size: 16.5px; line-height: 52px; }
+    .crb { display: none; }
+    .wrap { padding: 0 12px; }
+    .doc-top { padding-top: 16px; }
+    .doc-title { font-size: 22px; }
+    .sec { padding: 16px 14px 14px; border-radius: 9px; }
+    .sec h2 { font-size: 15.5px; }
+    .sec p, .sec li { font-size: 13.5px; }
+    table.store { font-size: 12px; }
+    table.store th, table.store td { padding: 7px 7px; }
+    table.store col.c1 { width: 27%; }
+    table.store col.c2 { width: 40%; }
+    table.store col.c3 { width: 33%; }
+  }
+  @media (min-width: 761px) {
+    table.store col.c1 { width: 24%; }
+    table.store col.c2 { width: 43%; }
+    table.store col.c3 { width: 33%; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="glyph-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+    <symbol id="glyph-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  </defs>
+</svg>
+
+<header class="gnb">
+  <div class="gnb-in">
+    <a class="brand" href="./">커뮤니티 <em>인기글</em></a>
+    <span class="crb">개인정보처리방침</span>
+    <button id="themeBtn" class="gnb-btn" type="button" aria-label="다크 모드로 보기" title="다크 모드로 보기"></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="doc-top">
+    <a class="back" href="./">&larr; 메인으로 돌아가기</a>
+  </div>
+
+  <div class="doc-head">
+    <h1 class="doc-title">개인정보처리방침</h1>
+    <p class="doc-sub">커뮤니티 인기글(이하 “사이트”)은 이용자의 개인정보를 소중하게 생각하며, 「개인정보 보호법」 등 관련 법령과 카카오 애드핏·Google AdSense 등 광고 플랫폼의 정책을 준수합니다. 본 방침은 사이트가 어떤 정보를 수집·이용하는지, 이용자가 어떤 권리를 가지는지 안내합니다.</p>
+    <div class="meta-chips">
+      <span class="meta-chip"><b>운영 사이트</b> 커뮤니티 인기글</span>
+      <span class="meta-chip"><b>도메인</b> bestissue.kr</span>
+      <span class="meta-chip"><b>주소</b> https://yjhlaw7-hash.github.io/community-hot/</span>
+      <span class="meta-chip"><b>시행일</b> 2026년 12월 28일</span>
+    </div>
+  </div>
+
+  <p class="lead"><strong>한 줄 요약 —</strong> 사이트는 회원가입이 없고 이름·전화번호·이메일 등 이용자를 식별하는 개인정보를 서버에 수집하거나 저장하지 않습니다. 읽음 표시·화면 설정 같은 편의 정보만 이용자의 브라우저(<code>localStorage</code>)에 남으며, 언제든 브라우저에서 지울 수 있습니다.</p>
+
+  <section class="sec" aria-labelledby="s1">
+    <h2 id="s1"><span class="num">1</span>수집하는 개인정보 항목 및 수집 방법</h2>
+    <p>사이트는 <strong>회원가입·로그인 절차가 없으며</strong>, 이름·전화번호·이메일 주소·주소·주민등록번호 등 이용자를 식별할 수 있는 개인정보를 서버에 수집하거나 저장하지 않습니다. 사이트는 국내 커뮤니티 19곳과 실시간 인기 뉴스의 공개 목록을 자동으로 모아 보여 주는 정적 웹페이지로, 이용자가 직접 입력하는 개인정보 항목이 없습니다.</p>
+    <p>다만 서비스 편의를 위해 아래 정보가 <strong>이용자의 브라우저 저장소(<code>localStorage</code>·<code>sessionStorage</code>)에만</strong> 저장됩니다. 브라우저 안에 머무르며 사이트 서버로 전송되지 않습니다.</p>
+    <div class="table-wrap">
+      <table class="store">
+        <colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup>
+        <thead>
+          <tr><th scope="col">저장 항목</th><th scope="col">저장 내용</th><th scope="col">저장 목적</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="k">읽음 기록<br><code>read:urls</code></td>
+            <td>제목이나 ‘원문 열기’를 눌러 읽은 글의 링크 주소(최근 1,000건)</td>
+            <td>읽은 글을 흐리게 표시</td>
+          </tr>
+          <tr>
+            <td class="k">저장함<br><code>bmIndex</code>, <code>bm:*</code></td>
+            <td>별표로 저장한 글의 제목·링크·커뮤니티 이름</td>
+            <td>‘저장함’ 탭에 모아 보기</td>
+          </tr>
+          <tr>
+            <td class="k">화면 필터<br><code>set:hours</code>, <code>set:topic</code>, <code>set:sort</code>, <code>set:exclude</code>, <code>set:mutes</code>, <code>set:ver</code></td>
+            <td>시간 범위·주제 탭·정렬 방식·포함/제외한 커뮤니티·숨김 키워드 설정</td>
+            <td>다음 방문 때 화면 설정 유지</td>
+          </tr>
+          <tr>
+            <td class="k">방문 기록<br><code>seen:urls</code>, <code>new:map</code></td>
+            <td>직전 방문 때 보았던 글의 링크와 NEW 배지 표시 시각</td>
+            <td>새로 올라온 글에 <b>NEW</b> 배지 표시</td>
+          </tr>
+          <tr>
+            <td class="k">화면 상태<br><code>ui:summaryOpen</code>, <code>ui:theme</code>, <code>ui:tab</code>, <code>ui:installDismissed</code></td>
+            <td>뉴스 요약 접기 상태·다크/라이트 모드 선택·현재 보기 탭·‘홈 화면에 추가’ 안내를 닫은 여부</td>
+            <td>화면 상태 유지 (<code>ui:tab</code>은 탭을 닫으면 자동 삭제)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-note">관리자용 페이지(<code>/admin.html</code>)의 광고단가 시뮬레이터 입력값(<code>admin:sim:v1</code>)도 브라우저에만 저장되며 서버로 보내지 않습니다. 위 저장 정보는 개인을 식별하지 않으며, 사이트 운영자는 이를 열람할 수 없습니다.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="s2">
+    <h2 id="s2"><span class="num">2</span>쿠키(Cookie) 및 익명 이용 정보 활용 고지</h2>
+    <p>사이트는 서비스 개선과 이용 통계 분석, 그리고 광고 품질 향상을 위해 아래와 같이 익명화된 이용 정보가 활용될 수 있음을 고지합니다.</p>
+
+    <div class="sub-h">① 이용 통계 분석 (Google Analytics)</div>
+    <p>사이트는 방문자 수·페이지뷰·체류 시간 등 통계 분석을 위해 <strong>Google Analytics(구글 애널리틱스)</strong>를 사용할 수 있으며, 이 경우 구글이 브라우저 쿠키, IP 주소(익명화), 접속 시각, 방문 페이지, 기기·브라우저 정보 등 익명화된 이용 정보를 수집할 수 있습니다. 현재 사이트에는 분석 측정 ID가 설정되어 있지 않아 구글 애널리틱스로 전송되는 정보가 없으며, 향후 연동 시 본 방침에 미리 고지합니다.</p>
+
+    <div class="sub-h">② 제3자 광고 플랫폼 (카카오 애드핏 · Google AdSense 등)</div>
+    <p>사이트는 광고 품질 향상과 맞춤형 광고 제공을 위해 <strong>제3자 광고 플랫폼(카카오 애드핏, Google AdSense 등)</strong>을 이용할 수 있습니다. 이 경우 해당 사업자가 이 사이트를 방문한 브라우저의 <strong>쿠키, 익명화된 기기·브라우저 정보, 접속 기록, IP 기반의 대략적인 지역 정보</strong> 등을 수집·이용할 수 있으며, 이는 맞춤형 광고 게재와 광고 성과 측정에 사용됩니다. 현재 광고 슬롯은 광고 코드가 비어 있어 안내 자리만 표시되고 있으며, 광고를 게재하면 본 방침에 따라 고지합니다.</p>
+    <ul>
+      <li><strong>카카오 애드핏</strong> — <a class="inline" href="https://adfit.kakao.com/" target="_blank" rel="noopener noreferrer">adfit.kakao.com</a> (카카오 개인정보처리방침 적용)</li>
+      <li><strong>Google AdSense</strong> — <a class="inline" href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener noreferrer">policies.google.com/privacy?hl=ko</a> · 광고 설정 <a class="inline" href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">adssettings.google.com</a></li>
+    </ul>
+    <p>이러한 제3자 사업자의 쿠키 수집·이용은 각 사업자의 개인정보처리방침에 따르며, 이용자는 구글 <strong>광고 설정</strong>(adssettings.google.com)에서 맞춤형 광고를 사용 중지하거나, 아래 방법으로 쿠키를 차단할 수 있습니다.</p>
+
+    <div class="sub-h">③ 브라우저 쿠키 차단·삭제 방법</div>
+    <ul>
+      <li><strong>Chrome</strong> — 설정 → 개인정보 보호 및 보안 → 서드파티 쿠키 차단 / ‘인터넷 사용 기록 삭제’</li>
+      <li><strong>Edge</strong> — 설정 → 쿠키 및 사이트 권한 → 쿠키 및 사이트 데이터 관리</li>
+      <li><strong>Safari</strong>(iPhone·Mac) — 설정 → 개인정보 보호 및 보안 → ‘모든 쿠키 차단’ / 방문 기록 및 웹 사이트 데이터 지우기</li>
+      <li><strong>모바일 브라우저</strong> — 각 브라우저 설정의 ‘쿠키 차단’ 또는 ‘사이트 데이터 삭제’ 이용</li>
+    </ul>
+    <div class="callout"><strong>쿠키를 차단해도</strong> 커뮤니티 인기글 목록 보기 등 사이트의 기본 기능은 정상적으로 이용할 수 있습니다. 다만 맞춤형 광고는 표시되지 않을 수 있습니다.</div>
+  </section>
+
+  <section class="sec" aria-labelledby="s3">
+    <h2 id="s3"><span class="num">3</span>외부 사이트 링크(아웃링크) 안내</h2>
+    <p>사이트의 글 제목, ‘실시간 인기 뉴스 TOP 5’ 제목, ‘원문 열기’를 누르면 각 커뮤니티·언론사의 <strong>원문 페이지로 새 탭에서 이동</strong>합니다. 사이트는 글의 제목과 링크 목록만 보여 주며, 외부 사이트의 내용이나 개인정보 처리에 관여하지 않습니다.</p>
+    <p>외부 사이트로 이동한 뒤에는 <strong>그 사이트의 개인정보처리방침과 이용약관이 적용</strong>됩니다. 외부 사이트에서의 쿠키, 로그인 정보, 댓글 작성 정보 등은 해당 사이트 운영자가 수집·처리하므로, 이용 전에 각 사이트의 방침을 확인해 주시기 바랍니다.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="s4">
+    <h2 id="s4"><span class="num">4</span>개인정보의 보유·이용 기간 및 파기</h2>
+    <p>사이트는 서버에 별도로 저장하는 개인정보가 없으므로, 서버에서 보유·이용하는 개인정보와 그 보유 기간이 없습니다. 수집한 개인정보가 없는 만큼 서버에서 파기할 개인정보도 없습니다.</p>
+    <p>브라우저 저장소(<code>localStorage</code>·<code>sessionStorage</code>)와 쿠키는 <strong>이용자 기기에만 남으며</strong>, 이용자가 언제든지 직접 삭제할 수 있습니다.</p>
+    <ul>
+      <li><strong>브라우저에서 전체 삭제</strong> — 브라우저 설정 → 개인정보 보호/방문 기록 → ‘인터넷 사용 기록 및 사이트 데이터 삭제’</li>
+      <li><strong>사이트 안에서 삭제</strong> — ‘저장함’에서 저장한 글 삭제, 읽음 표시가 저장된 <code>read:urls</code>는 브라우저 사이트 데이터 삭제로 초기화</li>
+      <li><strong>자동 삭제</strong> — <code>sessionStorage</code>에 저장되는 현재 보기 탭(<code>ui:tab</code>)은 브라우저 탭을 닫으면 자동으로 삭제됩니다.</li>
+    </ul>
+    <p>브라우저 저장 데이터를 삭제하면 화면 설정, 읽음 표시, 저장함, NEW 표시 기록이 초기화됩니다.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="s5">
+    <h2 id="s5"><span class="num">5</span>개인정보 보호 문의처</h2>
+    <p>개인정보와 관련한 문의, 열람·정정·삭제 요청, 불편 사항은 아래 연락처로 보내 주시면 확인 후 신속하게 답변드리겠습니다.</p>
+    <div class="contact-box">
+      <span class="contact-item"><span>운영자</span> 양주호</span>
+      <span class="contact-item"><span>이메일</span> <a class="inline" href="mailto:yjhlaw7@gmail.com">yjhlaw7@gmail.com</a></span>
+    </div>
+    <p class="tbl-note" style="margin-top:12px">개인정보 침해에 대한 신고·상담이 필요하신 경우 개인정보보호위원회(<a class="inline" href="https://www.privacy.go.kr/" target="_blank" rel="noopener noreferrer">privacy.go.kr</a>, 국번 없이 182) 또는 한국인터넷진흥원 개인정보침해신고센터(<a class="inline" href="https://privacy.kisa.or.kr/" target="_blank" rel="noopener noreferrer">privacy.kisa.or.kr</a>, 국번 없이 118)에 문의하실 수 있습니다.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="s6">
+    <h2 id="s6"><span class="num">6</span>시행일자 및 개정 고지 안내</h2>
+    <p>본 개인정보처리방침은 <strong>2026년 12월 28일</strong>부터 시행됩니다.</p>
+    <p>관련 법령의 변경, 서비스 내용·광고 플랫폼·분석 도구의 변경 등에 따라 본 방침이 개정될 수 있습니다. 개정할 때에는 <strong>이 페이지에 개정 내용과 시행일을 게시하여 안내</strong>하며, 이용자에게 중요한 변경이 있는 경우 게시 전후로 사이트 화면에 미리 알려 드립니다. 개정 전 방침은 시행일 이후에도 이 페이지에서 확인하실 수 있습니다.</p>
+  </section>
+
+  <div class="doc-foot">
+    <a class="back" href="./">&larr; 메인으로 돌아가기</a>
+    <div>커뮤니티 인기글 — 개인정보처리방침 · 시행일 2026년 12월 28일</div>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var themeBtn = document.getElementById("themeBtn");
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function effectiveTheme() {
+    var saved = lsGet("ui:theme");
+    if (saved === "dark" || saved === "light") return saved;
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) { return "light"; }
+  }
+  function glyph(name, size) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "glyph");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", size);
+    svg.setAttribute("height", size);
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#glyph-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+  function syncTheme() {
+    var saved = lsGet("ui:theme");
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.setAttribute("data-theme", saved);
+      document.documentElement.style.colorScheme = saved;
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      document.documentElement.style.colorScheme = "";
+    }
+    if (themeBtn) {
+      var eff = effectiveTheme();
+      themeBtn.innerHTML = "";
+      themeBtn.appendChild(glyph(eff === "dark" ? "sun" : "moon", 18));
+      var label = eff === "dark" ? "라이트 모드로 보기" : "다크 모드로 보기";
+      themeBtn.setAttribute("aria-label", label);
+      themeBtn.title = label;
+    }
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = effectiveTheme() === "dark" ? "light" : "dark";
+      lsSet("ui:theme", next);
+      syncTheme();
+    });
+  }
+  try {
+    var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq && mq.addEventListener) {
+      mq.addEventListener("change", function () { if (!lsGet("ui:theme")) syncTheme(); });
+    }
+  } catch (e) {}
+  syncTheme();
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
