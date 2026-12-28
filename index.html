@@ -543,7 +543,7 @@
     .site-chip { height: 38px; }
   }
 
-  /* ── 실시간 뉴스 5줄 요약 · 광고 슬롯 ── */
+  /* ── 실시간 인기 뉴스 TOP 5 · 광고 슬롯 ── */
   .hot-summary {
     margin: 14px 0 2px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--surface); overflow: hidden;
@@ -566,6 +566,7 @@
     flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--ink-3);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  @media (max-width: 560px) { .hs-basis { display: none; } }
   .hs-toggle {
     margin-left: auto; flex: none; height: 32px; padding: 0 10px;
     border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink-2);
@@ -590,14 +591,12 @@
   a.hs-line:hover { background: var(--row-hover); border-color: var(--line); }
   a.hs-line:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
   .hs-num {
-    flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-2); color: var(--ink-2);
+    flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-2); color: var(--ink);
+    border: 1px solid var(--line);
     display: inline-flex; align-items: center; justify-content: center;
-    font-family: "Barlow Condensed", Pretendard, sans-serif; font-size: 13px; font-weight: 800; line-height: 1;
+    font-family: "Barlow Condensed", Pretendard, sans-serif; font-size: 14px; font-weight: 800; line-height: 1;
   }
-  .hs-lines li:first-child .hs-num {
-    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
-  }
+  .hs-lines li:first-child .hs-num { color: #fff; background: var(--accent); border-color: var(--accent); }
   .hs-site {
     flex: none; display: inline-flex; align-items: center; justify-content: center;
     height: 20px; padding: 0 6px; border-radius: 4px; line-height: 1;
@@ -613,8 +612,10 @@
   a.hs-line:hover .hs-ext { color: var(--ink); }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .hs-site { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
+    :root:not([data-theme="light"]) .hs-lines li:first-child .hs-num { color: #14161A; }
   }
   :root[data-theme="dark"] .hs-site { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
+  :root[data-theme="dark"] .hs-lines li:first-child .hs-num { color: #14161A; }
 
   .ad-slot { margin: 10px 0 12px; }
   .ad-slot .ad-ph {
@@ -766,7 +767,7 @@
 <main class="wrap board">
   <section id="hotSummary" class="hot-summary" aria-labelledby="hotSummaryTitle" hidden>
     <div class="hs-head">
-      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 뉴스 5줄 요약</h2>
+      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 인기 뉴스 TOP 5</h2>
       <span id="hotSummaryMeta" class="hs-meta"></span>
       <button id="hotSummaryToggle" class="hs-toggle" type="button" aria-expanded="true" aria-controls="hotSummaryBody">접기</button>
     </div>
@@ -786,7 +787,7 @@
 
   <footer class="foot">
     <span id="footSites"></span> 19개 커뮤니티의 인기글을 30분마다 자동으로 모아 보여줘요.<br>
-    위쪽 ‘실시간 뉴스 5줄 요약’은 연합뉴스·SBS RSS에서 모은 최신 기사로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
+    위쪽 ‘실시간 인기 뉴스 TOP 5’는 연합뉴스 ‘이 시각 많이 본 뉴스’ 조회수 순위 1~5위로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
   </footer>
@@ -836,8 +837,8 @@
   };
   var TAIL_SITES = { fmkorea: 1, ruliweb: 1, dcinside: 1 };
   // (커뮤니티 칩은 가나다순으로 정렬해 보여 주므로 tail 우측 정렬은 쓰지 않는다)
-  // 실시간 뉴스 요약 카드의 언론사 색 (연합뉴스 파랑 · SBS 빨강)
-  var NEWS_HUE = { yna: 215, sbs: 4 };
+  // 실시간 인기 뉴스 카드의 언론사 색 (연합뉴스 파랑 · SBS 빨강 · Google 뉴스 폴백 회색빛 파랑)
+  var NEWS_HUE = { yna: 215, sbs: 4, gnews: 220 };
   var SORT_LIST = [["adj", "인기"], ["read", "조회"], ["comment", "댓글"], ["time", "최신"]];
   // 시간 범위: 0 = 전체(수집된 모든 시간대 글) · 기본값은 전체
   var HOUR_LIST = [[0, "전체", "전체 시간"], [1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
@@ -1601,7 +1602,7 @@
     return it.time_rel || "";
   }
 
-  // ── 실시간 뉴스 5줄 요약 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
+  // ── 실시간 인기 뉴스 TOP 5 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
   var KW_STOP = { "진짜": 1, "정말": 1, "그냥": 1, "이거": 1, "저거": 1, "이것": 1, "그것": 1, "오늘": 1, "어제": 1, "내일": 1, "요즘": 1, "지금": 1, "우리": 1, "나는": 1, "내가": 1, "제가": 1, "사람": 1, "생각": 1, "경우": 1, "문제": 1, "때문": 1, "정도": 1, "시간": 1, "얘기": 1, "이야기": 1, "사건": 1, "현실": 1, "반응": 1, "소감": 1, "근황": 1, "대참사": 1, "썰": 1, "뭐가": 1, "뭐": 1, "무슨": 1, "합니다": 1, "했는데": 1, "하는": 1, "있는": 1, "없는": 1, "되는": 1, "될": 1, "이런": 1, "저런": 1, "그런": 1, "어떤": 1, "모든": 1, "다시": 1, "너무": 1, "아직": 1, "이미": 1, "제발": 1, "한번": 1, "혹시": 1, "최근": 1, "결국": 1, "나라": 1, "자기": 1, "대통령": 1, "생방송": 1, "사태": 1, "방법": 1, "수밖": 1, "물리적": 1, "마땅": 1, "함께": 1, "모두": 1, "가장": 1, "특히": 1, "관련": 1, "대한": 1, "위한": 1, "통해": 1, "대해": 1, "이번": 1, "지난": 1, "올해": 1, "내년": 1, "현재": 1, "당시": 1, "첫": 1, "같은": 1, "다른": 1, "여전히": 1 };
   var KW_ENG_STOP = { jpg: 1, jpeg: 1, png: 1, gif: 1, mp4: 1, twt: 1, vcr: 1, the: 1, and: 1, you: 1, "for": 1, with: 1, "this": 1, that: 1, img: 1, webp: 1, com: 1 };
   var KW_PART = /^(.*?)(에서|으로|이라고|라고|까지|부터|에게|처럼|보다|이랑|에는|에도|에|의|은|는|이|가|을|를|도|로|와|과|만|랑|란)$/;
@@ -1656,13 +1657,14 @@
     var lines = [];
     raw.forEach(function (r) {
       if (typeof r === "string") {
-        if (r.trim()) lines.push({ text: r.trim() });
+        if (r.trim()) lines.push({ rank: lines.length + 1, text: r.trim() });
         return;
       }
       if (!r || typeof r !== "object") return;
       var text = String(r.text || r.summary || r.line || r.title || "").trim();
       if (!text) return;
       lines.push({
+        rank: num(r.rank) || (lines.length + 1),
         text: text, title: typeof r.title === "string" ? r.title : "",
         url: typeof r.url === "string" && /^https?:\/\//i.test(r.url) ? r.url : "",
         site: typeof r.site === "string" ? r.site : "",
@@ -1679,7 +1681,9 @@
       lines: lines, keywords: kws,
       updated_ts: num(data.updated_ts),
       updated_at: typeof data.updated_at === "string" ? data.updated_at : "",
-      source: typeof data.source === "string" ? data.source : ""
+      source: typeof data.source === "string" ? data.source : "",
+      basis: typeof data.basis === "string" ? data.basis : "",
+      basis_label: typeof data.basis_label === "string" ? data.basis_label : ""
     };
   }
 
@@ -1730,8 +1734,20 @@
     hotSummary.hidden = false;
 
     var stampTs = num(sum.updated_ts) || state.updatedTs;
-    hotSummaryMeta.textContent = stampTs ? shortKST(stampTs) : "";
-    hotSummaryMeta.title = "실시간 뉴스 RSS(" + (sum.source || "연합뉴스·SBS") + ")" +
+    hotSummaryMeta.textContent = "";
+    if (stampTs) {
+      var tsEl = document.createElement("span");
+      tsEl.textContent = shortKST(stampTs);
+      hotSummaryMeta.appendChild(tsEl);
+    }
+    if (sum.basis_label) {
+      var bsEl = document.createElement("span");
+      bsEl.className = "hs-basis";
+      bsEl.textContent = (stampTs ? " · " : "") + sum.basis_label;
+      hotSummaryMeta.appendChild(bsEl);
+    }
+    hotSummaryMeta.title = "실시간 인기 뉴스 TOP 5 — " + (sum.source || "연합뉴스 이 시각 많이 본 뉴스") +
+      (sum.basis_label ? " (" + sum.basis_label + ")" : "") +
       (stampTs ? " · " + fmtKST(stampTs, true) + " KST 기준" : "");
 
     hotKeywords.innerHTML = "";
@@ -1771,7 +1787,9 @@
       }
       var numEl = document.createElement("span");
       numEl.className = "hs-num";
-      numEl.textContent = String(i + 1);
+      var rankNum = num(ln.rank) || (i + 1);
+      numEl.textContent = String(rankNum);
+      numEl.setAttribute("aria-label", rankNum + "위");
       row.appendChild(numEl);
 
       var siteName = ln.site_name || SITE_NAME[ln.site] || "";

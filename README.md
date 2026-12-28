@@ -54,18 +54,23 @@
 
 ## 요약·광고 설정
 
-- **실시간 뉴스 5줄 요약** — `scripts/fetch_posts.py`가 공개 RSS(연합뉴스 최신기사 · SBS 정치 · SBS 사회, API 키 없음)에서 최신 주요 기사 5건을 골라 `data/summary.json`에 저장합니다. 각 줄은 언론사명·시각·헤드라인과 **기사 원문 직링크**(새 탭)입니다. 연합뉴스·SBS는 한 언론사가 5줄을 다 차지하지 않게 최대 3건, 포토·그래픽·시각 헤드라인 같은 정형 코너는 제외합니다.
-  - `.github/workflows/update.yml`은 `data/posts.json`만 커밋하므로, 스크립트는 같은 뉴스 요약을 `data/posts.json`의 `news` 필드에도 넣습니다. 페이지는 `data/summary.json`과 `posts.json.news` 중 `updated_ts`가 더 최신인 쪽을 표시합니다(30분마다 도는 Actions가 `posts.json`으로 뉴스를 계속 갱신).
-  - RSS 피드가 모두 실패하면 기존 `data/summary.json`을 그대로 두고, 그 내용을 `news`에 실어 보냅니다.
-  - `keywords`가 비어 있으면 뉴스 5줄 제목에서 핵심 키워드 칩을 자동으로 뽑습니다.
+- **실시간 인기 뉴스 TOP 5** — `scripts/fetch_posts.py`가 **연합뉴스 ‘이 시각 많이 본 뉴스’**(실시간 조회수 순위, 공개 JSON API)에서 상위 5건을 읽어 `data/summary.json`에 저장합니다. 각 줄은 순위(1~5)언론사명·시각·헤드라인과 **기사 원문 직링크**(`https://www.yna.co.kr/view/...`, 새 탭, HTTP 200 확인)입니다. 포토·그래픽 같은 정형 코너는 제외하고 제목 중복을 걸러 냅니다.
+  - 1순위 소스가 비거나 실패하면 **Google 뉴스 한국 ‘주요 뉴스’ RSS**(편집 알고리즘 순)를 폴백으로 쓰고, `news.google.com` 링크는 batchexecute 로 언론사 원문 직링크로 풀어서 저장합니다. 이때 `basis`는 `algorithm`, `basis_label`은 `주요 뉴스 순`으로 표시됩니다.
+  - 네이버 랭킹뉴스(`news.naver.com/main/ranking/popularDay.naver`)는 해외에서도 열리지만 지금은 ‘언론사별 랭킹뉴스’(언론사마다 1~5위)만 제공해 전국 단일 TOP 5가 없고, 다음 랭킹(`news.daum.net/ranking/popular`)은 404, 네이트 랭킹은 해외 IP에서 응답이 없어 제외했습니다.
+  - `.github/workflows/update.yml`은 `data/posts.json`만 커밋하므로, 스크립트는 같은 뉴스 요약을 `data/posts.json`의 `news` 필드에도 넣습니다. 페이지는 `data/summary.json`과 `posts.json.news` 중 `updated_ts`가 더 최신인 쪽을 표시합니다(10분마다 도는 Actions가 `posts.json`으로 뉴스를 계속 갱신).
+  - 인기 뉴스 소스가 모두 실패하면 기존 `data/summary.json`을 그대로 두고, 그 내용을 `news`에 실어 보냅니다.
+  - `keywords`가 비어 있으면 뉴스 5건 제목에서 핵심 키워드 칩을 자동으로 뽑습니다.
   ```json
   {
-    "updated_at": "2026-12-28T07:40:00+09:00",
-    "updated_ts": 1798411200,
-    "source": "연합뉴스·SBS RSS",
+    "updated_at": "2026-12-28T09:35:00+09:00",
+    "updated_ts": 1798418114,
+    "title": "실시간 인기 뉴스 TOP 5",
+    "source": "연합뉴스 이 시각 많이 본 뉴스",
+    "basis": "view_rank",
+    "basis_label": "조회수 순",
     "keywords": [],
     "lines": [
-      { "text": "헤드라인", "title": "헤드라인", "site": "yna", "site_name": "연합뉴스", "url": "https://www.yna.co.kr/view/...", "ts": 1798410660, "time": "07:31" }
+      { "rank": 1, "text": "헤드라인", "title": "헤드라인", "site": "yna", "site_name": "연합뉴스", "url": "https://www.yna.co.kr/view/AKR...", "ts": 1798381995, "time": "12-27 23:33" }
     ]
   }
   ```
