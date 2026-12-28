@@ -76,6 +76,13 @@
   ```
 - **광고 슬롯** — `index.html` 스크립트 맨 위 `const AD_CONFIG = { showPlaceholders: true, adfitTop: '', adfitMid: '' };` 한 줄로 켜고 끕니다. `showPlaceholders: true`이면 광고 코드가 비었을 때 옅은 점선 안내를 보여 주고, `adfitTop`(1~5위 아래 가로 배너) · `adfitMid`(20위 아래 중간 슬롯)에 애드핏 광고단위 ID(`DAN-...`) 또는 애드핏·애드센스 광고 HTML 코드를 넣으면 바로 광고가 뜹니다.
 
+## 관리자 · 광고단가 계산기 페이지 (`/admin.html`)
+
+- `https://yjhlaw7-hash.github.io/community-hot/admin.html` — 사이트 운영 현황(마지막 수집 시각, 성공/실패 커뮤니티 수, 총 글 수, 실시간 인기 뉴스 TOP 5, 실패 사유), **광고단가·예상 수익 시뮬레이터**, 수집·링크 건강 체크 표를 한 화면에 모은 관리자 전용 페이지입니다. `<meta name="robots" content="noindex, nofollow">`로 검색 노출을 막았고, 사이트 어디에서도 링크하지 않습니다.
+- 시뮬레이터 입력값(일일 UV, PV/UV, CTR, 배너 CPC·RPM, 직접 광고 CPM)은 서버로 보내지 않고 브라우저 `localStorage`(`admin:sim:v1`)에만 저장됩니다. 도메인 비용 기준은 연 12,540원(비아웹 .kr)입니다.
+- **GA4 연동 자리** — `index.html` `<head>` 상단의 `const GA_MEASUREMENT_ID = '';` 한 줄에 `G-XXXXXXX`를 넣으면 `gtag.js`가 자동으로 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자가 GA4에 쌓입니다. 비어 있으면 스크립트를 불러오지 않아 추적 요청 0건입니다. `admin.html`은 이 값을 `index.html`에서 읽어 연동 상태(미연동/연동됨)를 표시합니다.
+- `sw.js` — `admin.html`·`index.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v8-2026-12-28`.
+
 ## 로컬 실행
 
 ```bash

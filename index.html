@@ -2,6 +2,24 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<!-- ── GA4 연동 자리 ──────────────────────────────────────────────
+     GA_MEASUREMENT_ID에 G-XXXXXXX 를 넣으면 gtag.js가 자동으로 켜집니다.
+     비어 있으면 스크립트를 전혀 불러오지 않아 콘솔 에러·추적 요청 0건입니다. -->
+<script>
+  const GA_MEASUREMENT_ID = '';
+  (function () {
+    var id = String(GA_MEASUREMENT_ID || "").trim();
+    if (!/^G-[A-Z0-9]+$/.test(id)) return;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+    (document.head || document.documentElement).appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", id);
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="더쿠·클리앙·뽐뿌·엠팍·인벤·인스티즈·웃대·이토·82쿡·SLR·보배·오유·와고·네이트판·개드립·아카라이브·펨코·루리웹·디시인사이드 인기글을 한 화면에 모아 보는 커뮤니티 인기글 모음">

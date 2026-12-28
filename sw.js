@@ -2,12 +2,13 @@
  * - 정적 셸(index.html, manifest, 아이콘 등): 캐시 우선 + 뒤에서 조용히 최신본으로 교체
  * - data/posts.json · data/summary.json: 네트워크 우선(항상 최신 목록), 오프라인일 때만 캐시 폴백
  */
-const VERSION = "v7-2026-12-28";
+const VERSION = "v8-2026-12-28";
 const SHELL_CACHE = "community-hot-shell-" + VERSION;
 const DATA_CACHE = "community-hot-data-" + VERSION;
 const SHELL_FILES = [
   "./",
   "./index.html",
+  "./admin.html",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
@@ -68,11 +69,11 @@ async function networkFirst(req, cacheName) {
   }
 }
 
-async function navigationHandler(req) {
+async function navigationHandler(req, noStore) {
   const cache = await caches.open(SHELL_CACHE);
   const key = cleanKey(req.url);
   try {
-    const fresh = await fetch(req);
+    const fresh = await fetch(req, noStore ? { cache: "no-store" } : undefined);
     if (fresh && fresh.ok) {
       cache.put(key, fresh.clone()).catch(() => {});
     }
@@ -115,8 +116,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(req, DATA_CACHE));
     return;
   }
+  // admin.html(과 index.html)은 항상 최신본을 보여 주도록 Network-First + no-store
+  if (/\/(admin|index)\.html$/.test(url.pathname)) {
+    event.respondWith(navigationHandler(req, true));
+    return;
+  }
   if (req.mode === "navigate") {
-    event.respondWith(navigationHandler(req));
+    event.respondWith(navigationHandler(req, false));
     return;
   }
   event.respondWith(staleWhileRevalidate(req));
