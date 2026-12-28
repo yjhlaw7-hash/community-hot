@@ -3,7 +3,7 @@
 
 `mini-apps/community-hot/app.py` 의 파서를 그대로 재사용해
 이슈링크 골라보기(15개 커뮤니티, 3·6·12·24시간 창)와
-네이트판·개드립·아카라이브·디시인사이드 직접 파서(4곳)를 돌리고
+네이트판·개드립·디시인사이드·가생이·딜바다·디미토리·해연갤 직접 파서(7곳)를 돌리고
 `data/posts.json` 을 만든다.
 
 함께 연합뉴스 '이 시각 많이 본 뉴스'(실시간 조회수 순위, 폴백은 Google 뉴스 한국 주요 뉴스)에서
@@ -61,7 +61,10 @@ SITES = [
     ("ygosu", "와고"),
     ("pann", "네이트판"),
     ("dogdrip", "개드립"),
-    ("arca", "아카"),
+    ("gasengi", "가생이"),
+    ("dealbada", "딜바다"),
+    ("dmitory", "디미토리"),
+    ("hygall", "해연갤"),
     ("fmkorea", "펨코"),
     ("ruliweb", "루리"),
     ("dcinside", "디시"),
@@ -587,62 +590,191 @@ def fetch_dogdrip(now):
     return items
 
 
-ARCA_URL = "https://arca.live/b/live"
-ARCA_A_RE = re.compile(
-    r'<a class="title hybrid-title" href="([^"]+)"[^>]*>(.*?)</a>', re.S
-)
-ARCA_CMT_RE = re.compile(r'<span class="comment-count">\[([\d,]+)\]</span>')
-ARCA_INFO_RE = re.compile(r'<span class="info">.*?</span>', re.S)
-ARCA_TIME_RE = re.compile(r'<time datetime="([^"]+)"')
-ARCA_AUTHOR_RE = re.compile(
-    r'<span class="vcol col-author">(.*?)</span>\s*<span class="vcol col-time">', re.S
-)
-ARCA_FILTER_RE = re.compile(r'data-filter="([^"]+)"')
-ARCA_VIEW_RE = re.compile(r'<span class="vcol col-view">\s*([\d,]+)')
-ARCA_RATE_RE = re.compile(r'<span class="vcol col-rate">\s*([\d,]+)')
+SHORT_TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
+SHORT_MD_RE = re.compile(r"^(\d{1,2})[.\-/](\d{1,2})$")
+SHORT_YMD_RE = re.compile(r"^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})$")
 
 
-def fetch_arca(now):
-    """아카라이브 '베스트 라이브' (추천 많이 받은 글)."""
-    page = _get_html(ARCA_URL, SITE_TIMEOUT, referer="https://arca.live/")
-    chunks = re.split(r'<div class="vrow hybrid">', page)[1:]
+def _parse_short_date(text, now):
+    """목록의 짧은 시각 표기('15:38' · '12-24' · '2026.12.22') → epoch(KST). 못 읽으면 0.
+
+    - 'HH:MM' 은 오늘 시각으로 보고, 지금보다 미래(자정 직후의 어제 글)면 하루 앞으로 당긴다.
+    - 'MM-DD' 는 올해 날짜로 보고, 지금보다 하루 넘게 미래면 작년으로 본다.
+    """
+    t = (text or "").strip()
+    if not t:
+        return 0
+    now_dt = datetime.fromtimestamp(now, KST)
+    m = SHORT_TIME_RE.match(t)
+    if m:
+        dt = now_dt.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0)
+        if dt.timestamp() > now + 120:
+            dt -= timedelta(days=1)
+        return int(dt.timestamp())
+    m = SHORT_MD_RE.match(t)
+    if m:
+        try:
+            dt = datetime(now_dt.year, int(m.group(1)), int(m.group(2)), tzinfo=KST)
+        except Exception:
+            return 0
+        if dt.timestamp() > now + 86400:
+            try:
+                dt = dt.replace(year=now_dt.year - 1)
+            except Exception:
+                return 0
+        return int(dt.timestamp())
+    m = SHORT_YMD_RE.match(t)
+    if m:
+        try:
+            return int(datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST).timestamp())
+        except Exception:
+            return 0
+    return 0
+
+
+# ── 가생이닷컴 (메인 페이지 '실시간 베스트' 위젯) ───────────────────────────
+GASENGI_URL = "https://www.gasengi.com/"
+GASENGI_H3_RE = re.compile(r"<h3[^>]*>\s*실시간\s*베스트\s*</h3>")
+GASENGI_LI_RE = re.compile(r'<li class="list-group-item d-flex">(.*?)</li>', re.S | re.I)
+GASENGI_A_RE = re.compile(
+    r'<a href="([^"]*board\.php\?[^"]*wr_id=\d+[^"]*)"[^>]*class="[^"]*flex-grow-1[^"]*"[^>]*>(.*?)</a>',
+    re.S | re.I,
+)
+GASENGI_CMT_RE = re.compile(r'badge rounded-pill text-bg-danger">\s*([\d,]+)\s*<')
+GASENGI_TIME_RE = re.compile(r'small text-secondary">\s*([^<]+?)\s*<')
+GASENGI_SPAN_RE = re.compile(r'<span[^>]*class="[^"]*(?:badge|text-secondary)[^"]*"[^>]*>.*?</span>', re.S | re.I)
+
+
+def fetch_gasengi(now):
+    """가생이닷컴 실시간 베스트 (메인 페이지 위젯, 원문 직링크)."""
+    page = _get_html(GASENGI_URL, SITE_TIMEOUT, referer="https://www.gasengi.com/")
+    m_h3 = GASENGI_H3_RE.search(page)
+    if not m_h3:
+        return []
+    block = page[m_h3.end():]
+    nxt = block.find("<h3")
+    if nxt > 0:
+        block = block[:nxt]
     items = []
-    for ch in chunks:
-        m_a = ARCA_A_RE.search(ch)
+    for li in GASENGI_LI_RE.findall(block):
+        m_a = GASENGI_A_RE.search(li)
         if not m_a:
             continue
-        href = html_lib.unescape(m_a.group(1)).strip()
+        url = html_lib.unescape(m_a.group(1)).strip()
         inner = m_a.group(2)
-        m_cmt = ARCA_CMT_RE.search(inner)
-        title = _clean(ARCA_INFO_RE.sub("", inner))
-        if not title:
+        title = _clean(GASENGI_SPAN_RE.sub(" ", inner))
+        if not url.startswith("http") or not title:
             continue
-        url = ("https:" + href) if href.startswith("//") else (
-            "https://arca.live" + href if href.startswith("/") else href
-        )
-        ts = 0
-        m_dt = ARCA_TIME_RE.search(ch)
-        if m_dt:
-            try:
-                ts = int(
-                    datetime.fromisoformat(m_dt.group(1).replace("Z", "+00:00")).timestamp()
-                )
-            except Exception:
-                ts = 0
-        author = ""
-        m_au = ARCA_AUTHOR_RE.search(ch)
-        if m_au:
-            m_f = ARCA_FILTER_RE.search(m_au.group(1))
-            author = _clean(html_lib.unescape(m_f.group(1))) if m_f else _clean(m_au.group(1))
-        m_v = ARCA_VIEW_RE.search(ch)
+        m_cmt = GASENGI_CMT_RE.search(inner)
+        m_time = GASENGI_TIME_RE.search(inner)
+        ts = _rel_text_to_ts(m_time.group(1), now) if m_time else 0
         items.append(
             _item(
-                "arca",
+                "gasengi",
                 title,
                 url,
                 comments=_int(m_cmt.group(1)) if m_cmt else 0,
-                views=_int(m_v.group(1)) if m_v else 0,
-                author=author,
+                ts=ts,
+                time_rel=_rel_time(ts, now) if ts else (m_time.group(1) if m_time else ""),
+            )
+        )
+    return items
+
+
+# ── 딜바다 (국내핫딜·해외핫딜 게시판) ──────────────────────────────────────
+DEALBADA_BOARDS = (
+    "https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic",
+    "https://www.dealbada.com/bbs/board.php?bo_table=deal_oversea",
+)
+DEALBADA_ROW_RE = re.compile(r'<tr class="(?!bo_notice)[^"]*">(.*?)</tr>', re.S | re.I)
+DEALBADA_SUB_RE = re.compile(r'<td class="td_subject">(.*?)</td>', re.S | re.I)
+DEALBADA_A_RE = re.compile(
+    r'<a href="([^"]*board\.php\?bo_table=[a-z_]+&amp;wr_id=\d+[^"]*)"[^>]*>(.*?)</a>',
+    re.S | re.I,
+)
+DEALBADA_DATE_RE = re.compile(r'<td class="td_date">\s*([^<]+?)\s*</td>', re.S | re.I)
+DEALBADA_VIEW_RE = re.compile(
+    r'<td class="td_date">.*?</td>\s*<td class="td_num">\s*([\d,]+)\s*</td>', re.S | re.I
+)
+DEALBADA_CMT_RE = re.compile(r'class="cnt_cmt">\s*([\d,]+)\s*<')
+DEALBADA_SPAN_RE = re.compile(r"<span[^>]*>.*?</span>", re.S | re.I)
+
+
+def fetch_dealbada(now):
+    """딜바다 국내핫딜·해외핫딜 게시판 (실시간 핫딜 글, 원문 직링크)."""
+    items = []
+    for board_url in DEALBADA_BOARDS:
+        page = _get_html(board_url, SITE_TIMEOUT, referer="https://www.dealbada.com/")
+        for row in DEALBADA_ROW_RE.findall(page):
+            m_sub = DEALBADA_SUB_RE.search(row)
+            if not m_sub:
+                continue
+            m_a = DEALBADA_A_RE.search(m_sub.group(1))
+            if not m_a:
+                continue
+            href = html_lib.unescape(m_a.group(1)).strip()
+            if href.startswith("//"):
+                href = "https:" + href
+            elif href.startswith("/"):
+                href = "https://www.dealbada.com" + href
+            title = _clean(DEALBADA_SPAN_RE.sub(" ", m_a.group(2)))
+            if not href.startswith("http") or not title:
+                continue
+            m_date = DEALBADA_DATE_RE.search(row)
+            m_view = DEALBADA_VIEW_RE.search(row)
+            m_cmt = DEALBADA_CMT_RE.search(m_sub.group(1))
+            ts = _parse_short_date(m_date.group(1), now) if m_date else 0
+            items.append(
+                _item(
+                    "dealbada",
+                    title,
+                    href,
+                    comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                    views=_int(m_view.group(1)) if m_view else 0,
+                    ts=ts,
+                    time_rel=_rel_time(ts, now),
+                )
+            )
+    return items
+
+
+# ── 디미토리 (이슈/유머 게시판) ────────────────────────────────────────────
+DMITORY_URL = "https://www.dmitory.com/issue"
+DMITORY_TR_RE = re.compile(r"<tr>(.*?)</tr>", re.S | re.I)
+DMITORY_TITLE_RE = re.compile(r'<td class="title">(.*?)</td>', re.S | re.I)
+DMITORY_A_RE = re.compile(
+    r'<a href="(https://www\.dmitory\.com/issue/\d+)"[^>]*>(.*?)</a>', re.S | re.I
+)
+DMITORY_CMT_RE = re.compile(r'class="replyNum"[^>]*>\s*([\d,]+)\s*<')
+DMITORY_TIME_RE = re.compile(r'<td class="time"[^>]*>\s*([^<]+?)\s*<', re.S | re.I)
+DMITORY_VIEW_RE = re.compile(r'<td class="m_no">\s*([\d,]+)\s*<', re.S | re.I)
+
+
+def fetch_dmitory(now):
+    """디미토리 '이슈/유머' 게시판 (실시간 이슈·유머 글, 원문 직링크)."""
+    page = _get_html(DMITORY_URL, SITE_TIMEOUT, referer="https://www.dmitory.com/")
+    items = []
+    for row in DMITORY_TR_RE.findall(page):
+        m_td = DMITORY_TITLE_RE.search(row)
+        if not m_td:
+            continue
+        m_a = DMITORY_A_RE.search(m_td.group(1))
+        if not m_a:
+            continue
+        title = _clean(m_a.group(2))
+        if not title:
+            continue
+        m_cmt = DMITORY_CMT_RE.search(m_td.group(1))
+        m_time = DMITORY_TIME_RE.search(row)
+        m_view = DMITORY_VIEW_RE.search(row)
+        ts = _parse_short_date(m_time.group(1), now) if m_time else 0
+        items.append(
+            _item(
+                "dmitory",
+                title,
+                m_a.group(1),
+                comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                views=_int(m_view.group(1)) if m_view else 0,
                 ts=ts,
                 time_rel=_rel_time(ts, now),
             )
@@ -650,12 +782,62 @@ def fetch_arca(now):
     return items
 
 
-# 코드, 화면 이름, 수집 함수 — ThreadPoolExecutor(max_workers=4) 로 병렬 조회
+# ── 해연갤 (전체 개념글 모아보기) ──────────────────────────────────────────
+HYGALL_URL = "https://hygall.com/?mid=ex_all&best=10"
+HYGALL_PAGES = (1, 2)
+HYGALL_ROW_RE = re.compile(r'<tr class="docList[^"]*"[^>]*>(.*?)</tr>', re.S | re.I)
+HYGALL_A_RE = re.compile(r'<a class="exJsHotTrackA" href="([^"]+)"[^>]*>(.*?)</a>', re.S | re.I)
+HYGALL_CMT_RE = re.compile(r'<span class="replies"[^>]*>\s*\[([\d,]+)\]\s*</span>')
+HYGALL_NICK_RE = re.compile(r'<td class="nick_name">\s*([^<]*?)\s*</td>', re.S | re.I)
+HYGALL_TIME_RE = re.compile(r'<td class="regdate">\s*([^<]+?)\s*</td>', re.S | re.I)
+HYGALL_VIEW_RE = re.compile(r'<td class="readed_count">\s*([\d,]+)\s*</td>', re.S | re.I)
+
+
+def fetch_hygall(now):
+    """해연갤 전체 개념글 (실시간 인기글, 원문 직링크)."""
+    items = []
+    seen = set()
+    for page_no in HYGALL_PAGES:
+        url = HYGALL_URL + (("&page=%d" % page_no) if page_no > 1 else "")
+        page = _get_html(url, SITE_TIMEOUT, referer="https://hygall.com/")
+        for row in HYGALL_ROW_RE.findall(page):
+            m_a = HYGALL_A_RE.search(row)
+            if not m_a:
+                continue
+            href = html_lib.unescape(m_a.group(1)).strip()
+            title = _clean(m_a.group(2))
+            if not title or not href.startswith("http") or href in seen:
+                continue
+            seen.add(href)
+            m_cmt = HYGALL_CMT_RE.search(row)
+            m_nick = HYGALL_NICK_RE.search(row)
+            m_time = HYGALL_TIME_RE.search(row)
+            m_view = HYGALL_VIEW_RE.search(row)
+            ts = _parse_short_date(m_time.group(1), now) if m_time else 0
+            items.append(
+                _item(
+                    "hygall",
+                    title,
+                    href,
+                    comments=_int(m_cmt.group(1)) if m_cmt else 0,
+                    views=_int(m_view.group(1)) if m_view else 0,
+                    author=_clean(m_nick.group(1)) if m_nick else "",
+                    ts=ts,
+                    time_rel=_rel_time(ts, now),
+                )
+            )
+    return items
+
+
+# 코드, 화면 이름, 수집 함수 — ThreadPoolExecutor 로 병렬 조회
 EXT_SITES = [
     ("pann", "네이트판", fetch_pann),
     ("dogdrip", "개드립", fetch_dogdrip),
-    ("arca", "아카", fetch_arca),
     ("dcinside", "디시", fetch_dcinside),
+    ("gasengi", "가생이", fetch_gasengi),
+    ("dealbada", "딜바다", fetch_dealbada),
+    ("dmitory", "디미토리", fetch_dmitory),
+    ("hygall", "해연갤", fetch_hygall),
 ]
 
 
@@ -1329,9 +1511,9 @@ def main():
         "kept": resolve_stats["kept"],
     }
 
-    print("[2/3] 네이트판·개드립·아카라이브·디시인사이드 수집 중…", flush=True)
+    print("[2/3] 네이트판·개드립·디시인사이드·가생이·딜바다·디미토리·해연갤 직접 수집 중…", flush=True)
     ext_results = {}
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=min(8, len(EXT_SITES))) as pool:
         futs = {pool.submit(fetch_ext_site, code, fn, now): (code, name, fn)
                 for code, name, fn in EXT_SITES}
         for fut in as_completed(futs):
