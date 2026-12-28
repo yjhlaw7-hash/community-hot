@@ -505,20 +505,20 @@
       <h2 id="secGa" class="card-title">📈 실시간 · 방문자 통계 (GA4 연동)</h2>
     </div>
     <div class="ga-state">
-      <span id="gaPill" class="badge warn">GA4 측정 ID(G-XXXXXXX) 미연동</span>
+      <span id="gaPill" class="badge ok">GA4 연동됨 · G-19MVMHSFSC</span>
       <span id="gaNote" class="muted small"></span>
     </div>
-    <p class="lead">이 사이트는 GitHub Pages <b>정적 호스팅(서버·DB 없음)</b>이라 방문자 수를 직접 셀 수 없어요. 그래서 <code>index.html</code> &lt;head&gt; 상단에 GA4 측정 코드 자리(<code>GA_MEASUREMENT_ID</code>)를 만들어 두었어요. 지금은 값이 비어 있어 <code>gtag.js</code>를 불러오지 않고(추적 요청 0건), ID를 넣는 순간부터 방문자(UV)·페이지뷰(PV)·실시간 접속자·체류시간·유입경로가 GA4에 자동으로 쌓입니다.</p>
+    <p class="lead">이 사이트는 GitHub Pages <b>정적 호스팅(서버·DB 없음)</b>이라 방문자 수를 직접 셀 수 없어요. 그래서 <code>index.html</code> &lt;head&gt; 상단에 GA4 측정 코드(<code>GA_MEASUREMENT_ID = 'G-19MVMHSFSC'</code>)를 넣어 두었고, 지금은 <code>gtag.js</code>가 자동으로 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자·체류시간·유입경로가 GA4에 자동으로 쌓입니다.</p>
 
     <ol class="steps">
-      <li><b>속성 · 웹 데이터 스트림 만들기</b> — <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">analytics.google.com</a> → 관리(Admin) → <b>속성 만들기</b> → <b>웹 데이터 스트림 추가</b></li>
-      <li><b>웹사이트 URL 입력</b> — <code>https://bestissue.kr</code> 입력 후 스트림 만들기 (도메인 연결 전이라면 <code>https://yjhlaw7-hash.github.io/community-hot/</code>도 함께 등록)</li>
-      <li><b>측정 ID 전달</b> — 발급된 <code>G-XXXXXXX</code>를 피클에게 전달 → <code>index.html</code>에 자동 적용 · 배포되면 실시간 집계 시작</li>
+      <li><b>GA4 계정 · 속성</b> — 계정 <code>bestissue</code> · 속성 <code>bestissue.kr</code> (보고 시간대 대한민국 GMT+09:00 · 통화 대한민국 원 ₩)</li>
+      <li><b>웹 데이터 스트림</b> — <code>bestissue.kr</code> · URL <code>https://bestissue.kr</code> · 스트림 ID <code>16640190371</code></li>
+      <li><b>측정 ID</b> — <code>G-19MVMHSFSC</code> → <code>index.html</code>에 적용되어 실시간 집계 시작</li>
     </ol>
 
     <div class="btn-row">
-      <a class="btn primary" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">GA4 실시간 대시보드 열기 ↗</a>
-      <a class="btn" href="https://support.google.com/analytics/answer/9304153?hl=ko" target="_blank" rel="noopener noreferrer">GA4 속성 만들기 도움말 ↗</a>
+      <a class="btn primary" href="https://analytics.google.com/analytics/web/#/a422073034p571790833/realtime/overview" target="_blank" rel="noopener noreferrer">GA4 실시간 대시보드 열기 ↗</a>
+      <a class="btn" href="https://analytics.google.com/analytics/web/#/a422073034p571790833/reports/intelligenthome" target="_blank" rel="noopener noreferrer">GA4 보고서 홈 ↗</a>
     </div>
 
     <div class="ref-box">

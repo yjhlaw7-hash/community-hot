@@ -83,8 +83,8 @@
 
 - `https://yjhlaw7-hash.github.io/community-hot/admin.html` — 사이트 운영 현황(마지막 수집 시각, 성공/실패 커뮤니티 수, 총 글 수, 실시간 주요·인기 뉴스 TOP 5, 실패 사유), **광고단가·예상 수익 시뮬레이터**, 수집·링크 건강 체크 표를 한 화면에 모은 관리자 전용 페이지입니다. `<meta name="robots" content="noindex, nofollow">`로 검색 노출을 막았고, 사이트 어디에서도 링크하지 않습니다.
 - 시뮬레이터 입력값(일일 UV, PV/UV, CTR, 배너 CPC·RPM, 직접 광고 CPM)은 서버로 보내지 않고 브라우저 `localStorage`(`admin:sim:v1`)에만 저장됩니다. 도메인 비용 기준은 연 12,540원(비아웹 .kr)입니다.
-- **GA4 연동 자리** — `index.html` `<head>` 상단의 `const GA_MEASUREMENT_ID = '';` 한 줄에 `G-XXXXXXX`를 넣으면 `gtag.js`가 자동으로 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자가 GA4에 쌓입니다. 비어 있으면 스크립트를 불러오지 않아 추적 요청 0건입니다. `admin.html`은 이 값을 `index.html`에서 읽어 연동 상태(미연동/연동됨)를 표시합니다.
-- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v11-2026-12-28`.
+- **GA4 연동** — Google Analytics 4 계정 `bestissue` · 속성 `bestissue.kr`(보고 시간대 대한민국 GMT+09:00, 통화 대한민국 원 ₩) · 웹 스트림 `bestissue.kr`(https://bestissue.kr, 스트림 ID 16640190371)가 연동되어 있고, `index.html` `<head>` 상단 `const GA_MEASUREMENT_ID = 'G-19MVMHSFSC';` 한 줄로 `gtag.js`가 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자가 GA4에 쌓입니다. 값을 비우면 스크립트를 불러오지 않아 추적 요청 0건입니다. `admin.html`은 이 값을 `index.html`에서 읽어 연동 상태(미연동/연동됨)를 표시합니다.
+- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v12-2026-12-28`.
 
 ## 개인정보처리방침 (`/privacy.html`)
 

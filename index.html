@@ -2,11 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<!-- ── GA4 연동 자리 ──────────────────────────────────────────────
-     GA_MEASUREMENT_ID에 G-XXXXXXX 를 넣으면 gtag.js가 자동으로 켜집니다.
-     비어 있으면 스크립트를 전혀 불러오지 않아 콘솔 에러·추적 요청 0건입니다. -->
+<!-- ── GA4 연동 ────────────────────────────────────────────────────
+     Google Analytics 4 속성 bestissue.kr · 웹 스트림 bestissue.kr
+     GA_MEASUREMENT_ID가 비어 있으면 gtag.js를 불러오지 않습니다. -->
 <script>
-  const GA_MEASUREMENT_ID = '';
+  const GA_MEASUREMENT_ID = 'G-19MVMHSFSC';
   (function () {
     var id = String(GA_MEASUREMENT_ID || "").trim();
     if (!/^G-[A-Z0-9]+$/.test(id)) return;
