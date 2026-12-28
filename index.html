@@ -279,12 +279,8 @@
   }
   .topic-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
   .topic-chip:hover { color: var(--ink); border-color: var(--ink-3); }
-  .topic-chip .tcnt { font-size: 11px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .topic-chip.on { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
   .topic-chip.on:hover { color: #FFFFFF; border-color: var(--accent); }
-  .topic-chip.on .tcnt { color: rgba(255, 255, 255, .82); }
-  .topic-chip.zero { opacity: .55; }
-  .topic-chip.on.zero { opacity: 1; }
   @media (max-width: 899px) {
     .topic-bar {
       flex-wrap: nowrap; overflow-x: auto; gap: 4px;
@@ -292,8 +288,7 @@
       scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch;
     }
     .topic-bar::-webkit-scrollbar { display: none; }
-    .topic-chip { height: 38px; padding: 0 8px; font-size: 12px; gap: 3px; }
-    .topic-chip .tcnt { font-size: 10.5px; }
+    .topic-chip { height: 38px; padding: 0 8px; font-size: 12px; }
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .site-chip.on { color: hsl(var(--h) 75% 84%); background: hsl(var(--h) 36% 20%); border-color: hsl(var(--h) 30% 34%); }
@@ -308,14 +303,6 @@
     .site-gap { display: none; }
     .site-chip { height: 38px; }
   }
-
-  .source-note {
-    display: flex; align-items: center; gap: 6px; min-width: 0;
-    font-size: 12px; line-height: 1.45; color: var(--ink-3);
-  }
-  .source-note .sn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
-  .source-note .sn-dot.warn { background: var(--warn); }
-  .source-note span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .mute-panel {
     display: flex; flex-direction: column; gap: 8px;
@@ -349,11 +336,10 @@
   /* ── 게시판 목록 ─────────────────────────────── */
   .board { padding-bottom: 8px; }
   .board-top {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    display: flex; align-items: baseline; gap: 10px;
     padding: 5px 2px 4px;
   }
-  .board-count { font-size: 14.5px; font-weight: 800; letter-spacing: -0.015em; white-space: nowrap; }
-  .board-meta { font-size: 12.5px; color: var(--ink-3); text-align: right; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board-meta { font-size: 12.5px; color: var(--ink-3); text-align: left; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .cols { display: none; }
   #list { border-top: 1px solid var(--line); }
@@ -396,7 +382,7 @@
   }
   .row-title {
     flex: 1 1 auto; min-width: 0;
-    font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em;
+    font-size: 13.5px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em;
     color: var(--title-ink); text-decoration: none; cursor: pointer;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;
   }
@@ -481,7 +467,7 @@
     .row.top3 .rank { font-size: 20px; }
     .site-tag { justify-self: stretch; width: 76px; height: 20px; font-size: 11px; padding: 0 4px; }
     .row-main { gap: 6px; }
-    .row-title { font-size: 15px; line-height: 1.35; }
+    .row-title { font-size: 14px; line-height: 1.35; }
     .row-cmt { font-size: 12px; font-weight: 700; color: var(--accent); }
     .row-cmt.zero { color: var(--ink-3); font-weight: 600; }
     .row-meta { justify-content: flex-end; font-size: 11px; gap: 5px; }
@@ -533,7 +519,33 @@
   .row-open:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
   .row-open .glyph { flex: none; }
 
-  .sn-dot.bad { background: var(--bad); }
+  /* ── 페이지네이션 (100개씩) ───────────────────── */
+  .pager {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px; padding: 14px 0 4px;
+  }
+  .pg-btn {
+    min-width: 36px; height: 36px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); color: var(--ink-2);
+    font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .pg-btn:hover:not(:disabled):not(.on) { background: var(--bg-2); color: var(--ink); border-color: var(--ink-3); }
+  .pg-btn.on { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .pg-btn.pg-nav { padding: 0 12px; }
+  .pg-btn:disabled { opacity: .4; cursor: default; }
+  .pg-gap { min-width: 16px; text-align: center; color: var(--ink-3); font-size: 13px; font-weight: 700; line-height: 1; }
+  :root[data-theme="dark"] .pg-btn.on { color: #14161A; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .pg-btn.on { color: #14161A; }
+  }
+  @media (max-width: 760px) {
+    .pager { gap: 4px; padding: 12px 0 2px; }
+    .pg-btn { min-width: 34px; height: 36px; padding: 0 8px; font-size: 12.5px; }
+    .pg-btn.pg-nav { padding: 0 10px; }
+  }
 
   .toast {
     position: fixed; z-index: 120; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom));
@@ -575,12 +587,10 @@
   :root[data-theme="dark"] .site-tag { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
   :root[data-theme="dark"] .toast { background: #ECEFF4; color: #0F1216; }
   :root[data-theme="dark"] .topic-chip.on { color: #14161A; }
-  :root[data-theme="dark"] .topic-chip.on .tcnt { color: rgba(20, 22, 26, .7); }
   :root[data-theme="dark"] .badge.new { background: rgba(255, 107, 94, .16); color: #FFA198; border-color: rgba(255, 107, 94, .28); }
   :root[data-theme="dark"] .badge.rising { background: rgba(255, 197, 61, .16); color: #FFC53D; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .topic-chip.on { color: #14161A; }
-    :root:not([data-theme="light"]) .topic-chip.on .tcnt { color: rgba(20, 22, 26, .7); }
     :root:not([data-theme="light"]) .badge.new { background: rgba(255, 107, 94, .16); color: #FFA198; border-color: rgba(255, 107, 94, .28); }
     :root:not([data-theme="light"]) .badge.rising { background: rgba(255, 197, 61, .16); color: #FFC53D; }
   }
@@ -594,10 +604,8 @@
     .ghost-btn { height: 30px; padding: 0 8px; font-size: 12px; }
     .status { font-size: 11px; }
     .topic-chip { height: 30px; padding: 0 9px; font-size: 11.5px; }
-    .topic-chip .tcnt { font-size: 10px; }
     .site-chip { height: 30px; padding: 0 8px; font-size: 11.5px; }
     .board-top { padding: 4px 2px 3px; }
-    .board-count { font-size: 13.5px; }
     .board-meta { font-size: 11.5px; }
   }
 
@@ -728,7 +736,6 @@
     </div>
     <div id="topicChips" class="topic-bar" role="group" aria-label="주제별 보기"></div>
     <div id="siteChips" class="site-bar" role="group" aria-label="커뮤니티 포함·제외"></div>
-    <div id="sourceNote" class="source-note" role="status" aria-live="polite"></div>
     <div id="mutePanel" class="mute-panel" hidden>
       <div class="mute-add">
         <input id="muteInput" type="text" maxlength="20" autocomplete="off" placeholder="숨길 키워드 (예: 광고, 정치)" aria-label="숨길 키워드 입력">
@@ -742,16 +749,16 @@
 
 <main class="wrap board">
   <div class="board-top">
-    <span id="sumCount" class="board-count"></span>
     <span id="sumMeta" class="board-meta"></span>
   </div>
   <div class="cols" aria-hidden="true">
     <span class="cols-rank">순위</span><span>커뮤니티</span><span>제목</span><span class="cols-meta">조회 · 작성시간 · 작성자</span><span></span>
   </div>
   <div id="list" aria-live="polite"></div>
+  <nav id="pager" class="pager" aria-label="페이지 이동" hidden></nav>
 
   <footer class="foot">
-    <span id="footSites"></span> 22개 커뮤니티의 인기글을 10분마다 자동으로 모아 보여줘요.<br>
+    <span id="footSites"></span> 커뮤니티의 인기글을 모아 보여줘요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
     <br><a class="foot-link" href="privacy.html">개인정보처리방침</a>
@@ -806,7 +813,8 @@
   var DEFAULT_HOURS = 0;
   var DEFAULT_EXCLUDE = [];          // 기본 커뮤니티: '전체 보기'(제외 없음 — 모든 커뮤니티 글 노출)
   var PREFS_VER = "2";               // 필터 기본값 버전 — v2(2026-12-28): 전체 보기 · 전체 시간 · 전체 주제
-  var LIMIT = 1000;                  // 한 번에 보여 줄 최대 건수(수집 상한 약 900건 → 기본 화면에 전부 노출)
+  var LIMIT = 1000;                  // 한 번에 모아 두는 최대 건수(수집 상한 약 900건)
+  var PAGE_SIZE = 100;               // 한 페이지에 보여 줄 글 수
   var MUTE_SUGGEST = ["광고", "정치", "성인", "스포"];
   var DATA_URL = "./data/posts.json";
   var STALE_AFTER = 75 * 60;   // 초: 30분 주기 자동 수집이 이보다 늦으면 '지연' 표시
@@ -984,7 +992,7 @@
     newMap: loadNewMap(),     // NEW 배지 URL → 만료 시각(초)
     seen: loadSeen(),         // 직전 방문 때의 글 URL 스냅샷 (null=첫 방문)
     rising: {},               // 지금 목록의 ▲ 급상승 URL
-    topicCounts: {},          // 주제별 건수
+    page: 1,                  // 현재 페이지(1부터). 필터가 바뀌면 1로 되돌린다
     muteOpen: false
   };
 
@@ -995,11 +1003,10 @@
       savedCount = $("savedCount"), statusEl = $("status"), statusText = $("statusText"),
       hourChips = $("hourChips"), sortChips = $("sortChips"), siteChips = $("siteChips"),
       topicChips = $("topicChips"),
-      sourceNote = $("sourceNote"),
       qEl = $("q"), qClear = $("qClear"), muteToggle = $("muteToggle"), mutePanel = $("mutePanel"),
       muteInput = $("muteInput"), muteAddBtn = $("muteAddBtn"), muteChips = $("muteChips"),
       muteSuggest = $("muteSuggest"), muteCount = $("muteCount"), listEl = $("list"),
-      sumCount = $("sumCount"), sumMeta = $("sumMeta"), toastEl = $("toast");
+      sumMeta = $("sumMeta"), pagerEl = $("pager"), toastEl = $("toast");
 
   function glyph(name, size) {
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1039,10 +1046,6 @@
     TOPIC_LIST.forEach(function (pair) {
       var b = makeChip(pair[1], { "data-topic": pair[0], "aria-pressed": "false", "aria-label": pair[1] + " 주제" });
       b.className = "topic-chip";
-      var c = document.createElement("span");
-      c.className = "tcnt";
-      c.textContent = "0";
-      b.appendChild(c);
       b.addEventListener("click", function () {
         if (state.topic === pair[0]) return;
         state.topic = pair[0];
@@ -1131,18 +1134,6 @@
       b.classList.toggle("down", down);
       if (down) b.title = SITE_NAME[code] + " · 이번 수집에서 응답이 없었어요";
       else b.removeAttribute("title");
-    });
-    updateSourceNote();
-  }
-
-  function updateTopicCounts(counts) {
-    counts = counts || {};
-    Array.prototype.forEach.call(topicChips.children, function (b) {
-      var code = b.dataset.topic;
-      var n = code === "all" ? num(counts.all) : num(counts[code]);
-      var c = b.querySelector(".tcnt");
-      if (c) c.textContent = fmtNum(n);
-      b.classList.toggle("zero", n === 0);
     });
   }
 
@@ -1315,41 +1306,6 @@
     });
   }
 
-  // ── 상단 요약(마지막 갱신 시각 · 성공/실패 사이트 수) ─────
-  function updateSourceNote() {
-    var fail = state.sitesFailed || [];
-    var okN = state.sitesOk.length;
-    sourceNote.innerHTML = "";
-    var dot = document.createElement("span");
-    var cls = "sn-dot";
-    if (state.error && !state.items.length) cls += " bad";
-    else if (fail.length) cls += " warn";
-    dot.className = cls;
-    sourceNote.appendChild(dot);
-    var txt = document.createElement("span");
-    if (state.tab === "saved") {
-      txt.textContent = "저장한 글은 이 브라우저에만 저장돼요";
-      sourceNote.title = "";
-    } else if (!state.loaded && state.loading) {
-      txt.textContent = "최신 목록을 불러오는 중…";
-      sourceNote.title = "";
-    } else if (state.error && !state.items.length) {
-      txt.textContent = "수집 목록을 불러오지 못했어요";
-      sourceNote.title = "";
-    } else {
-      var bits = [];
-      if (state.updatedTs) bits.push(fmtKST(state.updatedTs, true) + " KST 갱신");
-      bits.push("성공 " + okN + "곳");
-      bits.push("실패 " + fail.length + "곳" + (fail.length ? "(" + fail.map(function (f) { return f.name || SITE_NAME[f.site] || f.site; }).join(", ") + ")" : ""));
-      bits.push("게시글 " + fmtNum(state.total || state.items.length) + "건");
-      txt.textContent = bits.join(" · ");
-      sourceNote.title = fail.length
-        ? "수집 실패 사유 — " + fail.map(function (f) { return (f.name || f.site) + ": " + (f.reason || "응답 없음"); }).join(" / ")
-        : SITE_LIST.length + "개 커뮤니티 모두 정상 수집 · 10분마다 자동 갱신";
-    }
-    sourceNote.appendChild(txt);
-  }
-
   // ── 데이터 불러오기 ─────────────────────────────────────
   function applyData(data) {
     state.items = Array.isArray(data.items) ? data.items.filter(function (it) {
@@ -1385,7 +1341,6 @@
     setBusy(true);
     if (listEl.children.length) listEl.classList.add("busy");
     updateStatus();
-    updateSourceNote();
     if (!state.items.length) renderList();
 
     fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" })
@@ -1521,21 +1476,16 @@
       }
       out.push(it);
     }
-    // 주제별 건수(현재 시간·커뮤니티·검색·숨김 조건 기준)와 주제 필터 — 주제를 고른 뒤 상위 LIMIT건을 보여 준다
-    var counts = { all: out.length };
-    TOPIC_LIST.forEach(function (p) { if (p[0] !== "all") counts[p[0]] = 0; });
+    // 주제 필터 — 주제를 고른 뒤 상위 LIMIT건을 보여 준다
     var tags = [];
-    for (var k = 0; k < out.length; k++) {
-      var tg = topicOf(out[k]);
-      tags.push(tg);
-      if (tg) counts[tg]++;
-    }
+    for (var k = 0; k < out.length; k++) tags.push(topicOf(out[k]));
     var filtered = out;
     if (state.topic !== "all") {
       filtered = [];
       for (var m = 0; m < out.length; m++) if (tags[m] === state.topic) filtered.push(out[m]);
     }
-    return { list: filtered.slice(0, LIMIT), base: filtered.slice(0, LIMIT), muted: muted, matched: searched.length, total: filtered.length, counts: counts };
+    var trimmed = filtered.slice(0, LIMIT);
+    return { base: trimmed, muted: muted, matched: searched.length, total: trimmed.length };
   }
 
   function agoText(ts) {
@@ -1634,7 +1584,7 @@
     return box;
   }
 
-  function buildRow(it) {
+  function buildRow(it, displayRank) {
     var url = it.url || "";
     var safeUrl = /^https?:\/\//i.test(url) ? url : "";
     var saved = !!state.saved[url];
@@ -1644,7 +1594,7 @@
     row.dataset.site = it.site || "";
     row.dataset.url = url;
     if (state.read[url]) row.classList.add("is-read");
-    var rk = Number(it.rank) || 0;
+    var rk = Number(typeof displayRank === "number" ? displayRank : it.rank) || 0;
     if (rk >= 1 && rk <= 3) row.classList.add("top3");
 
     var rank = document.createElement("span");
@@ -1802,23 +1752,29 @@
 
   function renderList() {
     var frag = document.createDocumentFragment();
+    var pages = 1;
     if (state.tab === "saved") {
       var saved = Object.keys(state.saved).map(function (u) { return state.saved[u]; });
       saved.sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); });
       state.rising = computeRising(saved);
+      pages = Math.max(1, Math.ceil(saved.length / PAGE_SIZE));
+      if (state.page > pages) state.page = pages;
+      if (state.page < 1) state.page = 1;
+      var sOff = (state.page - 1) * PAGE_SIZE;
       if (!saved.length) {
         frag.appendChild(emptyBox("저장한 글이 없어요", "글 오른쪽의 별을 누르면 여기에 모아 볼 수 있어요."));
       } else {
-        saved.forEach(function (it) { frag.appendChild(buildRow(it)); });
+        saved.slice(sOff, sOff + PAGE_SIZE).forEach(function (it, i) { frag.appendChild(buildRow(it, sOff + i + 1)); });
       }
-      sumCount.textContent = saved.length + "건";
       sumMeta.textContent = "저장한 글";
     } else {
       var v = visibleList();
-      state.topicCounts = v.counts;
-      updateTopicCounts(v.counts);
       state.rising = computeRising(v.base);
-      if (!v.list.length) {
+      pages = Math.max(1, Math.ceil(v.total / PAGE_SIZE));
+      if (state.page > pages) state.page = pages;
+      if (state.page < 1) state.page = 1;
+      var off = (state.page - 1) * PAGE_SIZE;
+      if (!v.total) {
         if (state.error && !state.items.length) {
           frag.appendChild(emptyBox("목록을 불러오지 못했어요", state.error, true));
         } else if (state.loading && !state.items.length) {
@@ -1837,10 +1793,11 @@
           frag.appendChild(emptyBox("글이 없어요", "잠시 뒤 새로고침해 보세요.", true));
         }
       } else {
-        var n = v.list.length;
+        var pageList = v.base.slice(off, off + PAGE_SIZE);
+        var n = pageList.length;
         var topAt = Math.min(5, n);
-        v.list.forEach(function (it, i) {
-          frag.appendChild(buildRow(it));
+        pageList.forEach(function (it, i) {
+          frag.appendChild(buildRow(it, off + i + 1));
           var idx = i + 1;
           if (idx === topAt) {
             var topAd = buildAdSlot("top");
@@ -1852,20 +1809,73 @@
           }
         });
       }
-      // 목록에 실제로 담긴 커뮤니티 수 (제외 칩 수가 아니라 지금 보이는 글의 커뮤니티를 센다)
-      var siteSeen = {}, siteN = 0;
-      v.list.forEach(function (it) {
-        var code = String(it.site || "");
-        if (code && !siteSeen[code]) { siteSeen[code] = 1; siteN++; }
-      });
-      sumCount.textContent = v.list.length + "건" + (v.total > v.list.length ? " / 전체 " + fmtNum(v.total) + "건" : "") + (v.muted > 0 ? " · 숨김 " + v.muted + "건" : "");
-      sumMeta.textContent = ariaOf(HOUR_LIST, state.hours) + " · " + labelOf(SORT_LIST, state.sort) + "순" +
-        (state.topic === "all" ? "" : " · " + labelOf(TOPIC_LIST, state.topic)) + " · " +
-        siteN + "개 커뮤니티";
+      // 목록 상단 헤더: 지금 보고 있는 시간 범위·정렬만 표시
+      sumMeta.textContent = ariaOf(HOUR_LIST, state.hours) + " · " + labelOf(SORT_LIST, state.sort) + "순";
     }
     listEl.innerHTML = "";
     listEl.appendChild(frag);
     listEl.classList.toggle("busy", state.loading && listEl.children.length > 0);
+    renderPager(pages);
+  }
+
+  // ── 페이지네이션 (100개씩) ─────────────────────────────
+  function pageNumbers(cur, pages) {
+    var out = [];
+    for (var p = 1; p <= pages; p++) {
+      if (p === 1 || p === pages || Math.abs(p - cur) <= 1) out.push(p);
+      else if (out[out.length - 1] !== "gap") out.push("gap");
+    }
+    return out;
+  }
+
+  function renderPager(pages) {
+    if (!pagerEl) return;
+    pagerEl.innerHTML = "";
+    if (!pages || pages <= 1) {
+      pagerEl.hidden = true;
+      return;
+    }
+    var cur = state.page;
+    function mk(label, target, extra, current, disabled) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pg-btn" + (extra ? " " + extra : "") + (current ? " on" : "");
+      b.textContent = label;
+      if (current) b.setAttribute("aria-current", "page");
+      else b.setAttribute("aria-label", extra === "pg-nav" ? label + " 페이지로 이동" : label + " 페이지");
+      if (disabled) b.disabled = true;
+      if (!current && !disabled) {
+        b.addEventListener("click", function () { goPage(target); });
+      }
+      pagerEl.appendChild(b);
+    }
+    mk("이전", cur - 1, "pg-nav", false, cur <= 1);
+    pageNumbers(cur, pages).forEach(function (n) {
+      if (n === "gap") {
+        var g = document.createElement("span");
+        g.className = "pg-gap";
+        g.setAttribute("aria-hidden", "true");
+        g.textContent = "…";
+        pagerEl.appendChild(g);
+      } else {
+        mk(String(n), n, "", n === cur, false);
+      }
+    });
+    mk("다음", cur + 1, "pg-nav", false, cur >= pages);
+    pagerEl.hidden = false;
+  }
+
+  function goPage(n) {
+    state.page = n;
+    renderList();
+    try {
+      var refEl = document.querySelector(".board-top") || listEl;
+      var top = refEl.getBoundingClientRect().top + window.scrollY;
+      var gnbH = gnbEl ? gnbEl.offsetHeight : 0;
+      window.scrollTo({ top: Math.max(0, Math.round(top - gnbH - 8)), behavior: "smooth" });
+    } catch (e) {
+      try { window.scrollTo(0, 0); } catch (e2) {}
+    }
   }
 
   function updateTabs() {
@@ -1954,11 +1964,11 @@
     updateMuteUI();
     renderList();
     updateStatus();
-    updateSourceNote();
   }
 
   // ── 동작 ───────────────────────────────────────────────
   function onFilterChanged() {
+    state.page = 1;
     if (state.tab !== "live") {
       state.tab = "live";
       ssSet("ui:tab", "live");
@@ -2015,6 +2025,7 @@
     if (state.mutes.length >= 30) return;
     state.mutes.push(w);
     saveMutes();
+    state.page = 1;
     updateMuteUI();
     if (state.tab === "live") renderList();
   }
@@ -2022,6 +2033,7 @@
   function removeMute(w) {
     state.mutes = state.mutes.filter(function (m) { return m !== w; });
     saveMutes();
+    state.page = 1;
     updateMuteUI();
     if (state.tab === "live") renderList();
   }
@@ -2029,12 +2041,12 @@
   function switchTab(tab, silent) {
     if (state.tab === tab) return;
     state.tab = tab;
+    state.page = 1;
     ssSet("ui:tab", tab);
     updateTabs();
     updateChips();
     renderList();
     updateStatus();
-    updateSourceNote();
     if (!silent) {
       try { window.scrollTo(0, 0); } catch (e) {}
     }
@@ -2103,6 +2115,7 @@
     if (state.loading) return;
     if (state.tab !== "live") {
       state.tab = "live";
+      state.page = 1;
       ssSet("ui:tab", "live");
       updateTabs();
       renderList();
@@ -2116,6 +2129,7 @@
   var qTimer = 0;
   qEl.addEventListener("input", function () {
     state.q = qEl.value;
+    state.page = 1;
     qClear.hidden = !state.q;
     if (state.tab !== "live") {
       state.tab = "live";
@@ -2131,6 +2145,7 @@
   qClear.addEventListener("click", function () {
     qEl.value = "";
     state.q = "";
+    state.page = 1;
     qClear.hidden = true;
     renderList();
     try { qEl.focus(); } catch (e) {}
@@ -2270,7 +2285,6 @@
   updateMuteUI();
   syncTheme();
   updateStatus();
-  updateSourceNote();
   renderList();
   loadData(false);
 })();
