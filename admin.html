@@ -218,18 +218,7 @@
     display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 12px; margin-top: 12px;
   }
-  .news-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
-  .news-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; min-width: 0; }
-  .news-rank {
-    flex: none; width: 20px; height: 20px; border-radius: 6px; margin-top: 1px;
-    background: var(--chip); color: var(--ink-2);
-    font-size: 11.5px; font-weight: 800;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .news-item:first-child .news-rank { background: var(--accent); color: #fff; }
-  .news-link { color: var(--ink); font-weight: 600; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
-  .news-link:hover { text-decoration: underline; }
-  .news-time { flex: none; margin-left: auto; padding-left: 6px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+  .fail-row { margin-top: 12px; }
   .fail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
   .fail-list li { min-width: 0; overflow-wrap: anywhere; }
   .fail-list .fail-none { color: var(--ok); font-weight: 600; }
@@ -480,15 +469,7 @@
       </article>
     </div>
 
-    <div class="two-col">
-      <article class="card">
-        <div class="card-head">
-          <h3>실시간 주요·인기 뉴스 TOP 5</h3>
-          <span id="newsMeta" class="muted small"></span>
-        </div>
-        <ol id="newsList" class="news-list"></ol>
-        <p id="newsEmpty" class="muted small" hidden>뉴스 데이터가 없어요.</p>
-      </article>
+    <div class="fail-row">
       <article class="card">
         <div class="card-head">
           <h3>수집 실패 사이트 · 사유</h3>
@@ -789,7 +770,6 @@
 
   // ── 상수 ──────────────────────────────────────────────
   var DATA_URL = "./data/posts.json";
-  var SUMMARY_URL = "./data/summary.json";
   var INDEX_URL = "./index.html";
   var DOMAIN_COST = 12540;      // 원/년 — 비아웹 .kr 기준
   var DAYS = 30;
@@ -816,7 +796,7 @@
   var SITE_NAME = {};
   SITE_LIST.forEach(function (s) { SITE_NAME[s[0]] = s[1]; });
 
-  var state = { data: null, summary: null, updatedTs: 0, gaId: "" };
+  var state = { data: null, updatedTs: 0, gaId: "" };
   var sim = loadSim();
 
   // ── 도우미 ────────────────────────────────────────────
@@ -907,7 +887,6 @@
         state.updatedTs = num(d.updated_ts) || (d.updated_at ? Math.floor(Date.parse(d.updated_at) / 1000) || 0 : 0);
         renderTop(d);
         renderHealth(d);
-        renderNews(d.news || null);
         setDataStatus("데이터 정상", "ok");
         if (manual) showToast("최신 데이터를 불러왔어요");
       })
@@ -919,20 +898,6 @@
         }
         if (manual) showToast("데이터를 불러오지 못했어요");
       });
-  }
-
-  function loadSummary() {
-    fetch(SUMMARY_URL + "?t=" + Date.now(), { cache: "no-store" })
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        state.summary = data || null;
-        var d = state.data;
-        if (d && !(d.news && d.news.lines && d.news.lines.length)) renderNews(null);
-      })
-      .catch(function () {});
   }
 
   function renderTop(d) {
@@ -967,8 +932,7 @@
       $("updatedAgo").textContent = "시각 정보 없음";
     }
 
-    var base = location.origin + location.pathname.replace(/[^\/]*$/, "");
-    $("liveUrl").textContent = base.replace(/^https?:\/\//, "") + " · 도메인 bestissue.kr 연결 완료 (HTTPS)";
+    $("liveUrl").textContent = "bestissue.kr 연결 완료 (HTTPS)";
 
     var ul = $("failList");
     ul.innerHTML = "";
@@ -1002,56 +966,6 @@
     flag.hidden = !stale;
     if (stale) flag.textContent = "지연";
     $("updatedCard").classList.toggle("stale", stale);
-  }
-
-  function renderNews(news) {
-    var sum = news && news.lines && news.lines.length ? news : state.summary;
-    var ol = $("newsList");
-    ol.innerHTML = "";
-    if (!sum || !Array.isArray(sum.lines) || !sum.lines.length) {
-      $("newsEmpty").hidden = false;
-      $("newsMeta").textContent = "";
-      return;
-    }
-    $("newsEmpty").hidden = true;
-    var parts = [];
-    if (sum.source) parts.push(sum.source);
-    if (sum.basis_label && String(sum.source || "").indexOf(sum.basis_label) < 0) parts.push(sum.basis_label);
-    if (sum.updated_ts) parts.push(fmtKST(sum.updated_ts) + " KST");
-    var feeds = Array.isArray(sum.feeds) ? sum.feeds : [];
-    var feedBad = feeds.filter(function (f) { return f && f.ok === false; });
-    $("newsMeta").textContent = parts.join(" · ") + (feedBad.length ? " · 일부 피드 실패" : "");
-
-    sum.lines.slice(0, 5).forEach(function (ln, i) {
-      var li = document.createElement("li");
-      li.className = "news-item";
-      var rank = document.createElement("span");
-      rank.className = "news-rank";
-      var rn = num(ln.rank) || (i + 1);
-      rank.textContent = String(rn);
-      rank.setAttribute("aria-label", rn + "위");
-      li.appendChild(rank);
-
-      var url = /^https?:\/\//i.test(ln.url || "") ? ln.url : "";
-      var title = document.createElement(url ? "a" : "span");
-      title.className = "news-link";
-      title.textContent = ln.text || ln.title || "";
-      if (url) {
-        title.href = url;
-        title.target = "_blank";
-        title.rel = "noopener noreferrer";
-        title.title = "새 탭에서 기사 원문 열기";
-      }
-      li.appendChild(title);
-
-      if (ln.time) {
-        var tm = document.createElement("span");
-        tm.className = "news-time";
-        tm.textContent = ln.time;
-        li.appendChild(tm);
-      }
-      ol.appendChild(li);
-    });
   }
 
   function renderHealth(d) {
@@ -1435,7 +1349,6 @@
   });
   $("reloadBtn").addEventListener("click", function () {
     loadData(true);
-    loadSummary();
     checkGA();
   });
 
@@ -1444,7 +1357,6 @@
   syncSimControls(null);
   renderSim();
   loadData(false);
-  loadSummary();
   checkGA();
   setInterval(renderAgo, 30000);
 })();

@@ -33,14 +33,14 @@
 <meta name="apple-mobile-web-app-title" content="인기글">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>커뮤니티 인기글 — 국내 22개 커뮤니티 실시간 베스트</title>
-<link rel="canonical" href="https://yjhlaw7-hash.github.io/community-hot/">
+<link rel="canonical" href="https://bestissue.kr/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="커뮤니티 인기글">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="커뮤니티 인기글 — 국내 22개 커뮤니티 실시간 베스트">
 <meta property="og:description" content="더쿠·클리앙·뽐뿌·엠팍·인벤·인스티즈·웃대·이토·82쿡·SLR·보배·오유·와고·네이트판·개드립·가생이·딜바다·디미토리·해연갤·펨코·루리웹·디시인사이드 인기글을 주제별 탭으로 한 화면에 모아 보는 커뮤니티 인기글 포털">
-<meta property="og:url" content="https://yjhlaw7-hash.github.io/community-hot/">
-<meta property="og:image" content="https://yjhlaw7-hash.github.io/community-hot/og-image.png">
+<meta property="og:url" content="https://bestissue.kr/">
+<meta property="og:image" content="https://bestissue.kr/og-image.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -48,13 +48,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="커뮤니티 인기글 — 국내 22개 커뮤니티 실시간 베스트">
 <meta name="twitter:description" content="국내 22개 커뮤니티 인기글을 주제별 탭으로 한 화면에 모아 보는 실시간 베스트 포털">
-<meta name="twitter:image" content="https://yjhlaw7-hash.github.io/community-hot/og-image.png">
+<meta name="twitter:image" content="https://bestissue.kr/og-image.png">
 <style>
   :root {
     --bg: #FFFFFF;
     --bg-2: #F5F6F8;
     --surface: #FFFFFF;
     --ink: #14161A;
+    --title-ink: #111827;
     --ink-2: #3F4552;
     --ink-3: #68707E;
     --line: #E1E4E9;
@@ -77,6 +78,7 @@
       --bg-2: #14181E;
       --surface: #151A21;
       --ink: #ECEFF4;
+      --title-ink: #F9FAFB;
       --ink-2: #B7BECB;
       --ink-3: #8791A0;
       --line: #252B34;
@@ -357,10 +359,10 @@
 
   .row {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) auto;
-    grid-template-areas: "rank main actions" "rank meta actions";
-    align-items: center; column-gap: 6px; row-gap: 1px;
-    min-height: 56px; padding: 6px 2px 6px 6px;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "rank main main" "rank meta actions";
+    align-items: start; column-gap: 7px; row-gap: 5px;
+    min-height: 56px; padding: 11px 2px 11px 4px;
     border-bottom: 1px solid var(--line-2);
     background: var(--bg);
     cursor: default;
@@ -379,18 +381,22 @@
   }
   .row.top3 .rank { color: var(--accent); font-weight: 800; font-size: 21px; }
 
-  .row-main { grid-area: main; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .row-main { grid-area: main; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
   .site-tag {
-    flex: none; display: inline-flex; align-items: center; justify-content: center;
-    height: 20px; padding: 0 5px; border-radius: 4px;
-    font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap;
+    order: 1; flex: none; display: inline-flex; align-items: center; justify-content: center;
+    height: 19px; padding: 0 5px; border-radius: 4px;
+    font-size: 10.5px; font-weight: 700; line-height: 1; white-space: nowrap;
     background: hsl(var(--h, 220) 72% 94%); color: hsl(var(--h, 220) 42% 30%);
   }
+  /* 제목이 주인공: 모바일에서는 태그·댓글 수·원문 열기 아래에 제목이 전체 폭으로(최대 2줄) 놓인다 */
   .row-title {
-    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 15px; font-weight: 600; line-height: 1.42; letter-spacing: -0.01em; color: var(--ink);
+    order: 4; flex: 1 1 100%; min-width: 0;
+    font-size: 15px; font-weight: 600; line-height: 1.45; letter-spacing: -0.01em;
+    color: var(--title-ink); text-decoration: none; cursor: pointer;
+    white-space: normal; overflow-wrap: anywhere; text-overflow: ellipsis;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .row-cmt { flex: none; font-size: 12.5px; font-weight: 800; color: var(--accent); }
+  .row-cmt { order: 2; flex: none; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
   .row-cmt.zero { color: var(--ink-3); font-weight: 600; }
 
   .row-meta {
@@ -406,7 +412,7 @@
     border-radius: 4px; font-size: 10.5px; font-weight: 800; line-height: 1;
     letter-spacing: -0.01em; white-space: nowrap;
   }
-  .badge.new { background: var(--accent); color: #FFFFFF; letter-spacing: .04em; }
+  .badge.new { background: #FDECEC; color: #B42318; letter-spacing: .04em; border: 1px solid rgba(180, 35, 24, .16); }
   .badge.rising { background: #FFF1D6; color: #9A5200; }
   .badges-meta { display: none; }
   @media (max-width: 899px) {
@@ -415,7 +421,7 @@
   }
 
   .row-actions {
-    grid-area: actions; justify-self: end;
+    grid-area: actions; justify-self: end; align-self: center;
     display: flex; align-items: center; gap: 0;
   }
   .row-actions button {
@@ -454,9 +460,16 @@
       align-items: center; column-gap: 8px; row-gap: 0;
       min-height: 52px; padding: 6px 8px 6px 12px;
     }
-    .row-main { padding: 0; gap: 6px; }
-    .row-main .site-tag { width: 80px; height: 22px; font-size: 11.5px; padding: 0 4px; }
-    .row-title { font-size: 15.5px; }
+    .row { align-items: center; row-gap: 0; }
+    .row-main { padding: 0; gap: 6px; flex-wrap: nowrap; }
+    .row-main .site-tag { order: 0; width: 80px; height: 22px; font-size: 11.5px; padding: 0 4px; }
+    .row-title {
+      order: 0; flex: 1 1 auto; font-size: 16px; font-weight: 600; line-height: 1.45;
+      white-space: normal;
+    }
+    .row-cmt { order: 0; font-size: 12px; font-weight: 700; color: var(--accent); }
+    .row-cmt.zero { color: var(--ink-3); font-weight: 600; }
+    .row-open { order: 0; margin-left: 0; font-size: 11px; font-weight: 600; }
     .row-meta { justify-content: flex-end; }
     .row-actions { justify-self: center; gap: 2px; }
   }
@@ -489,7 +502,6 @@
   .foot-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
 
   /* ── 정적 웹 포털 추가 스타일 ─────────────────── */
-  .row-title { text-decoration: none; color: var(--ink); cursor: pointer; }
   .row-title:hover { text-decoration: underline; text-underline-offset: 2px; }
   .row-title:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
   .row.is-read .row-title { color: var(--ink-3); font-weight: 500; }
@@ -497,8 +509,8 @@
   .row.is-read .row-open { opacity: .6; }
   .row.is-read .site-tag { opacity: .6; }
   .row-open {
-    flex: none; display: inline-flex; align-items: center; gap: 2px;
-    font-size: 11.5px; font-weight: 700; color: var(--ink-3);
+    order: 3; margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 2px;
+    font-size: 10.5px; font-weight: 500; color: var(--ink-3); opacity: .85;
     text-decoration: none; white-space: nowrap; line-height: 1.4;
   }
   .row-open:hover { color: var(--accent); text-decoration: underline; }
@@ -526,6 +538,7 @@
       --bg-2: #14181E;
       --surface: #151A21;
       --ink: #ECEFF4;
+      --title-ink: #F9FAFB;
       --ink-2: #B7BECB;
       --ink-3: #8791A0;
       --line: #252B34;
@@ -547,12 +560,12 @@
   :root[data-theme="dark"] .toast { background: #ECEFF4; color: #0F1216; }
   :root[data-theme="dark"] .topic-chip.on { color: #14161A; }
   :root[data-theme="dark"] .topic-chip.on .tcnt { color: rgba(20, 22, 26, .7); }
-  :root[data-theme="dark"] .badge.new { color: #14161A; }
+  :root[data-theme="dark"] .badge.new { background: rgba(255, 107, 94, .16); color: #FFA198; border-color: rgba(255, 107, 94, .28); }
   :root[data-theme="dark"] .badge.rising { background: rgba(255, 197, 61, .16); color: #FFC53D; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .topic-chip.on { color: #14161A; }
     :root:not([data-theme="light"]) .topic-chip.on .tcnt { color: rgba(20, 22, 26, .7); }
-    :root:not([data-theme="light"]) .badge.new { color: #14161A; }
+    :root:not([data-theme="light"]) .badge.new { background: rgba(255, 107, 94, .16); color: #FFA198; border-color: rgba(255, 107, 94, .28); }
     :root:not([data-theme="light"]) .badge.rising { background: rgba(255, 197, 61, .16); color: #FFC53D; }
   }
 
@@ -561,88 +574,15 @@
     .controls .wrap { padding-top: 8px; padding-bottom: 8px; gap: 6px; }
     .seg button { height: 40px; padding: 0 8px; font-size: 12.5px; }
     .ghost-btn { height: 38px; }
-    .row { min-height: 52px; padding: 4px 2px 4px 6px; }
-    .rank { font-size: 16px; letter-spacing: -0.02em; }
+    .row { min-height: 52px; padding: 11px 2px 11px 4px; }
+    .rank { font-size: 16px; letter-spacing: -0.02em; padding-top: 1px; }
     .row-meta { font-size: 11.5px; }
     .row-title { font-size: 15px; }
-    .row-open { font-size: 11px; }
+    .row-open { font-size: 10.5px; }
     .site-chip { height: 38px; }
   }
 
-  /* ── 실시간 주요·인기 뉴스 TOP 5 · 광고 슬롯 ── */
-  .hot-summary {
-    margin: 14px 0 2px; border: 1px solid var(--line); border-radius: 10px;
-    background: var(--surface); overflow: hidden;
-  }
-  .hs-head {
-    display: flex; align-items: center; gap: 8px;
-    padding: 11px 14px; border-bottom: 1px solid var(--line-2);
-  }
-  .hs-title {
-    margin: 0; flex: none; display: flex; align-items: center; gap: 6px;
-    font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap;
-  }
-  .hs-hot {
-    flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 5px;
-    border-radius: 4px; font-size: 10px; font-weight: 800; letter-spacing: .05em; line-height: 1;
-    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
-  }
-  .hs-meta {
-    flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--ink-3);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  @media (max-width: 560px) { .hs-basis { display: none; } }
-  .hs-toggle {
-    margin-left: auto; flex: none; height: 32px; padding: 0 10px;
-    border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink-2);
-    font-size: 12px; font-weight: 700; white-space: nowrap;
-  }
-  .hs-toggle:hover { background: var(--bg-2); }
-  .hs-body { padding: 10px 12px 12px; }
-  .hs-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
-  .hs-kw-label { font-size: 11.5px; font-weight: 700; color: var(--ink-3); margin-right: 2px; white-space: nowrap; }
-  .hs-kw {
-    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
-    background: var(--bg-2); color: var(--ink-2); font-size: 12px; font-weight: 700; white-space: nowrap;
-  }
-  .hs-kw:hover { color: var(--ink); border-color: var(--ink-3); }
-  .hs-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .hs-lines li { margin: 0; padding: 0; min-width: 0; }
-  .hs-line {
-    display: flex; align-items: center; gap: 8px; min-width: 0;
-    padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 8px;
-    background: var(--bg); color: var(--ink); text-decoration: none;
-  }
-  a.hs-line:hover { background: var(--row-hover); border-color: var(--line); }
-  a.hs-line:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .hs-num {
-    flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-2); color: var(--ink);
-    border: 1px solid var(--line);
-    display: inline-flex; align-items: center; justify-content: center;
-    font-family: "Barlow Condensed", Pretendard, sans-serif; font-size: 14px; font-weight: 800; line-height: 1;
-  }
-  .hs-lines li:first-child .hs-num { color: #fff; background: var(--accent); border-color: var(--accent); }
-  .hs-site {
-    flex: none; display: inline-flex; align-items: center; justify-content: center;
-    height: 20px; padding: 0 6px; border-radius: 4px; line-height: 1;
-    font-size: 11px; font-weight: 800; white-space: nowrap;
-    background: hsl(var(--h, 220) 72% 94%); color: hsl(var(--h, 220) 42% 30%);
-  }
-  .hs-text {
-    flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.42;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .hs-views { flex: none; margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
-  .hs-ext { flex: none; color: var(--ink-3); }
-  a.hs-line:hover .hs-ext { color: var(--ink); }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .hs-site { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
-    :root:not([data-theme="light"]) .hs-lines li:first-child .hs-num { color: #14161A; }
-  }
-  :root[data-theme="dark"] .hs-site { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
-  :root[data-theme="dark"] .hs-lines li:first-child .hs-num { color: #14161A; }
-
+  /* ── 광고 슬롯 ── */
   .ad-slot { margin: 10px 0 12px; }
   .ad-slot .ad-ph {
     display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -659,16 +599,7 @@
   .ad-slot .ad-unit { display: flex; justify-content: center; align-items: center; overflow: hidden; text-align: center; }
 
   @media (max-width: 760px) {
-    .hot-summary { margin-top: 10px; }
-    .hs-head { padding: 9px 10px; }
-    .hs-title { font-size: 14px; }
-    .hs-body { padding: 8px 8px 10px; }
-    .hs-line { gap: 6px; padding: 6px 7px; }
-    .hs-text {
-      font-size: 13px; line-height: 1.35; white-space: normal;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    }
-    .hs-views { font-size: 11px; }    .ad-slot { margin: 8px 0 10px; }
+    .ad-slot { margin: 8px 0 10px; }
     .ad-slot.top .ad-ph { height: 70px; }
     .ad-slot.mid .ad-ph { height: 92px; }
   }
@@ -791,17 +722,6 @@
 </section>
 
 <main class="wrap board">
-  <section id="hotSummary" class="hot-summary" aria-labelledby="hotSummaryTitle" hidden>
-    <div class="hs-head">
-      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 주요·인기 뉴스 TOP 5</h2>
-      <span id="hotSummaryMeta" class="hs-meta"></span>
-      <button id="hotSummaryToggle" class="hs-toggle" type="button" aria-expanded="true" aria-controls="hotSummaryBody">접기</button>
-    </div>
-    <div id="hotSummaryBody" class="hs-body">
-      <div id="hotKeywords" class="hs-keywords" aria-label="핵심 키워드"></div>
-      <ol id="hotLines" class="hs-lines"></ol>
-    </div>
-  </section>
   <div class="board-top">
     <span id="sumCount" class="board-count"></span>
     <span id="sumMeta" class="board-meta"></span>
@@ -812,8 +732,7 @@
   <div id="list" aria-live="polite"></div>
 
   <footer class="foot">
-    <span id="footSites"></span> 22개 커뮤니티의 인기글을 30분마다 자동으로 모아 보여줘요.<br>
-    위쪽 ‘실시간 주요·인기 뉴스 TOP 5’는 Google 뉴스 한국 ‘주요 뉴스’에서 서로 다른 언론사 기사를 골라 원문 직링크로 보여 주는 카드예요(Google 뉴스 수집이 안 되면 연합뉴스 ‘이 시각 많이 본 뉴스’ 조회수 순위로 대신해요). 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
+    <span id="footSites"></span> 22개 커뮤니티의 인기글을 10분마다 자동으로 모아 보여줘요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
     <br><a class="foot-link" href="privacy.html">개인정보처리방침</a>
@@ -840,24 +759,21 @@
   // showPlaceholders: true → 광고 코드가 비었을 때 옅은 점선 안내를 표시
   // adfitTop: 1~5위 아래 가로 배너 · adfitMid: 20위 아래 중간 슬롯
   //   값: 애드핏 광고단위 ID(예: "DAN-xxxx") 또는 애드핏·애드센스 광고 HTML 코드
-  const AD_CONFIG = { showPlaceholders: true, adfitTop: '', adfitMid: '' };
-  const SUMMARY_URL = "./data/summary.json";
+  const AD_CONFIG = { showPlaceholders: false, adfitTop: '', adfitMid: '' };
 
   // ── 상수 ──────────────────────────────────────────────
+  // 커뮤니티 칩·푸터 순서: 국내 이용자·규모 순(추정 — 디시·펨코·더쿠·인티·뽐뿌… 순, '전체 보기'가 맨 앞)
   var SITE_LIST = [
-    ["theqoo", "더쿠"], ["clien", "클량"], ["ppomppu", "뽐뿌"], ["mlbpark", "엠팍"],
-    ["inven", "인벤"], ["instiz", "인티"], ["humoruniv", "웃대"], ["etoland", "이토"],
-    ["82cook", "82쿡"], ["slr", "SLR"], ["bobae", "보배"], ["todayhumor", "오유"],
-    ["ygosu", "와고"], ["pann", "네이트판"], ["dogdrip", "개드립"],
-    ["gasengi", "가생이"], ["dealbada", "딜바다"], ["dmitory", "디미토리"], ["hygall", "해연갤"],
-    ["fmkorea", "펨코"], ["ruliweb", "루리"], ["dcinside", "디시"]
+    ["dcinside", "디시"], ["fmkorea", "펨코"], ["theqoo", "더쿠"], ["instiz", "인티"],
+    ["ppomppu", "뽐뿌"], ["ruliweb", "루리"], ["bobae", "보배"], ["clien", "클량"],
+    ["pann", "네이트판"], ["mlbpark", "엠팍"], ["inven", "인벤"], ["humoruniv", "웃대"],
+    ["dogdrip", "개드립"], ["hygall", "해연갤"], ["etoland", "이토"], ["dmitory", "디미토리"],
+    ["82cook", "82쿡"], ["todayhumor", "오유"], ["gasengi", "가생이"], ["dealbada", "딜바다"],
+    ["ygosu", "와고"], ["slr", "SLR"]
   ];
   var SITE_NAME = {};
   SITE_LIST.forEach(function (s) { SITE_NAME[s[0]] = s[1]; });
-  // 커뮤니티 칩·푸터 순서: 한글 가나다순 (localeCompare('ko'), 숫자·영문은 앞뒤 자연 순서)
-  var SITE_LIST_KO = SITE_LIST.slice().sort(function (a, b) {
-    return a[1].localeCompare(b[1], "ko") || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  });
+  var SITE_LIST_KO = SITE_LIST.slice();
   var SITE_HUE = {
     theqoo: 280, clien: 195, ppomppu: 28, mlbpark: 235, inven: 140, instiz: 170,
     humoruniv: 48, etoland: 8, "82cook": 100, slr: 255, bobae: 320, todayhumor: 75,
@@ -865,17 +781,6 @@
     fmkorea: 345, ruliweb: 215, dcinside: 222
   };
   var TAIL_SITES = { fmkorea: 1, ruliweb: 1, dcinside: 1 };
-  // (커뮤니티 칩은 가나다순으로 정렬해 보여 주므로 tail 우측 정렬은 쓰지 않는다)
-  // 실시간 주요·인기 뉴스 카드의 언론사 색 (연합뉴스 폴백 파랑 · SBS 빨강 · Google 뉴스는 언론사 이름마다 색을 다르게)
-  var NEWS_HUE = { yna: 215, sbs: 4, gnews: 220 };
-  function newsHue(site, siteName) {
-    if (site === "gnews" && siteName) {
-      var h = 0, s = String(siteName);
-      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
-      return h;
-    }
-    return NEWS_HUE[site] || SITE_HUE[site] || 220;
-  }
   var SORT_LIST = [["adj", "인기"], ["read", "조회"], ["comment", "댓글"], ["time", "최신"]];
   // 시간 범위: 0 = 전체(수집된 모든 시간대 글) · 기본값은 전체
   var HOUR_LIST = [[0, "전체", "전체 시간"], [1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
@@ -1061,10 +966,7 @@
     seen: loadSeen(),         // 직전 방문 때의 글 URL 스냅샷 (null=첫 방문)
     rising: {},               // 지금 목록의 ▲ 급상승 URL
     topicCounts: {},          // 주제별 건수
-    muteOpen: false,
-    summaryFile: undefined,   // data/summary.json (undefined=아직 확인 전, null=없음·비어 있음)
-    embeddedSummary: null,    // data/posts.json 의 news (summary.json 과 같은 내용 — 더 최신인 쪽을 표시)
-    summaryOpen: lsGet("ui:summaryOpen") !== "0"
+    muteOpen: false
   };
 
   // ── DOM ────────────────────────────────────────────────
@@ -1079,8 +981,6 @@
       muteInput = $("muteInput"), muteAddBtn = $("muteAddBtn"), muteChips = $("muteChips"),
       muteSuggest = $("muteSuggest"), muteCount = $("muteCount"), listEl = $("list"),
       sumCount = $("sumCount"), sumMeta = $("sumMeta"), toastEl = $("toast");
-  var hotSummary = $("hotSummary"), hotSummaryMeta = $("hotSummaryMeta"), hotSummaryBody = $("hotSummaryBody"),
-      hotSummaryToggle = $("hotSummaryToggle"), hotKeywords = $("hotKeywords"), hotLines = $("hotLines");
 
   function glyph(name, size) {
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1168,7 +1068,7 @@
 
     var footSitesEl = document.getElementById("footSites");
     if (footSitesEl) footSitesEl.textContent = SITE_LIST_KO.map(function (s) { return s[1]; }).join("·") + "";
-    // 커뮤니티 칩은 '전체 보기' 다음에 한글 가나다순. 실패 표시(down)가 붙은 칩도 같은 순서 안에 놓인다.
+    // 커뮤니티 칩은 '전체 보기' 다음에 국내 이용자·규모 순(추정). 실패 표시(down)가 붙은 칩도 같은 순서 안에 놓인다.
     SITE_LIST_KO.forEach(function (pair) {
       var b = makeChip(pair[1], { "data-site": pair[0], "aria-pressed": "false", "aria-label": pair[1] + " 포함/제외" });
       b.className = "site-chip";
@@ -1426,7 +1326,7 @@
       txt.textContent = bits.join(" · ");
       sourceNote.title = fail.length
         ? "수집 실패 사유 — " + fail.map(function (f) { return (f.name || f.site) + ": " + (f.reason || "응답 없음"); }).join(" / ")
-        : SITE_LIST.length + "개 커뮤니티 모두 정상 수집 · 30분마다 자동 갱신";
+        : SITE_LIST.length + "개 커뮤니티 모두 정상 수집 · 10분마다 자동 갱신";
     }
     sourceNote.appendChild(txt);
   }
@@ -1444,14 +1344,12 @@
       return f && typeof f.site === "string";
     }) : [];
     state.partial = state.sitesFailed.map(function (f) { return f.site; });
-    state.embeddedSummary = normalizeSummary(data.news);
     state.mergedKey = "";
     topicCache = {};
     detectNew(state.items);
     rebuildFeed();
     updateChips();
     renderAll();
-    renderSummary();
   }
 
   var reqSeq = 0;
@@ -1483,7 +1381,6 @@
         state.loaded = true;
         state.lastFetchAt = Date.now() / 1000;
         applyData(data || {});
-        fetchSummary();
         setBusy(false);
         listEl.classList.remove("busy");
         if (manual) showToast("최신 목록을 불러왔어요");
@@ -1637,239 +1534,6 @@
     var ts = num(it.ts);
     if (ts > 0) return agoText(ts);
     return it.time_rel || "";
-  }
-
-  // ── 실시간 주요·인기 뉴스 TOP 5 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
-  var KW_STOP = { "진짜": 1, "정말": 1, "그냥": 1, "이거": 1, "저거": 1, "이것": 1, "그것": 1, "오늘": 1, "어제": 1, "내일": 1, "요즘": 1, "지금": 1, "우리": 1, "나는": 1, "내가": 1, "제가": 1, "사람": 1, "생각": 1, "경우": 1, "문제": 1, "때문": 1, "정도": 1, "시간": 1, "얘기": 1, "이야기": 1, "사건": 1, "현실": 1, "반응": 1, "소감": 1, "근황": 1, "대참사": 1, "썰": 1, "뭐가": 1, "뭐": 1, "무슨": 1, "합니다": 1, "했는데": 1, "하는": 1, "있는": 1, "없는": 1, "되는": 1, "될": 1, "이런": 1, "저런": 1, "그런": 1, "어떤": 1, "모든": 1, "다시": 1, "너무": 1, "아직": 1, "이미": 1, "제발": 1, "한번": 1, "혹시": 1, "최근": 1, "결국": 1, "나라": 1, "자기": 1, "대통령": 1, "생방송": 1, "사태": 1, "방법": 1, "수밖": 1, "물리적": 1, "마땅": 1, "함께": 1, "모두": 1, "가장": 1, "특히": 1, "관련": 1, "대한": 1, "위한": 1, "통해": 1, "대해": 1, "이번": 1, "지난": 1, "올해": 1, "내년": 1, "현재": 1, "당시": 1, "첫": 1, "같은": 1, "다른": 1, "여전히": 1 };
-  var KW_ENG_STOP = { jpg: 1, jpeg: 1, png: 1, gif: 1, mp4: 1, twt: 1, vcr: 1, the: 1, and: 1, you: 1, "for": 1, with: 1, "this": 1, that: 1, img: 1, webp: 1, com: 1 };
-  var KW_PART = /^(.*?)(에서|으로|이라고|라고|까지|부터|에게|처럼|보다|이랑|에는|에도|에|의|은|는|이|가|을|를|도|로|와|과|만|랑|란)$/;
-  var KW_TAIL = /(요|다|까|네|죠|고|는|은|던|면|며|게|데|한|할|된|될|인|임|함|중|해|여|서|써|하|되|돼|려|어|아|지|긴|난|간|든|길|줄|수|것|거|때|듯|꾼)$/;
-
-  function kwTokens(title) {
-    var t = String(title || "").replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/[^\w가-힣A-Za-z0-9]+/g, " ");
-    var out = [];
-    t.split(/\s+/).forEach(function (w) {
-      if (!w || w.length < 2) return;
-      if (/\d/.test(w)) return;
-      if (/^[A-Za-z]+$/.test(w)) {
-        if (w.length < 3 || KW_ENG_STOP[w.toLowerCase()]) return;
-        out.push(w);
-        return;
-      }
-      var m = w.match(KW_PART);
-      if (m) {
-        if (m[1].length < 2) return;
-        w = m[1];
-      }
-      if (w.length < 2 || KW_STOP[w] || KW_TAIL.test(w)) return;
-      out.push(w);
-    });
-    return out;
-  }
-
-  function extractKeywords(items) {
-    var scores = {}, first = {}, order = [];
-    (items || []).forEach(function (it, i) {
-      var w = 10 - i;
-      if (w <= 0) return;
-      var seen = {};
-      kwTokens(it.title || it.text).forEach(function (tk) {
-        if (seen[tk]) return;
-        seen[tk] = 1;
-        if (scores[tk] == null) { scores[tk] = 0; first[tk] = i; order.push(tk); }
-        scores[tk] += w;
-      });
-    });
-    order.sort(function (a, b) {
-      if (scores[b] !== scores[a]) return scores[b] - scores[a];
-      return first[a] - first[b];
-    });
-    return order.slice(0, 5);
-  }
-
-  function normalizeSummary(data) {
-    if (!data || typeof data !== "object") return null;
-    var raw = data.lines || data.items || data.summary || [];
-    if (!Array.isArray(raw)) return null;
-    var lines = [];
-    raw.forEach(function (r) {
-      if (typeof r === "string") {
-        if (r.trim()) lines.push({ rank: lines.length + 1, text: r.trim() });
-        return;
-      }
-      if (!r || typeof r !== "object") return;
-      var text = String(r.text || r.summary || r.line || r.title || "").trim();
-      if (!text) return;
-      lines.push({
-        rank: num(r.rank) || (lines.length + 1),
-        text: text, title: typeof r.title === "string" ? r.title : "",
-        url: typeof r.url === "string" && /^https?:\/\//i.test(r.url) ? r.url : "",
-        site: typeof r.site === "string" ? r.site : "",
-        site_name: typeof r.site_name === "string" ? r.site_name : (SITE_NAME[r.site] || r.site || ""),
-        time: typeof r.time === "string" ? r.time : "",
-        ts: num(r.ts),
-        views: num(r.views), comments: num(r.comments)
-      });
-    });
-    lines = lines.slice(0, 5);
-    if (!lines.length) return null;
-    var kws = Array.isArray(data.keywords) ? data.keywords.filter(function (x) { return typeof x === "string" && x.trim(); }).slice(0, 5) : [];
-    return {
-      lines: lines, keywords: kws,
-      updated_ts: num(data.updated_ts),
-      updated_at: typeof data.updated_at === "string" ? data.updated_at : "",
-      source: typeof data.source === "string" ? data.source : "",
-      basis: typeof data.basis === "string" ? data.basis : "",
-      basis_label: typeof data.basis_label === "string" ? data.basis_label : ""
-    };
-  }
-
-  // summary.json 은 수동 커밋분일 수 있고, posts.json 은 30분마다 자동 커밋되므로
-  // 두 곳에 실린 실시간 뉴스 중 updated_ts 가 더 최신인 쪽을 고른다.
-  function summaryStamp(s) {
-    return s && s.lines && s.lines.length ? (num(s.updated_ts) || 0) : -1;
-  }
-  function pickSummary() {
-    var a = state.summaryFile, b = state.embeddedSummary;
-    var sa = summaryStamp(a), sb = summaryStamp(b);
-    if (sa < 0 && sb < 0) return null;
-    return sb > sa ? b : a;
-  }
-
-  function shortKST(ts) {
-    var s = fmtKST(ts, true);
-    return s.length >= 16 ? s.slice(5) : s;
-  }
-
-  function searchKeyword(kw) {
-    if (state.tab !== "live") {
-      state.tab = "live";
-      ssSet("ui:tab", "live");
-      updateTabs();
-    }
-    qEl.value = kw;
-    state.q = kw;
-    qClear.hidden = false;
-    rebuildFeed();
-    renderList();
-    updateStatus();
-    updateSourceNote();
-    try { hotSummary.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
-  }
-
-  function applySummaryOpen() {
-    if (!hotSummaryBody || !hotSummaryToggle) return;
-    hotSummaryBody.hidden = !state.summaryOpen;
-    hotSummaryToggle.setAttribute("aria-expanded", state.summaryOpen ? "true" : "false");
-    hotSummaryToggle.textContent = state.summaryOpen ? "접기" : "펼치기";
-  }
-
-  function renderSummary() {
-    if (!hotSummary) return;
-    var sum = pickSummary();
-    if (!sum) { hotSummary.hidden = true; return; }
-    hotSummary.hidden = false;
-
-    var stampTs = num(sum.updated_ts) || state.updatedTs;
-    hotSummaryMeta.textContent = "";
-    if (stampTs) {
-      var tsEl = document.createElement("span");
-      tsEl.textContent = shortKST(stampTs);
-      hotSummaryMeta.appendChild(tsEl);
-    }
-    if (sum.basis_label) {
-      var bsEl = document.createElement("span");
-      bsEl.className = "hs-basis";
-      bsEl.textContent = (stampTs ? " · " : "") + sum.basis_label;
-      hotSummaryMeta.appendChild(bsEl);
-    }
-    hotSummaryMeta.title = "실시간 주요·인기 뉴스 TOP 5 — " + (sum.source || "Google 뉴스 주요 뉴스(KR)") +
-      (sum.basis_label ? " (" + sum.basis_label + ")" : "") +
-      (stampTs ? " · " + fmtKST(stampTs, true) + " KST 기준" : "");
-
-    hotKeywords.innerHTML = "";
-    var kws = (sum.keywords || []).filter(Boolean).slice(0, 5);
-    if (!kws.length) kws = extractKeywords(sum.lines);
-    if (kws.length) {
-      var lab = document.createElement("span");
-      lab.className = "hs-kw-label";
-      lab.textContent = "핵심 키워드";
-      hotKeywords.appendChild(lab);
-      kws.forEach(function (kw) {
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "hs-kw";
-        b.textContent = "#" + kw;
-        b.title = "‘" + kw + "’ 검색";
-        b.setAttribute("aria-label", kw + " 검색");
-        b.addEventListener("click", function () { searchKeyword(kw); });
-        hotKeywords.appendChild(b);
-      });
-      hotKeywords.hidden = false;
-    } else {
-      hotKeywords.hidden = true;
-    }
-
-    hotLines.innerHTML = "";
-    sum.lines.slice(0, 5).forEach(function (ln, i) {
-      var li = document.createElement("li");
-      var url = /^https?:\/\//i.test(ln.url || "") ? ln.url : "";
-      var row = document.createElement(url ? "a" : "div");
-      row.className = "hs-line";
-      if (url) {
-        row.href = url;
-        row.target = "_blank";
-        row.rel = "noopener noreferrer";
-        row.title = (ln.text || ln.title || "") + " — 새 탭에서 기사 원문 열기";
-      }
-      var numEl = document.createElement("span");
-      numEl.className = "hs-num";
-      var rankNum = num(ln.rank) || (i + 1);
-      numEl.textContent = String(rankNum);
-      numEl.setAttribute("aria-label", rankNum + "위");
-      row.appendChild(numEl);
-
-      var siteName = ln.site_name || SITE_NAME[ln.site] || "";
-      if (siteName) {
-        var st = document.createElement("span");
-        st.className = "hs-site";
-        st.textContent = siteName;
-        st.style.setProperty("--h", String(newsHue(ln.site, siteName)));
-        row.appendChild(st);
-      }
-      var txt = document.createElement("span");
-      txt.className = "hs-text";
-      txt.textContent = ln.text || ln.title || "";
-      row.appendChild(txt);
-
-      var metaText = ln.time || "";
-      if (!metaText && num(ln.views) > 0) metaText = "조회 " + fmtNum(ln.views);
-      if (metaText) {
-        var vw = document.createElement("span");
-        vw.className = "hs-views";
-        vw.textContent = metaText;
-        row.appendChild(vw);
-      }
-      if (url) {
-        var ext = glyph("external", 12);
-        ext.classList.add("hs-ext");
-        row.appendChild(ext);
-      }
-      li.appendChild(row);
-      hotLines.appendChild(li);
-    });
-    applySummaryOpen();
-  }
-
-  function fetchSummary() {
-    fetch(SUMMARY_URL + "?t=" + Date.now(), { cache: "no-store" })
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then(function (data) { state.summaryFile = normalizeSummary(data); })
-      .catch(function () { state.summaryFile = null; })
-      .then(function () { renderSummary(); });
   }
 
   // ── 광고 슬롯 (AD_CONFIG 한 줄로 켜고 끔) ───────────────
@@ -2417,14 +2081,6 @@
   tabLive.addEventListener("click", function () { switchTab("live"); });
   tabSaved.addEventListener("click", function () { switchTab("saved"); });
 
-  if (hotSummaryToggle) {
-    hotSummaryToggle.addEventListener("click", function () {
-      state.summaryOpen = !state.summaryOpen;
-      lsSet("ui:summaryOpen", state.summaryOpen ? "1" : "0");
-      applySummaryOpen();
-    });
-  }
-
   var qTimer = 0;
   qEl.addEventListener("input", function () {
     state.q = qEl.value;
@@ -2584,7 +2240,6 @@
   updateStatus();
   updateSourceNote();
   renderList();
-  applySummaryOpen();
   loadData(false);
 })();
 </script>
