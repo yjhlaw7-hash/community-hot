@@ -569,7 +569,7 @@
     .site-chip { height: 38px; }
   }
 
-  /* ── 실시간 인기 뉴스 TOP 5 · 광고 슬롯 ── */
+  /* ── 실시간 주요·인기 뉴스 TOP 5 · 광고 슬롯 ── */
   .hot-summary {
     margin: 14px 0 2px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--surface); overflow: hidden;
@@ -793,7 +793,7 @@
 <main class="wrap board">
   <section id="hotSummary" class="hot-summary" aria-labelledby="hotSummaryTitle" hidden>
     <div class="hs-head">
-      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 인기 뉴스 TOP 5</h2>
+      <h2 id="hotSummaryTitle" class="hs-title"><span class="hs-hot" aria-hidden="true">LIVE</span>실시간 주요·인기 뉴스 TOP 5</h2>
       <span id="hotSummaryMeta" class="hs-meta"></span>
       <button id="hotSummaryToggle" class="hs-toggle" type="button" aria-expanded="true" aria-controls="hotSummaryBody">접기</button>
     </div>
@@ -813,7 +813,7 @@
 
   <footer class="foot">
     <span id="footSites"></span> 22개 커뮤니티의 인기글을 30분마다 자동으로 모아 보여줘요.<br>
-    위쪽 ‘실시간 인기 뉴스 TOP 5’는 연합뉴스 ‘이 시각 많이 본 뉴스’ 조회수 순위 1~5위로, 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
+    위쪽 ‘실시간 주요·인기 뉴스 TOP 5’는 Google 뉴스 한국 ‘주요 뉴스’에서 서로 다른 언론사 기사를 골라 원문 직링크로 보여 주는 카드예요(Google 뉴스 수집이 안 되면 연합뉴스 ‘이 시각 많이 본 뉴스’ 조회수 순위로 대신해요). 제목을 누르면 새 탭에서 기사 원문이 열려요.<br>
     제목이나 ‘원문 열기’를 누르면 이슈링크를 거치지 않고 새 탭에서 원문이 바로 열려요. 읽은 글과 저장한 글은 이 브라우저에만 남아요.<br>
     주제 탭으로 골라 보고, 각 글의 공유 버튼으로 링크를 보낼 수 있어요.
     <br><a class="foot-link" href="privacy.html">개인정보처리방침</a>
@@ -866,8 +866,16 @@
   };
   var TAIL_SITES = { fmkorea: 1, ruliweb: 1, dcinside: 1 };
   // (커뮤니티 칩은 가나다순으로 정렬해 보여 주므로 tail 우측 정렬은 쓰지 않는다)
-  // 실시간 인기 뉴스 카드의 언론사 색 (연합뉴스 파랑 · SBS 빨강 · Google 뉴스 폴백 회색빛 파랑)
+  // 실시간 주요·인기 뉴스 카드의 언론사 색 (연합뉴스 폴백 파랑 · SBS 빨강 · Google 뉴스는 언론사 이름마다 색을 다르게)
   var NEWS_HUE = { yna: 215, sbs: 4, gnews: 220 };
+  function newsHue(site, siteName) {
+    if (site === "gnews" && siteName) {
+      var h = 0, s = String(siteName);
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+      return h;
+    }
+    return NEWS_HUE[site] || SITE_HUE[site] || 220;
+  }
   var SORT_LIST = [["adj", "인기"], ["read", "조회"], ["comment", "댓글"], ["time", "최신"]];
   // 시간 범위: 0 = 전체(수집된 모든 시간대 글) · 기본값은 전체
   var HOUR_LIST = [[0, "전체", "전체 시간"], [1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
@@ -1631,7 +1639,7 @@
     return it.time_rel || "";
   }
 
-  // ── 실시간 인기 뉴스 TOP 5 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
+  // ── 실시간 주요·인기 뉴스 TOP 5 (data/summary.json · posts.json 의 news 중 더 최신 것) ──
   var KW_STOP = { "진짜": 1, "정말": 1, "그냥": 1, "이거": 1, "저거": 1, "이것": 1, "그것": 1, "오늘": 1, "어제": 1, "내일": 1, "요즘": 1, "지금": 1, "우리": 1, "나는": 1, "내가": 1, "제가": 1, "사람": 1, "생각": 1, "경우": 1, "문제": 1, "때문": 1, "정도": 1, "시간": 1, "얘기": 1, "이야기": 1, "사건": 1, "현실": 1, "반응": 1, "소감": 1, "근황": 1, "대참사": 1, "썰": 1, "뭐가": 1, "뭐": 1, "무슨": 1, "합니다": 1, "했는데": 1, "하는": 1, "있는": 1, "없는": 1, "되는": 1, "될": 1, "이런": 1, "저런": 1, "그런": 1, "어떤": 1, "모든": 1, "다시": 1, "너무": 1, "아직": 1, "이미": 1, "제발": 1, "한번": 1, "혹시": 1, "최근": 1, "결국": 1, "나라": 1, "자기": 1, "대통령": 1, "생방송": 1, "사태": 1, "방법": 1, "수밖": 1, "물리적": 1, "마땅": 1, "함께": 1, "모두": 1, "가장": 1, "특히": 1, "관련": 1, "대한": 1, "위한": 1, "통해": 1, "대해": 1, "이번": 1, "지난": 1, "올해": 1, "내년": 1, "현재": 1, "당시": 1, "첫": 1, "같은": 1, "다른": 1, "여전히": 1 };
   var KW_ENG_STOP = { jpg: 1, jpeg: 1, png: 1, gif: 1, mp4: 1, twt: 1, vcr: 1, the: 1, and: 1, you: 1, "for": 1, with: 1, "this": 1, that: 1, img: 1, webp: 1, com: 1 };
   var KW_PART = /^(.*?)(에서|으로|이라고|라고|까지|부터|에게|처럼|보다|이랑|에는|에도|에|의|은|는|이|가|을|를|도|로|와|과|만|랑|란)$/;
@@ -1775,7 +1783,7 @@
       bsEl.textContent = (stampTs ? " · " : "") + sum.basis_label;
       hotSummaryMeta.appendChild(bsEl);
     }
-    hotSummaryMeta.title = "실시간 인기 뉴스 TOP 5 — " + (sum.source || "연합뉴스 이 시각 많이 본 뉴스") +
+    hotSummaryMeta.title = "실시간 주요·인기 뉴스 TOP 5 — " + (sum.source || "Google 뉴스 주요 뉴스(KR)") +
       (sum.basis_label ? " (" + sum.basis_label + ")" : "") +
       (stampTs ? " · " + fmtKST(stampTs, true) + " KST 기준" : "");
 
@@ -1826,7 +1834,7 @@
         var st = document.createElement("span");
         st.className = "hs-site";
         st.textContent = siteName;
-        st.style.setProperty("--h", String(NEWS_HUE[ln.site] || SITE_HUE[ln.site] || 220));
+        st.style.setProperty("--h", String(newsHue(ln.site, siteName)));
         row.appendChild(st);
       }
       var txt = document.createElement("span");

@@ -55,23 +55,25 @@
 
 ## 요약·광고 설정
 
-- **실시간 인기 뉴스 TOP 5** — `scripts/fetch_posts.py`가 **연합뉴스 ‘이 시각 많이 본 뉴스’**(실시간 조회수 순위, 공개 JSON API)에서 상위 5건을 읽어 `data/summary.json`에 저장합니다. 각 줄은 순위(1~5)언론사명·시각·헤드라인과 **기사 원문 직링크**(`https://www.yna.co.kr/view/...`, 새 탭, HTTP 200 확인)입니다. 포토·그래픽 같은 정형 코너는 제외하고 제목 중복을 걸러 냅니다.
-  - 1순위 소스가 비거나 실패하면 **Google 뉴스 한국 ‘주요 뉴스’ RSS**(편집 알고리즘 순)를 폴백으로 쓰고, `news.google.com` 링크는 batchexecute 로 언론사 원문 직링크로 풀어서 저장합니다. 이때 `basis`는 `algorithm`, `basis_label`은 `주요 뉴스 순`으로 표시됩니다.
+- **실시간 주요·인기 뉴스 TOP 5** — `scripts/fetch_posts.py`가 **Google 뉴스 한국 ‘주요 뉴스’ RSS**(편집 알고리즘 순)에서 **서로 다른 언론사 5곳**의 기사를 골라 `data/summary.json`에 저장합니다. 각 줄은 순위(1~5)·언론사명·시각·헤드라인과 **기사 원문 직링크**(새 탭, HTTP 200 확인)입니다. 포토·그래픽 같은 정형 코너는 제외하고 제목 중복을 걸러 냅니다.
+  - 후보는 RSS 순서대로 보되 이미 뽑은 언론사(`_pub_key`: ‘MBC 뉴스’와 ‘MBC’, ‘조선일보’와 ‘조선’을 같은 곳으로 봄)는 건너뛰어 5곳을 서로 다른 언론사로 채웁니다. 후보가 모자라면(5곳을 못 채우면) 남은 기사로 중복을 허용해 채웁니다. 링크 해석은 최대 24건·90초 예산 안에서만 시도합니다.
+  - `news.google.com` 경유 링크(`rss/articles/CBMi...`)는 batchexecute 로 언론사 원문 직링크로 풀어서 저장합니다. 이때 `basis`는 `editorial`, `basis_label`은 `Google 뉴스 주요 뉴스`로 표시됩니다.
+  - 1순위가 실패하거나 5건을 못 채우면 **연합뉴스 ‘이 시각 많이 본 뉴스’**(실시간 조회수 순위, 공개 JSON API)를 2순위 폴백으로 씁니다. 이때 `source`는 `연합뉴스 이 시각 많이 본 뉴스`, `basis`는 `view_rank`, `basis_label`은 `연합뉴스 조회수 순`입니다.
   - 네이버 랭킹뉴스(`news.naver.com/main/ranking/popularDay.naver`)는 해외에서도 열리지만 지금은 ‘언론사별 랭킹뉴스’(언론사마다 1~5위)만 제공해 전국 단일 TOP 5가 없고, 다음 랭킹(`news.daum.net/ranking/popular`)은 404, 네이트 랭킹은 해외 IP에서 응답이 없어 제외했습니다.
   - `.github/workflows/update.yml`은 `data/posts.json`만 커밋하므로, 스크립트는 같은 뉴스 요약을 `data/posts.json`의 `news` 필드에도 넣습니다. 페이지는 `data/summary.json`과 `posts.json.news` 중 `updated_ts`가 더 최신인 쪽을 표시합니다(10분마다 도는 Actions가 `posts.json`으로 뉴스를 계속 갱신).
-  - 인기 뉴스 소스가 모두 실패하면 기존 `data/summary.json`을 그대로 두고, 그 내용을 `news`에 실어 보냅니다.
-  - `keywords`가 비어 있으면 뉴스 5건 제목에서 핵심 키워드 칩을 자동으로 뽑습니다.
+  - 뉴스 소스가 모두 실패하면 기존 `data/summary.json`을 그대로 두고, 그 내용을 `news`에 실어 보냅니다.
+  - `keywords`가 비어 있으면 뉴스 5건 제목에서 핵심 키워드 칩을 자동으로 뽑습니다. Google 뉴스 카드의 언론사 칩 색은 언론사 이름마다 다르게 계산합니다(`newsHue()`).
   ```json
   {
-    "updated_at": "2026-12-28T09:35:00+09:00",
-    "updated_ts": 1798418114,
-    "title": "실시간 인기 뉴스 TOP 5",
-    "source": "연합뉴스 이 시각 많이 본 뉴스",
-    "basis": "view_rank",
-    "basis_label": "조회수 순",
+    "updated_at": "2026-12-28T15:59:34+09:00",
+    "updated_ts": 1798441174,
+    "title": "실시간 주요·인기 뉴스 TOP 5",
+    "source": "Google 뉴스 주요 뉴스(KR)",
+    "basis": "editorial",
+    "basis_label": "Google 뉴스 주요 뉴스",
     "keywords": [],
     "lines": [
-      { "rank": 1, "text": "헤드라인", "title": "헤드라인", "site": "yna", "site_name": "연합뉴스", "url": "https://www.yna.co.kr/view/AKR...", "ts": 1798381995, "time": "12-27 23:33" }
+      { "rank": 1, "text": "헤드라인", "title": "헤드라인", "site": "gnews", "site_name": "한겨레", "url": "https://www.hani.co.kr/arti/...", "ts": 1798438980, "time": "15:23" }
     ]
   }
   ```
@@ -79,10 +81,10 @@
 
 ## 관리자 · 광고단가 계산기 페이지 (`/admin.html`)
 
-- `https://yjhlaw7-hash.github.io/community-hot/admin.html` — 사이트 운영 현황(마지막 수집 시각, 성공/실패 커뮤니티 수, 총 글 수, 실시간 인기 뉴스 TOP 5, 실패 사유), **광고단가·예상 수익 시뮬레이터**, 수집·링크 건강 체크 표를 한 화면에 모은 관리자 전용 페이지입니다. `<meta name="robots" content="noindex, nofollow">`로 검색 노출을 막았고, 사이트 어디에서도 링크하지 않습니다.
+- `https://yjhlaw7-hash.github.io/community-hot/admin.html` — 사이트 운영 현황(마지막 수집 시각, 성공/실패 커뮤니티 수, 총 글 수, 실시간 주요·인기 뉴스 TOP 5, 실패 사유), **광고단가·예상 수익 시뮬레이터**, 수집·링크 건강 체크 표를 한 화면에 모은 관리자 전용 페이지입니다. `<meta name="robots" content="noindex, nofollow">`로 검색 노출을 막았고, 사이트 어디에서도 링크하지 않습니다.
 - 시뮬레이터 입력값(일일 UV, PV/UV, CTR, 배너 CPC·RPM, 직접 광고 CPM)은 서버로 보내지 않고 브라우저 `localStorage`(`admin:sim:v1`)에만 저장됩니다. 도메인 비용 기준은 연 12,540원(비아웹 .kr)입니다.
 - **GA4 연동 자리** — `index.html` `<head>` 상단의 `const GA_MEASUREMENT_ID = '';` 한 줄에 `G-XXXXXXX`를 넣으면 `gtag.js`가 자동으로 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자가 GA4에 쌓입니다. 비어 있으면 스크립트를 불러오지 않아 추적 요청 0건입니다. `admin.html`은 이 값을 `index.html`에서 읽어 연동 상태(미연동/연동됨)를 표시합니다.
-- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v9-2026-12-28`.
+- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v11-2026-12-28`.
 
 ## 개인정보처리방침 (`/privacy.html`)
 

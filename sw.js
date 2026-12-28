@@ -2,7 +2,7 @@
  * - 정적 셸(index.html, manifest, 아이콘 등): 캐시 우선 + 뒤에서 조용히 최신본으로 교체
  * - data/posts.json · data/summary.json: 네트워크 우선(항상 최신 목록), 오프라인일 때만 캐시 폴백
  */
-const VERSION = "v10-2026-12-28";
+const VERSION = "v11-2026-12-28";
 const SHELL_CACHE = "community-hot-shell-" + VERSION;
 const DATA_CACHE = "community-hot-data-" + VERSION;
 const SHELL_FILES = [

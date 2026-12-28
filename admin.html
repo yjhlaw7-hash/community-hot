@@ -483,7 +483,7 @@
     <div class="two-col">
       <article class="card">
         <div class="card-head">
-          <h3>실시간 인기 뉴스 TOP 5</h3>
+          <h3>실시간 주요·인기 뉴스 TOP 5</h3>
           <span id="newsMeta" class="muted small"></span>
         </div>
         <ol id="newsList" class="news-list"></ol>
@@ -1016,7 +1016,7 @@
     $("newsEmpty").hidden = true;
     var parts = [];
     if (sum.source) parts.push(sum.source);
-    if (sum.basis_label) parts.push(sum.basis_label);
+    if (sum.basis_label && String(sum.source || "").indexOf(sum.basis_label) < 0) parts.push(sum.basis_label);
     if (sum.updated_ts) parts.push(fmtKST(sum.updated_ts) + " KST");
     var feeds = Array.isArray(sum.feeds) ? sum.feeds : [];
     var feedBad = feeds.filter(function (f) { return f && f.ok === false; });
