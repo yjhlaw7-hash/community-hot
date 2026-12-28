@@ -18,7 +18,7 @@
 ## 구조
 
 - `index.html` — 정적 페이지. `data/posts.json`을 읽어 시간 범위(전체·1·3·6·12·24시간), 정렬(인기·조회·댓글·최신), 주제 탭(전체·유머·정치·경제·연예·IT), 사이트별 포함·제외, 검색, 키워드 숨김, 저장함, 다크 모드를 브라우저에서 처리합니다.
-  - **제목 가독성** — 게시글 제목(`.row-title`)은 16px(모바일 15px)·굵기 600·라인높이 1.45·라이트 `#111827` / 다크 `#F9FAFB`로 표시합니다. 모바일에서는 커뮤니티 태그·댓글 수·`원문 열기`가 제목 위 한 줄에 놓이고 제목이 전체 폭(최대 2줄)으로 들어가며, 조회·시간·작성자 메타와 NEW/▲ 배지는 제목 아래 줄에 둡니다. `원문 열기`와 NEW 배지는 제목보다 톤을 낮췄습니다.
+  - **행 높이 슬림화** — 게시글 한 행을 압축해 한 화면에 더 많은 순위가 보입니다(2026-12-28). 데스크톱(900px 이상)은 `순위 · 커뮤니티 · 제목 · 메타 · 공유/별` 5열 한 줄로 행 높이 **35px**, 제목(`.row-title`)은 15px·굵기 600·한 줄 말줄임(`white-space: nowrap; text-overflow: ellipsis`)·라이트 `#111827` / 다크 `#F9FAFB`입니다. 모바일(390px)은 2줄 카드형(행 높이 약 **50px**)으로 1줄에 제목(14px·굵기 600·한 줄 말줄임)+우측 `[댓글수]`, 2줄에 `커뮤니티 태그 [NEW/▲급상승] · 조회 · 시간 · 원문↗`+우측 `[공유][별]`이 놓입니다(작성자 이름은 모바일에서 숨김, 380px 이하에서는 원문 라벨 대신 아이콘만). 첫 화면 노출은 1280×800에서 14위(15위 일부), 390×844에서 11위(12위 일부)까지입니다.
   - **초기 기본값(v2 필터)** — 첫 방문(그리고 v2 이전에 저장된 필터가 있는 기존 방문 1회)은 커뮤니티 `전체 보기`(제외 없음) · 시간 `전체` · 주제 `전체` · 정렬 `인기`이며, 수집된 모든 커뮤니티 글(현재 약 900건)이 `더 보기` 없이 첫 목록에 그대로 나옵니다(`LIMIT = 1000`, 목록 머리에는 실제 노출 건수와 그 글에 들어 있는 커뮤니티 수를 표시). 필터 기본값 버전은 `localStorage`의 `set:ver`(현재 `"2"`)로 관리하고, 그 뒤 사용자가 바꾼 필터는 계속 유지됩니다.
 - `scripts/fetch_posts.py` — 수집 스크립트. 이슈링크 3·6·12·24시간 창(각 1·2페이지)과 직접 파서 7곳을 돌려 `data/posts.json`을 만듭니다. 직전 `data/posts.json`에 없던 글에는 `is_new: true`를 붙입니다. 사이트별 실패는 `sites_failed`에 기록하고 계속 진행합니다.
 - `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `new_count`, `links`, `items`). 이슈링크에서 온 항목은 `il`(이슈링크 URL) 필드를 함께 가져 다음 회차 링크 캐시로 재사용합니다. `news` 필드는 예전 구조 호환을 위해 빈 배열(`[]`)로만 남아 있습니다(아래 ‘실시간 뉴스 섹션 제거’ 참고).
@@ -36,7 +36,7 @@
 ## PWA (홈 화면에 추가)
 
 - `manifest.json` — `name: 커뮤니티 인기글`, `short_name: 인기글`, `start_url/scope: ./`, `display: standalone`, `theme_color/background_color: #0F1216`, 아이콘 `icon-192.png`·`icon-512.png`(any + maskable).
-- `sw.js` — 정적 셸(`/`, `index.html`, `manifest.json`, 아이콘, `og-image.png`)은 캐시 우선 + 백그라운드 갱신, `data/posts.json`은 **네트워크 우선**(항상 최신, 오프라인일 때만 캐시 폴백). `index.html`의 `load` 이벤트에서 `./sw.js`를 등록합니다. 캐시 버전은 `v13-2026-12-28`.
+- `sw.js` — 정적 셸(`/`, `index.html`, `manifest.json`, 아이콘, `og-image.png`)은 캐시 우선 + 백그라운드 갱신, `data/posts.json`은 **네트워크 우선**(항상 최신, 오프라인일 때만 캐시 폴백). `index.html`의 `load` 이벤트에서 `./sw.js`를 등록합니다. 캐시 버전은 `v14-2026-12-28`.
 - 설치 안내 — Android/Chrome은 `beforeinstallprompt`가 오면 하단 배너(`홈 화면에 앱으로 추가` + `추가` 버튼)를 띄우고, 버튼을 누르면 네이티브 설치 프롬프트를 호출합니다. iOS Safari(미설치)는 1회 닫을 수 있는 `공유 버튼 → 홈 화면에 추가` 안내를 보여 줍니다. 닫으면 Android는 14일, iOS는 계속 숨깁니다(`localStorage: ui:installDismissed`).
 
 ## 읽음 표시 · NEW · ▲ 급상승
@@ -68,7 +68,7 @@
 - `https://bestissue.kr/admin.html` — 사이트 운영 현황(마지막 수집 시각, 성공/실패 커뮤니티 수, 총 글 수, 실패 사유), **광고단가·예상 수익 시뮬레이터**, 수집·링크 건강 체크 표를 한 화면에 모은 관리자 전용 페이지입니다. `<meta name="robots" content="noindex, nofollow">`로 검색 노출을 막았고, 사이트 어디에서도 링크하지 않습니다.
 - 시뮬레이터 입력값(일일 UV, PV/UV, CTR, 배너 CPC·RPM, 직접 광고 CPM)은 서버로 보내지 않고 브라우저 `localStorage`(`admin:sim:v1`)에만 저장됩니다. 도메인 비용 기준은 연 12,540원(비아웹 .kr)입니다.
 - **GA4 연동** — Google Analytics 4 계정 `bestissue` · 속성 `bestissue.kr`(보고 시간대 대한민국 GMT+09:00, 통화 대한민국 원 ₩) · 웹 스트림 `bestissue.kr`(https://bestissue.kr, 스트림 ID 16640190371)가 연동되어 있고, `index.html` `<head>` 상단 `const GA_MEASUREMENT_ID = 'G-19MVMHSFSC';` 한 줄로 `gtag.js`가 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자가 GA4에 쌓입니다. 값을 비우면 스크립트를 불러오지 않아 추적 요청 0건입니다. `admin.html`은 이 값을 `index.html`에서 읽어 연동 상태(미연동/연동됨)를 표시합니다.
-- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v13-2026-12-28`.
+- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v14-2026-12-28`.
 
 ## 개인정보처리방침 (`/privacy.html`)
 
