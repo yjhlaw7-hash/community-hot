@@ -18,10 +18,11 @@
 ## 구조
 
 - `index.html` — 정적 페이지. `data/posts.json`을 읽어 시간 범위(전체·1·3·6·12·24시간), 정렬(인기·조회·댓글·최신), 주제 탭(전체·유머·정치·경제·연예·IT), 사이트별 포함·제외, 검색, 키워드 숨김, 저장함, 다크 모드를 브라우저에서 처리합니다.
+  - **실시간 뉴스** — 목록 맨 위 `#newsBox`(슬림 블록, 행 높이 30~32px, 제목 한 줄 말줄임, 언론사 배지 + 제목 + 원문↗). `data/posts.json`의 `news`가 비어 있으면 숨습니다.
   - **행 높이 슬림화** — 게시글 한 행을 압축해 한 화면에 더 많은 순위가 보입니다(2026-12-28). 데스크톱(900px 이상)은 `순위 · 커뮤니티 · 제목 · 메타 · 공유/별` 5열 한 줄로 행 높이 **35px**, 제목(`.row-title`)은 15px·굵기 600·한 줄 말줄임(`white-space: nowrap; text-overflow: ellipsis`)·라이트 `#111827` / 다크 `#F9FAFB`입니다. 모바일(390px)은 2줄 카드형(행 높이 약 **50px**)으로 1줄에 제목(14px·굵기 600·한 줄 말줄임)+우측 `[댓글수]`, 2줄에 `커뮤니티 태그 [NEW/▲급상승] · 조회 · 시간 · 원문↗`+우측 `[공유][별]`이 놓입니다(작성자 이름은 모바일에서 숨김, 380px 이하에서는 원문 라벨 대신 아이콘만). 첫 화면 노출은 1280×800에서 14위(15위 일부), 390×844에서 11위(12위 일부)까지입니다.
   - **초기 기본값(v2 필터)** — 첫 방문(그리고 v2 이전에 저장된 필터가 있는 기존 방문 1회)은 커뮤니티 `전체 보기`(제외 없음) · 시간 `전체` · 주제 `전체` · 정렬 `인기`이며, 수집된 모든 커뮤니티 글(현재 약 900건)이 `더 보기` 없이 첫 목록에 그대로 나옵니다(`LIMIT = 1000`, 목록 머리에는 실제 노출 건수와 그 글에 들어 있는 커뮤니티 수를 표시). 필터 기본값 버전은 `localStorage`의 `set:ver`(현재 `"2"`)로 관리하고, 그 뒤 사용자가 바꾼 필터는 계속 유지됩니다.
 - `scripts/fetch_posts.py` — 수집 스크립트. 이슈링크 3·6·12·24시간 창(각 1·2페이지)과 직접 파서 7곳을 돌려 `data/posts.json`을 만듭니다. 직전 `data/posts.json`에 없던 글에는 `is_new: true`를 붙입니다. 사이트별 실패는 `sites_failed`에 기록하고 계속 진행합니다.
-- `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `new_count`, `links`, `items`). 이슈링크에서 온 항목은 `il`(이슈링크 URL) 필드를 함께 가져 다음 회차 링크 캐시로 재사용합니다. `news` 필드는 예전 구조 호환을 위해 빈 배열(`[]`)로만 남아 있습니다(아래 ‘실시간 뉴스 섹션 제거’ 참고).
+- `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `new_count`, `links`, `items`, `news`). 이슈링크에서 온 항목은 `il`(이슈링크 URL) 필드를 함께 가져 다음 회차 링크 캐시로 재사용합니다. `news` 필드에는 실시간 뉴스 TOP 5(Google 뉴스 한국 주요 뉴스, 서로 다른 언론사 5곳, 원문 직링크)가 들어갑니다.
 - `og-bestissue.png` — 1200×630 Open Graph / Twitter Card 썸네일(베스트 이슈 배너, Pillow로 제작, `head`의 `og:image`·`twitter:image`에 연결). 예전 `og-image.png`는 더 이상 참조하지 않습니다.
 - `manifest.json` · `sw.js` · `icon-192.png` · `icon-512.png` — PWA(홈 화면에 추가)용 매니페스트·서비스워커·아이콘(아이콘은 `.scratch/make_icons.py`로 Pillow 제작).
 - `.github/workflows/update.yml` — 10분마다(`*/10 * * * *`) + 수동 실행(`workflow_dispatch`). 변경이 있으면 `[skip ci]`로 자동 커밋·푸시합니다.
@@ -58,9 +59,9 @@
 - 각 행의 별표 옆 공유 아이콘: 모바일에서는 `navigator.share`(제목+원문 URL)를, PC·미지원 환경에서는 `제목 - URL` 클립보드 복사 후 `링크 복사됨!` 토스트를 보여 줍니다.
 - `<head>`에 `description`, `canonical`, Open Graph(`og:type`·`og:title`·`og:description`·`og:url`·`og:image`), Twitter Card(`summary_large_image`) 메타 태그가 들어 있습니다. `canonical`·`og:url`·`og:image`·`twitter:image`와 `privacy.html`의 `canonical`은 모두 `https://bestissue.kr/` 기준입니다. 사이트 주소가 바뀌면 이 도메인도 함께 바꿔 주세요.
 
-## 실시간 뉴스 섹션 제거 · 광고 설정
+## 실시간 뉴스 TOP 5 · 광고 설정
 
-- **실시간 주요·인기 뉴스 TOP 5 섹션 제거(2026-12-28)** — 화면 맨 위의 뉴스 요약 카드(HTML/CSS/렌더 JS), `data/summary.json` 조회, `scripts/fetch_posts.py`의 뉴스 RSS·Google 뉴스 수집(`fetch_news_gnews()`·`fetch_news_yna()`·`fetch_news()`)을 모두 걷어냈습니다. 이제 커뮤니티 인기글 목록이 화면 맨 위에서 바로 시작하고, Actions는 커뮤니티 수집만 돌아 더 빠르고 안정적입니다. `data/posts.json`의 `news` 필드는 구조 호환을 위해 `[]`로 남습니다.
+- **실시간 뉴스 TOP 5 (2026-12-29 복원)** — 인기글 목록 위에 슬림한 `실시간 뉴스` 블록으로 1~5번 기사를 보여 줍니다(제목 + 언론사 배지 + 새 탭 원문 직링크, 건수·갱신 시각 문구 없음). `scripts/fetch_posts.py`의 `fetch_news_gnews()`가 Google 뉴스 한국 ‘주요 뉴스’ RSS에서 서로 다른 언론사 최대 5곳을 골라 `batchexecute`로 원문 직링크를 풀고 HTTP 200을 확인해 `data/posts.json`의 `news` 필드(및 로컬 `data/summary.json`)에 넣습니다. 5건을 못 채우거나 실패하면 연합뉴스 ‘이 시각 많이 본 뉴스’(조회수 순)로 폴백합니다. 페이지는 `data/posts.json`의 `news`만 읽습니다.
 - **광고 슬롯** — `index.html` 스크립트 맨 위 `const AD_CONFIG = { showPlaceholders: false, adfitTop: '', adfitMid: '' };` 한 줄로 켜고 끕니다. 기본값 `showPlaceholders: false`라 광고 코드가 비어 있을 때는 방문자 화면에 아무 자리 표시도 보이지 않습니다. 애드핏·애드센스 승인 뒤 `showPlaceholders: true`로 바꾸거나 `adfitTop`(1~5위 아래 가로 배너) · `adfitMid`(20위 아래 중간 슬롯)에 애드핏 광고단위 ID(`DAN-...`) 또는 광고 HTML 코드를 넣으면 바로 광고가 뜹니다.
 
 ## 관리자 · 광고단가 계산기 페이지 (`/admin.html`)

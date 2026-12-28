@@ -609,6 +609,77 @@
     .board-meta { font-size: 11.5px; }
   }
 
+  /* ── 실시간 뉴스 TOP 5 (슬림 블록) ───────────── */
+  .news-box {
+    margin: 8px 0 4px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); overflow: hidden;
+  }
+  .news-head {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 12px 6px;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .news-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .news-title {
+    margin: 0; font-size: 13px; font-weight: 800; line-height: 1.2;
+    letter-spacing: -0.02em; color: var(--ink); white-space: nowrap;
+  }
+  .news-list { list-style: none; margin: 0; padding: 0; }
+  .news-list li { margin: 0; padding: 0; min-width: 0; }
+  .news-list li + li { border-top: 1px solid var(--line-2); }
+  .news-row {
+    display: grid;
+    grid-template-columns: 20px auto minmax(0, 1fr) 13px;
+    align-items: center; column-gap: 7px;
+    padding: 5px 10px 5px 6px; min-height: 30px;
+    background: var(--bg); color: var(--ink); text-decoration: none;
+    transition: background-color .12s ease;
+  }
+  @media (hover: hover) { .news-row:hover { background: var(--row-hover); } }
+  .news-row:active { background: var(--row-hover); }
+  .news-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .news-rank {
+    text-align: center; line-height: 1;
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 14px; font-weight: 700; color: var(--ink-3);
+    font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  }
+  .news-row.top3 .news-rank { color: var(--accent); font-weight: 800; font-size: 16px; }
+  .news-pub {
+    display: inline-block; height: 17px; line-height: 17px; padding: 0 4px; border-radius: 3px; max-width: 78px;
+    font-size: 10px; font-weight: 700; text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+    background: hsl(var(--h, 220) 72% 94%); color: hsl(var(--h, 220) 42% 30%);
+  }
+  .news-text {
+    min-width: 0; display: block;
+    font-size: 13px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em;
+    color: var(--title-ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .news-row:hover .news-text { text-decoration: underline; text-underline-offset: 2px; }
+  .news-ext { display: inline-flex; align-items: center; justify-content: center; color: var(--ink-3); }
+  .news-row:hover .news-ext { color: var(--accent); }
+  :root[data-theme="dark"] .news-pub { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .news-pub { background: hsl(var(--h, 220) 36% 20%); color: hsl(var(--h, 220) 75% 84%); }
+  }
+  @media (min-width: 900px) {
+    .news-box { margin: 10px 0 4px; }
+    .news-head { padding: 8px 14px 7px; }
+    .news-title { font-size: 13.5px; }
+    .news-row { grid-template-columns: 24px auto minmax(0, 1fr) 14px; column-gap: 8px; padding: 5px 12px 5px 8px; min-height: 32px; }
+    .news-pub { height: 18px; line-height: 18px; font-size: 10.5px; max-width: 96px; }
+    .news-text { font-size: 13.5px; }
+  }
+  @media (max-width: 760px) {
+    .news-box { margin: 6px 0 3px; }
+    .news-head { padding: 6px 10px 5px; }
+    .news-row { padding: 5px 8px 5px 4px; min-height: 31px; }
+    .news-pub { max-width: 66px; }
+  }
+
   /* ── 광고 슬롯 ── */
   .ad-slot { margin: 10px 0 12px; }
   .ad-slot .ad-ph {
@@ -748,6 +819,13 @@
 </section>
 
 <main class="wrap board">
+  <section id="newsBox" class="news-box" aria-labelledby="newsTitle" hidden>
+    <div class="news-head">
+      <span class="news-dot" aria-hidden="true"></span>
+      <h2 id="newsTitle" class="news-title">실시간 뉴스</h2>
+    </div>
+    <ol id="newsList" class="news-list"></ol>
+  </section>
   <div class="board-top">
     <span id="sumMeta" class="board-meta"></span>
   </div>
@@ -804,6 +882,16 @@
     fmkorea: 345, ruliweb: 215, dcinside: 222
   };
   var TAIL_SITES = { fmkorea: 1, ruliweb: 1, dcinside: 1 };
+  // 실시간 뉴스 블록의 언론사 배지 색 (Google 뉴스는 언론사 이름마다 색을 다르게, 연합뉴스 폴백은 파랑)
+  var NEWS_HUE = { yna: 215, gnews: 220 };
+  function newsHue(site, siteName) {
+    if (site === "gnews" && siteName) {
+      var h = 0, s = String(siteName);
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+      return h;
+    }
+    return NEWS_HUE[site] || SITE_HUE[site] || 220;
+  }
   var SORT_LIST = [["adj", "인기"], ["read", "조회"], ["comment", "댓글"], ["time", "최신"]];
   // 시간 범위: 0 = 전체(수집된 모든 시간대 글) · 기본값은 전체
   var HOUR_LIST = [[0, "전체", "전체 시간"], [1, "1h", "1시간"], [3, "3h", "3시간"], [6, "6h", "6시간"], [12, "12h", "12시간"], [24, "24h", "24시간"]];
@@ -990,7 +1078,8 @@
     seen: loadSeen(),         // 직전 방문 때의 글 URL 스냅샷 (null=첫 방문)
     rising: {},               // 지금 목록의 ▲ 급상승 URL
     page: 1,                  // 현재 페이지(1부터). 필터가 바뀌면 1로 되돌린다
-    muteOpen: false
+    muteOpen: false,
+    embeddedNews: null        // data/posts.json 의 news (실시간 뉴스 TOP 5)
   };
 
   // ── DOM ────────────────────────────────────────────────
@@ -1004,6 +1093,7 @@
       muteInput = $("muteInput"), muteAddBtn = $("muteAddBtn"), muteChips = $("muteChips"),
       muteSuggest = $("muteSuggest"), muteCount = $("muteCount"), listEl = $("list"),
       sumMeta = $("sumMeta"), pagerEl = $("pager"), toastEl = $("toast");
+  var newsBox = $("newsBox"), newsList = $("newsList");
 
   function glyph(name, size) {
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1316,12 +1406,14 @@
       return f && typeof f.site === "string";
     }) : [];
     state.partial = state.sitesFailed.map(function (f) { return f.site; });
+    state.embeddedNews = normalizeNews(data.news);
     state.mergedKey = "";
     topicCache = {};
     detectNew(state.items);
     rebuildFeed();
     updateChips();
     renderAll();
+    renderNews();
   }
 
   var reqSeq = 0;
@@ -1500,6 +1592,75 @@
     var ts = num(it.ts);
     if (ts > 0) return agoText(ts);
     return it.time_rel || "";
+  }
+
+  // ── 실시간 뉴스 TOP 5 (data/posts.json 의 news) ─────────
+  function normalizeNews(data) {
+    if (!data || typeof data !== "object") return null;
+    var raw = data.lines || data.items || data.summary || [];
+    if (!Array.isArray(raw)) return null;
+    var lines = [];
+    raw.forEach(function (r) {
+      if (!r || typeof r !== "object") return;
+      var text = String(r.text || r.title || r.summary || "").trim();
+      if (!text) return;
+      lines.push({
+        rank: num(r.rank) || (lines.length + 1),
+        text: text,
+        url: typeof r.url === "string" && /^https?:\/\//i.test(r.url) ? r.url : "",
+        site: typeof r.site === "string" ? r.site : "",
+        site_name: typeof r.site_name === "string" ? r.site_name : (SITE_NAME[r.site] || r.site || "")
+      });
+    });
+    lines = lines.slice(0, 5);
+    return lines.length ? { lines: lines } : null;
+  }
+
+  function renderNews() {
+    if (!newsBox || !newsList) return;
+    var sum = state.embeddedNews;
+    newsList.innerHTML = "";
+    if (!sum || !sum.lines.length) { newsBox.hidden = true; return; }
+    newsBox.hidden = false;
+    sum.lines.forEach(function (ln, i) {
+      var li = document.createElement("li");
+      var row = document.createElement(ln.url ? "a" : "div");
+      row.className = "news-row" + (i < 3 ? " top3" : "");
+      if (ln.url) {
+        row.href = ln.url;
+        row.target = "_blank";
+        row.rel = "noopener noreferrer";
+        row.title = ln.text + " — 새 탭에서 기사 원문 열기";
+      }
+      var rankNum = num(ln.rank) || (i + 1);
+      var numEl = document.createElement("span");
+      numEl.className = "news-rank";
+      numEl.textContent = String(rankNum);
+      numEl.setAttribute("aria-label", rankNum + "위");
+      row.appendChild(numEl);
+
+      var siteName = ln.site_name || SITE_NAME[ln.site] || "";
+      siteName = siteName.replace(/\s*홈페이지\s*$/, "");
+      if (siteName) {
+        var pub = document.createElement("span");
+        pub.className = "news-pub";
+        pub.textContent = siteName;
+        pub.style.setProperty("--h", String(newsHue(ln.site, siteName)));
+        row.appendChild(pub);
+      }
+      var txt = document.createElement("span");
+      txt.className = "news-text";
+      txt.textContent = ln.text;
+      row.appendChild(txt);
+
+      var ext = document.createElement("span");
+      ext.className = "news-ext";
+      if (ln.url) ext.appendChild(glyph("external", 11));
+      row.appendChild(ext);
+
+      li.appendChild(row);
+      newsList.appendChild(li);
+    });
   }
 
   // ── 광고 슬롯 (AD_CONFIG 한 줄로 켜고 끔) ───────────────
