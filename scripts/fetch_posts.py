@@ -1308,7 +1308,12 @@ def fetch_news_yna(now):
 def _gnews_decode(aid):
     """Google 뉴스 article 링크(articles/CBMi...) → 언론사 원문 URL. 실패하면 빈 문자열."""
     headers = {"User-Agent": UPSTREAM_UA, "Accept-Language": "ko-KR,ko;q=0.9"}
-    page = requests.get(GNEWS_ARTICLE_URL.format(aid=aid), timeout=NEWS_TIMEOUT, headers=headers)
+    page = None
+    for attempt in range(3):  # Google 뉴스는 짧은 간격의 요청에 429 를 잠깐 돌려준다
+        page = requests.get(GNEWS_ARTICLE_URL.format(aid=aid), timeout=NEWS_TIMEOUT, headers=headers)
+        if page.status_code != 429:
+            break
+        time.sleep(1.5 + attempt * 1.5)
     page.raise_for_status()
     sg = re.search(r'data-n-a-sg="([^"]+)"', page.text)
     ts = re.search(r'data-n-a-ts="([^"]+)"', page.text)
@@ -1322,16 +1327,21 @@ def _gnews_decode(aid):
         aid, int(ts.group(1)), sg.group(1),
     ]
     freq = json.dumps([[["Fbv4je", json.dumps(inner), None, "generic"]]], separators=(",", ":"))
-    resp = requests.post(
-        GNEWS_DECODE_URL, data={"f.req": freq}, timeout=NEWS_TIMEOUT,
-        headers={
-            "User-Agent": UPSTREAM_UA,
-            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-            "Accept-Language": "ko-KR,ko;q=0.9",
-            "Origin": "https://news.google.com",
-            "Referer": "https://news.google.com/",
-        },
-    )
+    resp = None
+    for attempt in range(3):
+        resp = requests.post(
+            GNEWS_DECODE_URL, data={"f.req": freq}, timeout=NEWS_TIMEOUT,
+            headers={
+                "User-Agent": UPSTREAM_UA,
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "Accept-Language": "ko-KR,ko;q=0.9",
+                "Origin": "https://news.google.com",
+                "Referer": "https://news.google.com/",
+            },
+        )
+        if resp.status_code != 429:
+            break
+        time.sleep(1.5 + attempt * 1.5)
     resp.raise_for_status()
     body = resp.text
     if body.startswith(")]}'"):
@@ -1407,6 +1417,8 @@ def fetch_news_gnews(now):
             continue
         aid = link.split("/articles/", 1)[1].split("?", 1)[0]
         scanned += 1
+        if scanned > 1:
+            time.sleep(0.5)  # Google 뉴스 429 를 피하려고 후보 사이에 잠깐 쉰다
         try:
             url = _gnews_decode(aid)
         except Exception as exc:  # noqa: BLE001 - 기사별 링크 해석 실패는 건너뛴다
