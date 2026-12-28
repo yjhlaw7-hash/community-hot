@@ -1,8 +1,8 @@
-/* 커뮤니티 인기글 — Service Worker (PWA)
+/* 베스트 이슈 — Service Worker (PWA)
  * - 정적 셸(index.html, manifest, 아이콘 등): 캐시 우선 + 뒤에서 조용히 최신본으로 교체
  * - data/posts.json: 네트워크 우선(항상 최신 목록), 오프라인일 때만 캐시 폴백
  */
-const VERSION = "v15-2026-12-28";
+const VERSION = "v16-2026-12-28";
 const SHELL_CACHE = "community-hot-shell-" + VERSION;
 const DATA_CACHE = "community-hot-data-" + VERSION;
 const SHELL_FILES = [
@@ -13,7 +13,7 @@ const SHELL_FILES = [
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./og-image.png"
+  "./og-bestissue.png"
 ];
 
 function scopeUrl(rel) {

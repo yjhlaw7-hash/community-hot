@@ -1,4 +1,4 @@
-# 커뮤니티 인기글
+# 베스트 이슈
 
 국내 커뮤니티 22곳의 인기글을 한 화면에 모아 보는 정적 웹 포털입니다.
 
@@ -22,7 +22,7 @@
   - **초기 기본값(v2 필터)** — 첫 방문(그리고 v2 이전에 저장된 필터가 있는 기존 방문 1회)은 커뮤니티 `전체 보기`(제외 없음) · 시간 `전체` · 주제 `전체` · 정렬 `인기`이며, 수집된 모든 커뮤니티 글(현재 약 900건)이 `더 보기` 없이 첫 목록에 그대로 나옵니다(`LIMIT = 1000`, 목록 머리에는 실제 노출 건수와 그 글에 들어 있는 커뮤니티 수를 표시). 필터 기본값 버전은 `localStorage`의 `set:ver`(현재 `"2"`)로 관리하고, 그 뒤 사용자가 바꾼 필터는 계속 유지됩니다.
 - `scripts/fetch_posts.py` — 수집 스크립트. 이슈링크 3·6·12·24시간 창(각 1·2페이지)과 직접 파서 7곳을 돌려 `data/posts.json`을 만듭니다. 직전 `data/posts.json`에 없던 글에는 `is_new: true`를 붙입니다. 사이트별 실패는 `sites_failed`에 기록하고 계속 진행합니다.
 - `data/posts.json` — 마지막 수집 결과 (`updated_at` KST, `sites_ok`, `sites_failed`, `new_count`, `links`, `items`). 이슈링크에서 온 항목은 `il`(이슈링크 URL) 필드를 함께 가져 다음 회차 링크 캐시로 재사용합니다. `news` 필드는 예전 구조 호환을 위해 빈 배열(`[]`)로만 남아 있습니다(아래 ‘실시간 뉴스 섹션 제거’ 참고).
-- `og-image.png` — 1200×630 Open Graph / Twitter Card 썸네일(Pillow로 제작, `head`의 `og:image`·`twitter:image`에 연결).
+- `og-bestissue.png` — 1200×630 Open Graph / Twitter Card 썸네일(베스트 이슈 배너, Pillow로 제작, `head`의 `og:image`·`twitter:image`에 연결). 예전 `og-image.png`는 더 이상 참조하지 않습니다.
 - `manifest.json` · `sw.js` · `icon-192.png` · `icon-512.png` — PWA(홈 화면에 추가)용 매니페스트·서비스워커·아이콘(아이콘은 `.scratch/make_icons.py`로 Pillow 제작).
 - `.github/workflows/update.yml` — 10분마다(`*/10 * * * *`) + 수동 실행(`workflow_dispatch`). 변경이 있으면 `[skip ci]`로 자동 커밋·푸시합니다.
 
@@ -35,8 +35,8 @@
 
 ## PWA (홈 화면에 추가)
 
-- `manifest.json` — `name: 커뮤니티 인기글`, `short_name: 인기글`, `start_url/scope: ./`, `display: standalone`, `theme_color/background_color: #0F1216`, 아이콘 `icon-192.png`·`icon-512.png`(any + maskable).
-- `sw.js` — 정적 셸(`/`, `index.html`, `manifest.json`, 아이콘, `og-image.png`)은 캐시 우선 + 백그라운드 갱신, `data/posts.json`은 **네트워크 우선**(항상 최신, 오프라인일 때만 캐시 폴백). `index.html`의 `load` 이벤트에서 `./sw.js`를 등록합니다. 캐시 버전은 `v14-2026-12-28`.
+- `manifest.json` — `name: 베스트 이슈`, `short_name: 베스트 이슈`, `start_url/scope: ./`, `display: standalone`, `theme_color/background_color: #0F1216`, 아이콘 `icon-192.png`·`icon-512.png`(any + maskable).
+- `sw.js` — 정적 셸(`/`, `index.html`, `manifest.json`, 아이콘, `og-bestissue.png`)은 캐시 우선 + 백그라운드 갱신, `data/posts.json`은 **네트워크 우선**(항상 최신, 오프라인일 때만 캐시 폴백). `index.html`의 `load` 이벤트에서 `./sw.js`를 등록합니다. 캐시 버전은 `v16-2026-12-28`.
 - 설치 안내 — Android/Chrome은 `beforeinstallprompt`가 오면 하단 배너(`홈 화면에 앱으로 추가` + `추가` 버튼)를 띄우고, 버튼을 누르면 네이티브 설치 프롬프트를 호출합니다. iOS Safari(미설치)는 1회 닫을 수 있는 `공유 버튼 → 홈 화면에 추가` 안내를 보여 줍니다. 닫으면 Android는 14일, iOS는 계속 숨깁니다(`localStorage: ui:installDismissed`).
 
 ## 읽음 표시 · NEW · ▲ 급상승
