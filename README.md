@@ -69,12 +69,13 @@
 - `https://bestissue.kr/admin.html` — 사이트 운영 현황(마지막 수집 시각, 성공/실패 커뮤니티 수, 총 글 수, 실패 사유), **광고단가·예상 수익 시뮬레이터**, 수집·링크 건강 체크 표를 한 화면에 모은 관리자 전용 페이지입니다. `<meta name="robots" content="noindex, nofollow">`로 검색 노출을 막았고, 사이트 어디에서도 링크하지 않습니다.
 - 시뮬레이터 입력값(일일 UV, PV/UV, CTR, 배너 CPC·RPM, 직접 광고 CPM)은 서버로 보내지 않고 브라우저 `localStorage`(`admin:sim:v1`)에만 저장됩니다. 도메인 비용 기준은 연 12,540원(비아웹 .kr)입니다.
 - **GA4 연동** — Google Analytics 4 계정 `bestissue` · 속성 `bestissue.kr`(보고 시간대 대한민국 GMT+09:00, 통화 대한민국 원 ₩) · 웹 스트림 `bestissue.kr`(https://bestissue.kr, 스트림 ID 16640190371)가 연동되어 있고, `index.html` `<head>` 상단 `const GA_MEASUREMENT_ID = 'G-19MVMHSFSC';` 한 줄로 `gtag.js`가 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자가 GA4에 쌓입니다. 값을 비우면 스크립트를 불러오지 않아 추적 요청 0건입니다. `admin.html`은 이 값을 `index.html`에서 읽어 연동 상태(미연동/연동됨)를 표시합니다.
-- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v14-2026-12-28`.
+- `sw.js` — `admin.html`·`index.html`·`privacy.html`은 Network-First(`no-store`), `data/*.json`도 Network-First라 관리자 페이지는 항상 최신 HTML·데이터를 봅니다. 캐시 버전은 `v21-2026-12-30`.
+- **📡 실시간 접속 현황 (익명 카운터, 2026-12-30 추가)** — `admin.html` 상단 카드에만 표시합니다(현재 접속자=최근 3분 활성 세션, 오늘 KST UV/PV, 누적 UV/PV, 15초 자동 갱신 + `지금 새로고침` 버튼). `index.html`은 화면 표시 없이 `https://bestissue-cron.yjhlaw7.workers.dev/ping?sid=…&pv=1`로 익명 핑만 보냅니다(페이지 로드 1회 PV, 표시 중 60초 하트비트, 탭 비활성 시 중단). 세션 토큰은 `localStorage` `stat:sid`(무작위 24자리), IP·기기 정보는 저장하지 않습니다. 집계 API는 `GET https://bestissue-cron.yjhlaw7.workers.dev/stats`(JSON).
 
 ## 개인정보처리방침 (`/privacy.html`)
 
 - `https://bestissue.kr/privacy.html` — 카카오 애드핏·구글 애드센스 심사 제출용 개인정보처리방침입니다. `index.html` 푸터(`footer.foot`)의 `개인정보처리방침` 링크로 연결되며, 본문 상·하단에 `← 메인으로 돌아가기` 링크가 있습니다.
-- 수집 항목(회원가입 없음·서버 미저장, 브라우저 `localStorage`의 읽음 기록·저장함·화면 필터·방문 기록·화면 상태만 저장), 쿠키·익명 이용 정보(Google Analytics, 카카오 애드핏·Google AdSense 등 제3자 광고 플랫폼), 외부 사이트 링크, 보유·이용 기간 및 파기, 문의처(`yjhlaw7@gmail.com`, 운영자 양주호), 시행일(2026년 12월 28일) 및 개정 고지 안내를 담았습니다.
+- 수집 항목(회원가입 없음·서버 미저장, 브라우저 `localStorage`의 읽음 기록·저장함·화면 필터·방문 기록·화면 상태·익명 접속 토큰 `stat:sid`만 저장), 쿠키·익명 이용 정보(Google Analytics, 카카오 애드핏·Google AdSense 등 제3자 광고 플랫폼), ④ 익명 접속 통계(자체 카운터 — 익명 토큰·접속 시각만 전송, IP·기기 정보 미저장), 외부 사이트 링크, 보유·이용 기간 및 파기, 문의처(`yjhlaw7@gmail.com`, 운영자 양주호), 시행일(2026년 12월 28일) 및 개정 고지 안내를 담았습니다.
 - 다크·라이트 모드와 390px 모바일 화면에 대응하며, `GA_MEASUREMENT_ID` 자리와 테마 전환 버튼은 `index.html`과 동일하게 동작합니다.
 
 ## 로컬 실행
