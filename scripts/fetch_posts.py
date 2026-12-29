@@ -6,8 +6,10 @@
 네이트판·개드립·디시인사이드·가생이·딜바다·디미토리·해연갤 직접 파서(7곳)를 돌리고
 `data/posts.json` 을 만든다.
 
-함께 Google 뉴스 한국 '주요 뉴스'(서로 다른 언론사 최대 5곳, 원문 직링크 · 폴백은 연합뉴스 '이 시각 많이 본 뉴스')에서
-주요·인기 뉴스 TOP 5를 골라 `data/summary.json` 에 저장하고, 같은 내용을 `data/posts.json` 의 `news` 필드에도 넣는다
+함께 Google 뉴스 한국 '주요 뉴스'(서로 다른 언론사 최대 5곳, 원문 직링크)에서
+주요·인기 뉴스 TOP 5를 골라 `data/summary.json` 에 저장하고, 같은 내용을 `data/posts.json` 의 `news` 필드에도 넣는다.
+Google 뉴스가 실패(503·타임아웃·빈 결과·5건 미달)하면 직전 정상 Google 뉴스 결과를 그대로 유지하고,
+이전 정상 결과가 없는 최초 실행 등에만 연합뉴스 '이 시각 많이 본 뉴스'로 폴백한다
 (update.yml 이 `data/posts.json` 만 커밋하므로, 페이지는 둘 중 더 최신 것을 보여 준다).
 
 - 한 사이트가 실패해도 나머지는 정상 저장하고 `sites_failed` 에 이유를 남긴다.
@@ -1154,8 +1156,11 @@ def _norm_item(it):
     return out
 
 
-# ── 실시간 주요·인기 뉴스 TOP 5 (Google 뉴스 주요 뉴스 → 연합뉴스 많이 본 뉴스 폴백) ─────────
+# ── 실시간 주요·인기 뉴스 TOP 5 (Google 뉴스 주요 뉴스 → 실패 시 직전 정상 Google 뉴스 유지 → 최초 실행만 연합뉴스 폴백) ──
 NEWS_OUT_PATH = os.path.join(ROOT, "data", "summary.json")
+NEWS_PREV_POSTS_PATH = OUT_PATH   # 직전 data/posts.json 의 news 가 직전 정상 결과의 기준점
+GNEWS_SOURCE = "Google 뉴스 주요 뉴스(KR)"
+YNA_SOURCE = "연합뉴스 이 시각 많이 본 뉴스"
 NEWS_MAX = 5
 NEWS_TIMEOUT = 10
 NEWS_VERIFY_TIMEOUT = 6
@@ -1465,48 +1470,85 @@ def _news_payload_line(it, now, code, publisher):
     }
 
 
-def fetch_news(now):
+def load_prev_gnews_news():
+    """직전 data/posts.json(없으면 summary.json)에 저장된 '정상' Google 뉴스 news.
+
+    Google 뉴스 실패 시 연합뉴스로 덮어쓰지 않고 이 결과를 그대로 유지하기 위한 기준점.
+    연합뉴스 폴백으로 채워진 news 는 정상 결과가 아니므로 쓰지 않는다.
+    """
+    for path in (NEWS_PREV_POSTS_PATH, NEWS_OUT_PATH):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        # posts.json 은 news 필드 아래, summary.json 은 파일 자체가 뉴스 페이로드다.
+        news = data.get("news") if isinstance(data.get("news"), dict) else data
+        if not isinstance(news, dict):
+            continue
+        lines = news.get("lines")
+        if (isinstance(lines, list) and lines and news.get("source") == GNEWS_SOURCE
+                and all(isinstance(ln, dict) and ln.get("url") and ln.get("title") for ln in lines)):
+            return news
+    return None
+
+
+def fetch_news(now, prev_news=None):
     """실시간 주요·인기 뉴스 TOP 5 페이로드를 만든다.
 
     1순위 Google 뉴스 한국 '주요 뉴스'(RSS, 편집 알고리즘 순) — 같은 언론사 중복을 피해 서로 다른 언론사 최대 5곳,
     news.google.com 경유 링크는 batchexecute 로 언론사 원문 직링크로 풀어 넣는다.
-    1순위가 5건을 못 채우거나 실패하면 2순위 연합뉴스 '이 시각 많이 본 뉴스'(조회수 순)로 폴백한다.
+    Google 뉴스가 5건을 못 채우거나 실패(503·타임아웃·빈 결과 등)하면 연합뉴스로 덮어쓰지 않고,
+    직전 정상 Google 뉴스 결과(prev_news)의 lines·source·updated_at 을 그대로 보존하고 kept_previous=true 로 표시한다.
+    이전 정상 결과가 전혀 없을 때(최초 실행 등)에만 2순위 연합뉴스 '이 시각 많이 본 뉴스'(조회수 순)로 폴백한다.
     둘 다 실패하면 None (호출한 쪽에서 직전 data/summary.json 유지).
     """
     feeds_meta = []
     g_lines = []
     try:
         g_lines = fetch_news_gnews(now)
-        feeds_meta.append({"name": "Google 뉴스 주요 뉴스(KR)", "ok": bool(g_lines),
+        feeds_meta.append({"name": GNEWS_SOURCE, "ok": bool(g_lines),
                            "items": len(g_lines), "error": "" if g_lines else "empty"})
         print("  Google 뉴스 주요 뉴스(서로 다른 언론사, 원문 직링크 해석): %d건" % len(g_lines), flush=True)
-    except Exception as exc:  # noqa: BLE001 - 소스별 실패를 기록하고 폴백
+    except Exception as exc:  # noqa: BLE001 - 소스별 실패를 기록하고 유지/폴백
         err = _err_text(exc)
-        feeds_meta.append({"name": "Google 뉴스 주요 뉴스(KR)", "ok": False, "items": 0, "error": err})
+        feeds_meta.append({"name": GNEWS_SOURCE, "ok": False, "items": 0, "error": err})
         print("  Google 뉴스 주요 뉴스: 실패 - %s" % err, flush=True)
 
     if len(g_lines) >= NEWS_MAX:
         picked = g_lines[:NEWS_MAX]
-        meta = {"source": "Google 뉴스 주요 뉴스(KR)", "basis": "editorial", "basis_label": "Google 뉴스 주요 뉴스"}
+        meta = {"source": GNEWS_SOURCE, "basis": "editorial", "basis_label": "Google 뉴스 주요 뉴스"}
         lines = [_news_payload_line(it, now, "gnews", it["publisher"]) for it in picked]
+    elif prev_news and prev_news.get("lines"):
+        # Google 뉴스가 실패했다 → 직전 정상 Google 뉴스 결과를 그대로 유지한다.
+        kept = dict(prev_news)
+        kept["feeds"] = feeds_meta          # 이번 실패 내역은 로그용으로만 남긴다(UI 미노출)
+        kept["kept_previous"] = True
+        kept.setdefault("keywords", [])
+        print("  Google 뉴스 주요 뉴스 실패 → 직전 정상 Google 뉴스 %d건 유지 (기준 %s)" % (
+            len(prev_news["lines"]), prev_news.get("updated_at", "")), flush=True)
+        return kept
     else:
+        # 이전 정상 Google 뉴스가 없을 때(최초 실행 등)만 연합뉴스 폴백
         yna_lines = []
         try:
             yna_lines = fetch_news_yna(now)
-            feeds_meta.append({"name": "연합뉴스 이 시각 많이 본 뉴스", "ok": bool(yna_lines),
+            feeds_meta.append({"name": YNA_SOURCE, "ok": bool(yna_lines),
                                "items": len(yna_lines), "error": "" if yna_lines else "empty"})
             print("  연합뉴스 이 시각 많이 본 뉴스(조회수 순): %d건" % len(yna_lines), flush=True)
         except Exception as exc:  # noqa: BLE001 - 폴백도 실패하면 직전 요약 유지
             err = _err_text(exc)
-            feeds_meta.append({"name": "연합뉴스 이 시각 많이 본 뉴스", "ok": False, "items": 0, "error": err})
+            feeds_meta.append({"name": YNA_SOURCE, "ok": False, "items": 0, "error": err})
             print("  연합뉴스 이 시각 많이 본 뉴스: 실패 - %s" % err, flush=True)
         if yna_lines:
             picked = yna_lines[:NEWS_MAX]
-            meta = {"source": "연합뉴스 이 시각 많이 본 뉴스", "basis": "view_rank", "basis_label": "연합뉴스 조회수 순"}
+            meta = {"source": YNA_SOURCE, "basis": "view_rank", "basis_label": "연합뉴스 조회수 순"}
             lines = [_news_payload_line(it, now, "yna", "연합뉴스") for it in picked]
         elif g_lines:
             picked = g_lines[:NEWS_MAX]
-            meta = {"source": "Google 뉴스 주요 뉴스(KR)", "basis": "editorial", "basis_label": "Google 뉴스 주요 뉴스"}
+            meta = {"source": GNEWS_SOURCE, "basis": "editorial", "basis_label": "Google 뉴스 주요 뉴스"}
             lines = [_news_payload_line(it, now, "gnews", it["publisher"]) for it in picked]
         else:
             return None
@@ -1639,11 +1681,12 @@ def main():
     sites_failed.sort(key=lambda f: order_idx.get(f["site"], 99))
 
     print("[3/3] 실시간 주요·인기 뉴스 TOP 5(Google 뉴스 주요 뉴스) 수집 중…", flush=True)
-    news = fetch_news(started)
+    news = fetch_news(started, load_prev_gnews_news())
     if news and news.get("lines"):
         _write_json(NEWS_OUT_PATH, news)
-        print("  실시간 주요·인기 뉴스 %d건 (기준: %s · %s):" % (
-            len(news["lines"]), news.get("source", ""), news.get("basis_label", "")), flush=True)
+        print("  실시간 주요·인기 뉴스 %d건 (기준: %s · %s%s):" % (
+            len(news["lines"]), news.get("source", ""), news.get("basis_label", ""),
+            " · 직전 정상 유지" if news.get("kept_previous") else ""), flush=True)
         for ln in news["lines"]:
             print("   - %s위 [%s %s] %s (%s)" % (
                 ln.get("rank", "?"), ln["site_name"], ln["time"], ln["title"], ln["url"]), flush=True)
