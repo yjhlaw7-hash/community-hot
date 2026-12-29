@@ -2468,6 +2468,61 @@
     });
   }
 
+  // ── 익명 접속 통계 핑 (관리자 페이지 전용 카운터 · 화면 표시 없음) ──────
+  // 브라우저가 만든 무작위 토큰(stat:sid)으로 접속 시각만 익명 집계합니다.
+  // 개인정보·IP는 보내지도 저장하지도 않으며, 화면에는 어떤 숫자도 표시하지 않습니다.
+  var STATS_API = "https://bestissue-cron.yjhlaw7.workers.dev";
+  function visitSessionId() {
+    var k = "stat:sid", v = null;
+    try { v = localStorage.getItem(k); } catch (e) {}
+    if (v && /^[A-Za-z0-9_-]{12,64}$/.test(v)) return v;
+    var s = "";
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var buf = new Uint8Array(12);
+        window.crypto.getRandomValues(buf);
+        for (var i = 0; i < buf.length; i++) s += ("0" + buf[i].toString(16)).slice(-2);
+      }
+    } catch (e) {}
+    if (!/^[A-Za-z0-9_-]{12,64}$/.test(s)) {
+      s = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/gi, "").slice(0, 24);
+    }
+    if (!/^[A-Za-z0-9_-]{12,64}$/.test(s)) return "";
+    try { localStorage.setItem(k, s); } catch (e) {}
+    return s;
+  }
+  (function visitPing() {
+    try {
+      if (/bot|crawl|spider|slurp|bingpreview|facebookexternalhit/i.test(navigator.userAgent || "")) return;
+      var sid = visitSessionId();
+      if (!sid) return;
+      var lastSent = 0, timer = null;
+      function send(pv) {
+        var t = Date.now();
+        if (!pv && t - lastSent < 45000) return;
+        lastSent = t;
+        try {
+          var u = STATS_API + "/ping?sid=" + encodeURIComponent(sid) + (pv ? "&pv=1" : "") + "&_=" + t;
+          fetch(u, { method: "GET", mode: "cors", cache: "no-store", credentials: "omit", keepalive: true }).catch(function () {});
+        } catch (e) {}
+      }
+      function start() {
+        if (timer) return;
+        timer = setInterval(function () {
+          if (document.visibilityState === "visible") send(false);
+        }, 60000);
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      send(true);
+      if (document.visibilityState === "visible") start();
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") { send(false); start(); }
+        else stop();
+      });
+      window.addEventListener("pagehide", stop);
+    } catch (e) {}
+  })();
+
   // ── 첫 화면 ────────────────────────────────────────────
   buildChips();
   updateChips();

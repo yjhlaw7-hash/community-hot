@@ -480,6 +480,42 @@
     </div>
   </section>
 
+  <!-- 1.5) 실시간 접속 현황 (익명 접속 카운터 · 관리자 전용 표시) -->
+  <section class="card" aria-labelledby="secLive">
+    <div class="card-head">
+      <h2 id="secLive" class="card-title">📡 실시간 접속 현황</h2>
+      <span id="livePill" class="badge loading">불러오는 중…</span>
+      <span class="muted small">이 관리자 페이지에만 표시 · 메인 화면에는 어떤 숫자도 보이지 않아요</span>
+    </div>
+    <div class="stat-grid" aria-live="polite">
+      <article class="stat">
+        <div class="stat-label">현재 접속자 <span class="muted small">최근 3분</span></div>
+        <div class="stat-big"><span id="liveOnline">—</span><span class="unit"> 명</span></div>
+        <div class="stat-sub">지금 사이트를 보고 있는 접속자</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">오늘 방문자 <span class="muted small">UV · KST</span></div>
+        <div class="stat-big"><span id="liveTodayUv">—</span><span class="unit"> 명</span></div>
+        <div class="stat-sub" id="liveTodaySub">오늘 조회수 — PV</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">누적 조회수 <span class="muted small">PV</span></div>
+        <div class="stat-big"><span id="liveTotalPv">—</span><span class="unit"> 회</span></div>
+        <div class="stat-sub" id="liveTotalSub">누적 방문자 — 명</div>
+      </article>
+      <article class="stat">
+        <div class="stat-label">마지막 갱신 <span class="muted small">15초 자동</span></div>
+        <div class="stat-big" style="font-size:20px"><span id="liveUpdated">—</span></div>
+        <div class="stat-sub" id="liveSince">집계 시작 —</div>
+      </article>
+    </div>
+    <div class="btn-row">
+      <button id="liveRefreshBtn" class="btn primary" type="button">🔄 지금 새로고침</button>
+      <a class="btn" href="https://bestissue-cron.yjhlaw7.workers.dev/stats" target="_blank" rel="noopener noreferrer">통계 API JSON ↗</a>
+      <span id="liveNote" class="muted small" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
   <!-- 2) 실시간·방문자 통계 (GA4) -->
   <section class="card" aria-labelledby="secGa">
     <div class="card-head">
@@ -489,7 +525,7 @@
       <span id="gaPill" class="badge ok">GA4 연동됨 · G-19MVMHSFSC</span>
       <span id="gaNote" class="muted small"></span>
     </div>
-    <p class="lead">이 사이트는 GitHub Pages <b>정적 호스팅(서버·DB 없음)</b>이라 방문자 수를 직접 셀 수 없어요. 그래서 <code>index.html</code> &lt;head&gt; 상단에 GA4 측정 코드(<code>GA_MEASUREMENT_ID = 'G-19MVMHSFSC'</code>)를 넣어 두었고, 지금은 <code>gtag.js</code>가 자동으로 로드되어 방문자(UV)·페이지뷰(PV)·실시간 접속자·체류시간·유입경로가 GA4에 자동으로 쌓입니다.</p>
+    <p class="lead">방문자 수를 자체적으로 셀 수 있도록, 위의 <b>📡 실시간 접속 현황</b>은 무료 Cloudflare Worker에 익명으로 집계한 숫자예요. 이어서 GA4 측정 코드(<code>GA_MEASUREMENT_ID = 'G-19MVMHSFSC'</code>)도 <code>index.html</code> &lt;head&gt; 상단에 넣어 두어 <code>gtag.js</code>가 자동으로 로드되고, GA4에는 방문자(UV)·페이지뷰(PV)·실시간 접속자·체류시간·유입경로가 자동으로 쌓입니다.</p>
 
     <ol class="steps">
       <li><b>GA4 계정 · 속성</b> — 계정 <code>bestissue</code> · 속성 <code>bestissue.kr</code> (보고 시간대 대한민국 GMT+09:00 · 통화 대한민국 원 ₩)</li>
@@ -748,6 +784,7 @@
       <li><b>검색엔진 차단:</b> <code>&lt;meta name="robots" content="noindex, nofollow"&gt;</code>로 검색 결과 노출을 막았어요. 다만 링크를 아는 사람은 열 수 있으니 ‘비밀 페이지’로 쓰면 안 돼요.</li>
       <li><b>입력값 저장 위치:</b> 시뮬레이터 수치는 서버로 전송되지 않고 이 브라우저의 <code>localStorage</code>(키 <code>admin:sim:v1</code>)에만 저장돼요. ‘초기값으로’를 누르면 기본값으로 되돌아갑니다.</li>
       <li><b>GA4 추적:</b> 측정 코드는 <code>index.html</code>에만 있고 이 관리자 페이지에서는 불러오지 않아 관리자 방문은 집계되지 않아요.</li>
+      <li><b>익명 접속 카운터:</b> 메인 페이지가 무작위 익명 토큰(<code>localStorage</code> <code>stat:sid</code>)으로 60초마다 핑만 보내요. IP·기기 정보·개인정보는 보내지도 저장하지도 않으며, 숫자는 이 관리자 페이지에서만 보여요.</li>
       <li><b>비용:</b> GitHub Pages · Actions · GA4 모두 무료 범위 안에서 운영됩니다. 도메인만 연 12,540원(비아웹 .kr 기준).</li>
     </ul>
   </section>
@@ -1350,7 +1387,49 @@
   $("reloadBtn").addEventListener("click", function () {
     loadData(true);
     checkGA();
+    loadStats();
   });
+
+  // ── 실시간 접속 현황 (익명 카운터) ─────────────────────────────────
+  var STATS_API = "https://bestissue-cron.yjhlaw7.workers.dev";
+  function fmtNum(n) {
+    return (typeof n === "number" && isFinite(n)) ? n.toLocaleString("ko-KR") : "—";
+  }
+  function fmtKstClock(iso) {
+    try {
+      return new Date(iso).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    } catch (e) { return "—"; }
+  }
+  var statsBusy = false;
+  function loadStats() {
+    if (statsBusy) return;
+    var pill = $("livePill"), note = $("liveNote");
+    if (!pill) return;
+    statsBusy = true;
+    fetch(STATS_API + "/stats?_=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok) throw new Error("bad response");
+        $("liveOnline").textContent = fmtNum(d.online);
+        $("liveTodayUv").textContent = fmtNum(d.today && d.today.uv);
+        $("liveTodaySub").textContent = "오늘 조회수 " + fmtNum(d.today && d.today.pv) + " PV · " + ((d.today && d.today.date) || "—") + " (KST)";
+        $("liveTotalPv").textContent = fmtNum(d.total && d.total.pv);
+        $("liveTotalSub").textContent = "누적 방문자 " + fmtNum(d.total && d.total.uv) + "명";
+        $("liveUpdated").textContent = fmtKstClock(d.updatedAt) + " KST";
+        $("liveSince").textContent = "집계 시작 " + (d.since || "—") + " · 최근 3분 = 현재 접속자";
+        pill.className = "badge ok";
+        pill.textContent = "실시간 연결됨";
+        if (note) note.textContent = "";
+      })
+      .catch(function (e) {
+        pill.className = "badge bad";
+        pill.textContent = "연결 실패";
+        if (note) note.textContent = "통계 서버 응답 없음 (" + (e && e.message ? e.message : "error") + ") · 15초 뒤 자동으로 다시 시도합니다";
+      })
+      .then(function () { statsBusy = false; });
+  }
+  $("liveRefreshBtn").addEventListener("click", function () { loadStats(); });
+  setInterval(function () { if (document.visibilityState === "visible") loadStats(); }, 15000);
 
   // ── 첫 화면 ────────────────────────────────────────────
   syncTheme();
@@ -1358,6 +1437,7 @@
   renderSim();
   loadData(false);
   checkGA();
+  loadStats();
   setInterval(renderAgo, 30000);
 })();
 </script>

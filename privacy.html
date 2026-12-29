@@ -344,10 +344,15 @@
             <td>다크/라이트 모드 선택·현재 보기 탭·‘홈 화면에 추가’ 안내를 닫은 여부</td>
             <td>화면 상태 유지 (<code>ui:tab</code>은 탭을 닫으면 자동 삭제)</td>
           </tr>
+          <tr>
+            <td class="k">익명 접속 토큰<br><code>stat:sid</code></td>
+            <td>브라우저가 무작위로 만든 익명 토큰(개인 식별 정보 아님)</td>
+            <td>실시간 접속자·방문자 수 집계(같은 방문 중복 방지)</td>
+          </tr>
         </tbody>
       </table>
     </div>
-    <p class="tbl-note">관리자용 페이지(<code>/admin.html</code>)의 광고단가 시뮬레이터 입력값(<code>admin:sim:v1</code>)도 브라우저에만 저장되며 서버로 보내지 않습니다. 위 저장 정보는 개인을 식별하지 않으며, 사이트 운영자는 이를 열람할 수 없습니다.</p>
+    <p class="tbl-note">관리자용 페이지(<code>/admin.html</code>)의 광고단가 시뮬레이터 입력값(<code>admin:sim:v1</code>)도 브라우저에만 저장되며 서버로 보내지 않습니다. <code>stat:sid</code>는 무작위 익명 토큰으로 개인을 식별하지 않으며, 접속 통계 집계를 위해 이 토큰과 접속 시각만 익명으로 전송됩니다. 위 저장 정보는 개인을 식별하지 않으며, 사이트 운영자는 이를 열람할 수 없습니다.</p>
   </section>
 
   <section class="sec" aria-labelledby="s2">
@@ -365,7 +370,10 @@
     </ul>
     <p>이러한 제3자 사업자의 쿠키 수집·이용은 각 사업자의 개인정보처리방침에 따르며, 이용자는 구글 <strong>광고 설정</strong>(adssettings.google.com)에서 맞춤형 광고를 사용 중지하거나, 아래 방법으로 쿠키를 차단할 수 있습니다.</p>
 
-    <div class="sub-h">③ 브라우저 쿠키 차단·삭제 방법</div>
+    <div class="sub-h">④ 익명 접속 통계 (자체 카운터)</div>
+    <p>사이트는 실시간 접속자 수·오늘 방문자(UV)·조회수(PV)를 세기 위해, 브라우저가 무작위로 만든 <strong>익명 토큰(<code>stat:sid</code>)</strong>과 접속 시각만 자체 카운터(Cloudflare Worker)에 익명으로 전송합니다. <strong>IP 주소, 기기 정보, 위치, 이름·연락처 등 개인정보는 전송하거나 저장하지 않으며</strong>, 이 토큰은 개인을 식별하지 않습니다. 통계 숫자는 관리자 페이지에서만 확인할 수 있습니다.</p>
+
+    <div class="sub-h">⑤ 브라우저 쿠키 차단·삭제 방법</div>
     <ul>
       <li><strong>Chrome</strong> — 설정 → 개인정보 보호 및 보안 → 서드파티 쿠키 차단 / ‘인터넷 사용 기록 삭제’</li>
       <li><strong>Edge</strong> — 설정 → 쿠키 및 사이트 권한 → 쿠키 및 사이트 데이터 관리</li>
