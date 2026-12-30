@@ -102,6 +102,17 @@ UPSTREAM_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
+# 2026-12-30 21:00 KST 부터 issuelink.co.kr 이 해외 IP 의 데스크톱 브라우저 UA 요청을 403 으로 막는다
+# (한국 IP 데스크톱·모바일 UA·봇 UA 는 200). 이슈링크 요청과 아웃링크(community/go) 해석에만
+# 모바일 브라우저 UA 를 쓰고, 403 이면 두 번째 모바일 UA 로 한 번 더 시도한다.
+ISSUELINK_UA = (
+    "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+)
+ISSUELINK_UA_FALLBACK = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1"
+)
 
 MAX_TITLE_LEN = 160
 MAX_AUTHOR_LEN = 40
@@ -138,9 +149,9 @@ def _rel_time(ts, now=None):
     return "%d일 전" % (h // 24)
 
 
-def _get_html(url, timeout, referer=None):
+def _get_html(url, timeout, referer=None, user_agent=None):
     headers = {
-        "User-Agent": UPSTREAM_UA,
+        "User-Agent": user_agent or UPSTREAM_UA,
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "ko-KR,ko;q=0.9",
     }
@@ -149,6 +160,20 @@ def _get_html(url, timeout, referer=None):
     resp = requests.get(url, timeout=timeout, headers=headers)
     resp.raise_for_status()
     return resp.content.decode("utf-8", "replace") if resp.content else resp.text
+
+
+def _get_issuelink_html(url, timeout, referer="https://www.issuelink.co.kr/community/filterview"):
+    """이슈링크 HTML 을 모바일 UA 로 가져온다. 403 이면 보조 모바일 UA 로 한 번 더."""
+    last = None
+    for ua in (ISSUELINK_UA, ISSUELINK_UA_FALLBACK):
+        try:
+            return _get_html(url, timeout, referer=referer, user_agent=ua)
+        except requests.HTTPError as exc:
+            last = exc
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status not in (403, 429):
+                raise
+    raise last
 
 
 def _item(code, title, url, comments=0, views=0, author="", ts=0, time_rel=""):
@@ -245,7 +270,7 @@ def _resolve_session():
     if session is None:
         session = requests.Session()
         session.headers.update({
-            "User-Agent": UPSTREAM_UA,
+            "User-Agent": ISSUELINK_UA,
             "Accept": "text/html,application/xhtml+xml",
             "Accept-Language": "ko-KR,ko;q=0.9",
         })
@@ -257,21 +282,25 @@ def resolve_issuelink_target(url):
     """이슈링크 아웃링크의 Location(원문 URL)을 읽는다. 실패하면 ("", 이유)."""
     session = _resolve_session()
     last_err = "no Location"
-    for method in ("HEAD", "GET"):
-        try:
-            resp = session.request(method, url, timeout=RESOLVE_TIMEOUT, allow_redirects=False)
-        except Exception as exc:  # noqa: BLE001 - 한 건 실패를 기록하고 계속
-            last_err = _err_text(exc)
-            continue
-        loc = (resp.headers.get("Location") or "").strip()
-        if loc.startswith("//"):
-            loc = "https:" + loc
-        if resp.status_code in (301, 302, 303, 307, 308) and loc.startswith(("http://", "https://")):
-            if not is_issuelink_url(loc):
-                return loc, ""
-            last_err = "Location 이 이슈링크 내부"
-        else:
-            last_err = "HTTP %d" % resp.status_code
+    for ua in (ISSUELINK_UA, ISSUELINK_UA_FALLBACK):
+        session.headers["User-Agent"] = ua
+        for method in ("HEAD", "GET"):
+            try:
+                resp = session.request(method, url, timeout=RESOLVE_TIMEOUT, allow_redirects=False)
+            except Exception as exc:  # noqa: BLE001 - 한 건 실패를 기록하고 계속
+                last_err = _err_text(exc)
+                continue
+            loc = (resp.headers.get("Location") or "").strip()
+            if loc.startswith("//"):
+                loc = "https:" + loc
+            if resp.status_code in (301, 302, 303, 307, 308) and loc.startswith(("http://", "https://")):
+                if not is_issuelink_url(loc):
+                    return loc, ""
+                last_err = "Location 이 이슈링크 내부"
+            else:
+                last_err = "HTTP %d" % resp.status_code
+                if resp.status_code == 403:
+                    break  # 보조 모바일 UA 로 한 번 더
     return "", last_err
 
 
@@ -968,9 +997,7 @@ def fetch_issuelink_page(page_no, exclude, hours, sort):
     url = FILTER_URL.format(exclude=slug, hours=hours, sort=sort)
     if page_no and page_no > 1:
         url = url + "/%d" % page_no
-    page = _get_html(
-        url, ISSUELINK_TIMEOUT, referer="https://www.issuelink.co.kr/community/filterview"
-    )
+    page = _get_issuelink_html(url, ISSUELINK_TIMEOUT)
     return parse_items(page)
 
 
@@ -1129,10 +1156,7 @@ def fetch_issuelink_all():
         last = None
         for attempt in range(RETRIES + 1):
             try:
-                page = _get_html(
-                    url, ISSUELINK_TIMEOUT,
-                    referer="https://www.issuelink.co.kr/community/filterview",
-                )
+                page = _get_issuelink_html(url, ISSUELINK_TIMEOUT)
                 return hours, page_no, parse_items(page), ""
             except Exception as exc:  # noqa: BLE001 - 사이트별 실패를 기록하고 계속
                 last = exc
