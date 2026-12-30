@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>공증 수수료 계산기 · 공정증서 · 사서증서 인증</title>
+<style>
+  :root {
+    --ground: #F4F6FA;
+    --card: #FFFFFF;
+    --fill: #F1F3F7;
+    --text: #101827;
+    --quiet: #5C6678;
+    --faint: #98A1B2;
+    --navy: #14284B;
+    --navy-2: #1E3A6B;
+    --on-navy: #FFFFFF;
+    --gold: #B08A45;
+    --gold-soft: #F6EEDF;
+    --line: #E2E7EF;
+    --warn-bg: #FFF4DC;
+    --amber: #8A5A00;
+    --red: #B93327;
+    --bad-bg: #FBEAE8;
+    --ok: #0E7A45;
+    --ok-bg: #E4F3EA;
+    --r-card: 18px;
+    --r-part: 12px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0D1220;
+      --card: #161E30;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F2F5FA;
+      --quiet: #AEB8CA;
+      --faint: #77839A;
+      --navy: #DCE7FA;
+      --navy-2: #B9CBEA;
+      --on-navy: #0D1220;
+      --gold: #D6B67C;
+      --gold-soft: #2C2517;
+      --line: rgb(255 255 255 / .12);
+      --warn-bg: #3A2E16;
+      --amber: #E7B45C;
+      --red: #F08A7E;
+      --bad-bg: #3A1D1A;
+      --ok: #6FD39B;
+      --ok-bg: #143322;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 16px 14px 20px; }
+
+  /* header */
+  .top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 10px; margin-bottom: 12px; }
+  .brand { flex: 1 1 200px; min-width: 0; }
+  .brand .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: var(--gold); }
+  .brand h1 { margin: 2px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+  .brand .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
+  .top-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+  .btn-quiet { min-height: 42px; padding: 0 13px; border-radius: var(--r-part); background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; white-space: nowrap; border: 1px solid var(--line); }
+  .btn-quiet.armed { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+
+  /* tabs */
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); margin-bottom: 10px; }
+  .tab { min-height: 44px; min-width: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 800; color: var(--quiet); white-space: nowrap; letter-spacing: -.01em; }
+  .tab[aria-selected="true"] { background: var(--navy); color: var(--on-navy); }
+  .tab .ti { font-size: 15px; line-height: 1; }
+  @media (min-width: 760px) {
+    .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 999px; max-width: 720px; }
+    .tab { border-radius: 999px; font-size: 14px; cursor: pointer; }
+  }
+
+  .view-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); margin-bottom: 12px; max-width: 560px; }
+  .view-btn { min-height: 42px; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: var(--quiet); }
+  .view-btn[aria-pressed="true"] { background: var(--fill); color: var(--text); }
+
+  .layout { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .col-main, .col-quote { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @media (max-width: 999px) {
+    body.view-form .col-quote { display: none; }
+    body.view-doc .col-main { display: none; }
+  }
+  @media (min-width: 1000px) {
+    body { padding-bottom: 24px; }
+    .wrap { padding: 24px 24px 28px; }
+    .brand h1 { font-size: 26px; }
+    .view-toggle { display: none; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 470px); gap: 20px; align-items: start; }
+    .col-quote { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
+  .card-sub { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+  .sub-h { margin: 18px 0 8px; font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+  .sub-h:first-child { margin-top: 0; }
+  .note { margin: 8px 0 0; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+  .rule-hint { margin: 8px 0 0; padding: 9px 11px; border-radius: var(--r-part); background: var(--fill); font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+  .rule-hint b { color: var(--text); }
+
+  /* tiles */
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 640px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 62px; padding: 10px 12px; border-radius: var(--r-part); background: var(--fill); text-align: left; font-size: 13.5px; font-weight: 800; line-height: 1.3; border: 1.5px solid transparent; }
+  .tile small { font-size: 11.5px; font-weight: 600; color: var(--quiet); line-height: 1.35; }
+  .tile[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+  .tile[aria-pressed="true"] small { color: rgb(255 255 255 / .78); }
+  @media (prefers-color-scheme: dark) { .tile[aria-pressed="true"] small { color: rgb(13 18 32 / .75); } }
+
+  /* fields */
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-top: 14px; }
+  .field:first-child { margin-top: 0; }
+  .field-label { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+  .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .field-head .opt { font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .amount-row { display: flex; align-items: center; gap: 8px; background: var(--fill); border-radius: var(--r-part); padding: 0 14px; min-height: 56px; border: 1.5px solid transparent; }
+  .amount-row:focus-within { border-color: var(--navy); }
+  .amount-row input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; outline: none; font-size: 22px; font-weight: 800; letter-spacing: -.01em; text-align: right; padding: 8px 0; }
+  .amount-row .unit { flex: 0 0 auto; font-size: 15px; font-weight: 700; color: var(--quiet); }
+  .amount-words { margin: 2px 2px 0; font-size: 12.5px; color: var(--quiet); text-align: right; min-height: 18px; }
+  input[type="range"].slider { width: 100%; margin: 10px 0 2px; accent-color: var(--navy); height: 32px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { min-height: 40px; padding: 0 13px; border-radius: 999px; background: var(--fill); font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .chip.add { color: var(--navy); background: transparent; border: 1px solid var(--line); }
+  @media (prefers-color-scheme: dark) { .chip.add { color: var(--gold); } }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-part); background: var(--fill); }
+  .seg-opt { position: relative; display: block; cursor: pointer; }
+  .seg-opt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .seg-opt span { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 4px 6px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--quiet); text-align: center; line-height: 1.25; }
+  .seg-opt input:checked + span { background: var(--navy); color: var(--on-navy); }
+  .seg-opt input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+  /* checklist */
+  .checklist { display: flex; flex-direction: column; gap: 2px; }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 2px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .check-item input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .check-box { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; border: 1.5px solid var(--quiet); display: grid; place-items: center; transition: background .15s ease-out, border-color .15s ease-out; }
+  .check-box::after { content: ''; width: 11px; height: 6px; margin-top: -3px; border-left: 2px solid var(--on-navy); border-bottom: 2px solid var(--on-navy); transform: rotate(-45deg) scale(0); transition: transform .15s ease-out; }
+  .check-item input:checked + .check-box { background: var(--navy); border-color: var(--navy); }
+  .check-item input:checked + .check-box::after { transform: rotate(-45deg) scale(1); }
+  .check-item input:focus-visible + .check-box { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .check-text { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.5; }
+  .check-text small { display: block; font-size: 12px; color: var(--quiet); font-weight: 500; }
+  .check-item input:checked + .check-box + .check-text { color: var(--quiet); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 620px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .rule-box { height: 48px; width: 100%; padding: 0 12px; border: 0; border-radius: var(--r-part); background: var(--fill); font-size: 15px; font-weight: 600; outline: none; }
+  .rule-box:focus { box-shadow: 0 0 0 2px var(--navy); }
+
+  /* result card */
+  .result { border-color: var(--navy); }
+  @media (prefers-color-scheme: dark) { .result { border-color: var(--gold); } }
+  .result-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+  .result-label { font-size: 13px; font-weight: 800; color: var(--quiet); }
+  .result-total { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  .result-total small { font-size: 15px; font-weight: 700; margin-left: 2px; }
+  .rows { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed var(--line); font-size: 13px; }
+  .row:first-child { border-top: 0; }
+  .row .rl { flex: 1 1 auto; min-width: 0; font-weight: 700; }
+  .row .rs { display: block; font-size: 11.5px; font-weight: 500; color: var(--quiet); line-height: 1.45; }
+  .row .rv { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
+  .row.total { border-top: 2px solid var(--text); margin-top: 2px; padding-top: 10px; font-size: 15px; }
+  .row.total .rv { font-size: 17px; }
+  .ref { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 5px; background: var(--gold-soft); color: var(--amber); font-size: 10.5px; font-weight: 800; vertical-align: 1px; white-space: nowrap; }
+  .include-btn { width: 100%; min-height: 48px; margin-top: 14px; border-radius: var(--r-part); background: var(--navy); color: var(--on-navy); font-size: 14px; font-weight: 800; }
+  .include-btn[aria-pressed="true"] { background: var(--ok-bg); color: var(--ok); border: 1.5px solid var(--ok); }
+  .warn-box { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-part); background: var(--warn-bg); color: var(--amber); font-size: 12.5px; font-weight: 600; line-height: 1.55; }
+  .warn-box p { margin: 0; }
+  .warn-box p + p { margin-top: 4px; }
+
+  /* quote panel */
+  .quote-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .quote-title { margin: 0; font-size: 17px; font-weight: 800; }
+  .quote-date { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .q-group { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .q-group:first-of-type { margin-top: 8px; }
+  .q-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .q-item-name { font-size: 13.5px; font-weight: 800; line-height: 1.4; flex: 1 1 auto; min-width: 0; }
+  .q-item-x { flex: 0 0 auto; min-height: 36px; padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; }
+  .q-item-sum { flex: 0 0 auto; font-size: 14.5px; font-weight: 800; white-space: nowrap; }
+  .q-sub { margin: 4px 0 0; padding: 0; list-style: none; }
+  .q-sub li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--quiet); padding: 2px 0; }
+  .q-sub li span:last-child { white-space: nowrap; font-weight: 700; color: var(--text); }
+  .q-empty { padding: 18px 4px; font-size: 13px; color: var(--quiet); line-height: 1.6; }
+  .q-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--text); }
+  .q-total .lab { font-size: 14px; font-weight: 800; }
+  .q-total .val { font-size: 26px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+  .quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-key { min-height: 48px; border-radius: var(--r-part); background: var(--navy); color: var(--on-navy); font-size: 13.5px; font-weight: 800; padding: 0 8px; }
+  .btn-ghost { min-height: 48px; border-radius: var(--r-part); background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 800; padding: 0 8px; }
+  .btn-full { grid-column: 1 / -1; }
+  .disc { margin-top: 18px; padding: 12px 14px; border-radius: var(--r-part); background: var(--fill); font-size: 11.5px; line-height: 1.6; color: var(--quiet); }
+  .disc b { color: var(--text); }
+
+  /* mobile bottom bar */
+  .mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgb(16 24 39 / .08); }
+  .mbar .ml { font-size: 11.5px; font-weight: 700; color: var(--quiet); }
+  .mbar .mv { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+  .mbar .mb { min-height: 46px; padding: 0 16px; border-radius: 999px; background: var(--navy); color: var(--on-navy); font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+  body.view-doc .mbar .mb { background: var(--fill); color: var(--text); }
+  @media (min-width: 1000px) { .mbar { display: none; } body { padding-bottom: 24px; } }
+
+  /* guide */
+  .faq { display: flex; flex-direction: column; gap: 6px; }
+  .faq details { border-radius: var(--r-part); background: var(--fill); padding: 0 12px; }
+  .faq summary { list-style: none; cursor: pointer; padding: 12px 0; font-size: 13.5px; font-weight: 800; line-height: 1.45; display: flex; gap: 8px; align-items: flex-start; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::before { content: 'Q'; flex: 0 0 auto; color: var(--gold); font-weight: 800; }
+  .faq details p { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--quiet); }
+  .cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .cmp th, .cmp td { padding: 8px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.45; }
+  .cmp th { font-weight: 800; font-size: 12px; color: var(--quiet); white-space: nowrap; }
+  .cmp tr:last-child td, .cmp tr:last-child th { border-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin-top: 4px; }
+  .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.55; }
+  .steps .n { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--on-navy); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .steps b { display: block; }
+  .steps span.s { color: var(--quiet); font-size: 12.5px; }
+  .law-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .law-list li { font-size: 12.5px; line-height: 1.55; color: var(--quiet); padding-left: 10px; position: relative; }
+  .law-list li::before { content: ''; position: absolute; left: 1px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+  .law-list b { color: var(--text); }
+  .progress { margin: 4px 0 10px; height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--ok); border-radius: 999px; transition: width .2s ease-out; }
+
+  /* misc table */
+  .misc-list { display: flex; flex-direction: column; }
+  .misc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .misc-row:first-child { border-top: 0; }
+  .misc-info { flex: 1 1 auto; min-width: 0; }
+  .misc-name { font-size: 13.5px; font-weight: 800; line-height: 1.4; }
+  .misc-desc { font-size: 11.5px; color: var(--quiet); line-height: 1.45; margin-top: 1px; }
+  .qty-wrap { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+  .qty-btn { width: 40px; height: 44px; border-radius: 10px; background: var(--fill); font-size: 18px; font-weight: 800; color: var(--text); }
+  .qty-input { width: 56px; height: 44px; border: 0; border-radius: 10px; background: var(--fill); text-align: center; font-size: 15px; font-weight: 800; outline: none; -moz-appearance: textfield; appearance: textfield; }
+  .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .qty-input:focus { box-shadow: 0 0 0 2px var(--navy); }
+  .qty-unit { font-size: 11.5px; color: var(--quiet); white-space: nowrap; }
+
+  .toast { position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 16px); z-index: 60; padding: 10px 18px; border-radius: 22px; background: var(--navy); color: var(--on-navy); font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: min(420px, calc(100vw - 32px)); text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (min-width: 1000px) { .toast { bottom: 28px; } }
+
+  /* print */
+  .print-sheet { display: none; }
+  @media print {
+    @page { size: A4; margin: 16mm 14mm; }
+    body { background: #fff !important; color: #111 !important; padding: 0 !important; font-family: "Noto Serif KR", "Batang", "바탕", serif; font-size: 11pt; }
+    .wrap, .mbar, .toast { display: none !important; }
+    .print-sheet { display: block !important; }
+    .ps-title { text-align: center; font-size: 20pt; font-weight: 800; letter-spacing: 6px; margin: 0 0 4px; }
+    .ps-sub { text-align: center; font-size: 9.5pt; color: #444; margin: 0 0 14px; }
+    .ps-meta { display: flex; justify-content: space-between; font-size: 10pt; border-top: 1.5px solid #111; border-bottom: 1px solid #111; padding: 6px 0; margin-bottom: 12px; }
+    .ps-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+    .ps-table th, .ps-table td { border: 1px solid #555; padding: 5px 7px; text-align: left; vertical-align: top; }
+    .ps-table th { background: #E9EDF3; font-weight: 800; }
+    .ps-table td.num { text-align: right; white-space: nowrap; }
+    .ps-table td.ref { font-size: 9pt; color: #333; }
+    .ps-section td { font-weight: 800; background: #F4F5F8; }
+    .ps-total td { font-weight: 800; font-size: 12pt; }
+    .ps-note { margin-top: 12px; font-size: 9pt; line-height: 1.6; color: #333; }
+    .ps-sign { margin-top: 22px; display: flex; justify-content: space-between; font-size: 10pt; }
+  }
+</style>
+</head>
+<body class="view-form">
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="eyebrow">공증인 수수료 규칙 · 법무부령 제693호</span>
+      <h1>공증 수수료 계산기</h1>
+      <p class="sub">공정증서 · 사서증서 인증 · 부수 수수료를 조문 그대로 실시간 계산</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-quiet" id="btnExample">예시 불러오기</button>
+      <button type="button" class="btn-quiet" id="btnReset">초기화</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="계산 구분">
+    <button type="button" class="tab" role="tab" data-tab="deed" aria-selected="true" aria-controls="panel-deed"><span class="ti">⚖️</span>공정증서</button>
+    <button type="button" class="tab" role="tab" data-tab="cert" aria-selected="false" aria-controls="panel-cert"><span class="ti">📄</span>사서증서 인증</button>
+    <button type="button" class="tab" role="tab" data-tab="misc" aria-selected="false" aria-controls="panel-misc"><span class="ti">🧾</span>부수 수수료</button>
+    <button type="button" class="tab" role="tab" data-tab="guide" aria-selected="false" aria-controls="panel-guide"><span class="ti">📋</span>준비물·가이드</button>
+  </nav>
+
+  <div class="view-toggle" role="group" aria-label="모바일 화면 전환">
+    <button type="button" class="view-btn" data-view="form" aria-pressed="true">입력 화면</button>
+    <button type="button" class="view-btn" data-view="doc" aria-pressed="false">견적서 보기</button>
+  </div>
+
+  <main class="layout">
+    <section class="col-main">
+
+      <!-- ================= 공정증서 ================= -->
+      <div class="panel" id="panel-deed" role="tabpanel" aria-labelledby="tab-deed">
+        <div class="card">
+          <h2 class="card-title">1. 어떤 공증서류인가요?</h2>
+          <p class="card-sub">종류를 고르면 목적가액 산정 방식(쌍방 합산·편무)이 자동으로 적용됩니다.</p>
+          <div class="tiles" id="deedTypes" role="group" aria-label="공정증서 종류">
+            <button type="button" class="tile" data-deed-type="loan" aria-pressed="true">금전소비대차<small>원금 × 2 · 쌍방 촉탁</small></button>
+            <button type="button" class="tile" data-deed-type="quasi" aria-pressed="false">준소비대차<small>잔존채무 × 2 · 쌍방</small></button>
+            <button type="button" class="tile" data-deed-type="repay" aria-pressed="false">채무변제계약<small>잔존채무 × 2 · 쌍방</small></button>
+            <button type="button" class="tile" data-deed-type="note" aria-pressed="false">약속어음 공정증서<small>어음금액 · 일방(편무)</small></button>
+            <button type="button" class="tile" data-deed-type="general" aria-pressed="false">일반 계약서·합의서<small>이혼협의서 등 포함</small></button>
+            <button type="button" class="tile" data-deed-type="uncalc" aria-pressed="false">목적가액 산정 불가<small>제13조 · 20,000,100원</small></button>
+          </div>
+          <p class="rule-hint" id="deedTypeHint"></p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" id="deedAmountTitle">2. 차용금(원금)</h2>
+          <p class="card-sub" id="deedAmountHint"></p>
+          <div class="amount-row">
+            <input type="text" id="deedAmount" inputmode="numeric" autocomplete="off" aria-label="금액 입력" value="30,000,000">
+            <span class="unit">원</span>
+          </div>
+          <p class="amount-words" id="deedWords">3,000만원</p>
+          <input type="range" class="slider" id="deedSlider" min="0" max="1000" step="1" aria-label="금액 슬라이더" value="626">
+          <div class="chips" aria-label="금액 더하기">
+            <button type="button" class="chip add" data-deed-add="1000000">+100만</button>
+            <button type="button" class="chip add" data-deed-add="10000000">+1,000만</button>
+            <button type="button" class="chip add" data-deed-add="100000000">+1억</button>
+            <button type="button" class="chip add" data-deed-add="1000000000">+10억</button>
+          </div>
+          <div class="chips" aria-label="자주 쓰는 금액">
+            <button type="button" class="chip" data-deed-set="5000000">500만</button>
+            <button type="button" class="chip" data-deed-set="10000000">1,000만</button>
+            <button type="button" class="chip" data-deed-set="30000000">3,000만</button>
+            <button type="button" class="chip" data-deed-set="100000000">1억</button>
+            <button type="button" class="chip" data-deed-set="300000000">3억</button>
+          </div>
+
+          <div class="field" id="deedModeField">
+            <span class="field-label">촉탁 방식 (제5조 · 제6조)</span>
+            <div class="seg" role="radiogroup" aria-label="촉탁 방식">
+              <label class="seg-opt"><input type="radio" name="deedMode" id="deed-mode-both" value="both" checked><span>쌍방 촉탁 (양측 급부 합산)</span></label>
+              <label class="seg-opt"><input type="radio" name="deedMode" id="deed-mode-oneway" value="oneway"><span>일방 촉탁 (촉탁인 급부)</span></label>
+            </div>
+            <p class="note" id="deedModeNote"></p>
+          </div>
+          <label class="check-item" id="deedUncalcRow" hidden style="margin-top:10px">
+            <input type="checkbox" id="deedUncalc"><span class="check-box"></span>
+            <span class="check-text">목적가액을 산정할 수 없음 <small>제13조 — 1인당 20,000,100원으로 간주(제11조와 함께 적용)</small></span>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">3. 가산 · 기타 옵션</h2>
+          <p class="card-sub">규칙에 정해진 가산만 반영합니다. 여러 개를 골라도 가산은 한 번(50%)만 적용됩니다.</p>
+          <div class="checklist">
+            <label class="check-item"><input type="checkbox" id="deed-sat"><span class="check-box"></span><span class="check-text">토요일 · 공휴일 · 야간 · 병상에서 직무집행 <small>제27조 — 수수료의 10분의 5(50%) 가산. 규칙에 ‘야간’의 시각 정의는 없습니다.</small></span></label>
+            <label class="check-item"><input type="checkbox" id="deed-half"><span class="check-box"></span><span class="check-text">승인·허가·동의 / 계약해제 / 유언취소 / 보충·변경 증서 <small>제14조 — 제2조 수수료의 10분의 5(1/2)만 받음</small></span></label>
+            <label class="check-item"><input type="checkbox" id="deed-trip"><span class="check-box"></span><span class="check-text">출장 공증 <small>제29조 — 일당 + 교통비·숙박비는 실비 별도(합계 미포함)</small></span></label>
+          </div>
+          <div class="grid2" id="deedTripRow" hidden style="margin-top:10px">
+            <div class="field">
+              <span class="field-label">출장 시간</span>
+              <div class="seg" role="radiogroup" aria-label="출장 시간">
+                <label class="seg-opt"><input type="radio" name="deedTrip" id="deed-trip-short" value="short" checked><span>4시간 이내 5만원</span></label>
+                <label class="seg-opt"><input type="radio" name="deedTrip" id="deed-trip-long" value="long"><span>4시간 초과 10만원</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">증서 장수 (1행 20자 × 24행 기준)</span>
+              <input type="number" class="rule-box" id="deed-pages" min="1" max="99" step="1" inputmode="numeric" value="4" aria-label="증서 장수">
+              <p class="note">4장을 넘으면 초과 1장마다 500원 가산(제3조).</p>
+            </div>
+          </div>
+          <div class="field" id="deedPagesRow" style="margin-top:12px">
+            <span class="field-label">증서 장수 (1행 20자 × 24행 기준)</span>
+            <input type="number" class="rule-box" id="deed-pages-2" min="1" max="99" step="1" inputmode="numeric" value="4" aria-label="증서 장수">
+            <p class="note">4장을 넘으면 초과 1장마다 500원 가산(제3조①). 1장에 못 미치는 부분은 1장으로 봅니다(제3조②).</p>
+          </div>
+        </div>
+
+        <div class="card result" id="deedResult">
+          <div class="result-top">
+            <div>
+              <div class="result-label" id="deedResultLabel">공정증서 작성 수수료</div>
+            </div>
+            <div class="result-total"><span id="deedFee">0</span><small>원</small></div>
+          </div>
+          <ul class="rows" id="deedRows"></ul>
+          <div id="deedNotes"></div>
+          <button type="button" class="include-btn" id="deed-include" aria-pressed="true">✓ 견적에 담김 · 누르면 빼기</button>
+        </div>
+      </div>
+
+      <!-- ================= 사서증서 인증 ================= -->
+      <div class="panel" id="panel-cert" role="tabpanel" aria-labelledby="tab-cert" hidden>
+        <div class="card">
+          <h2 class="card-title">1. 인증 종류</h2>
+          <p class="card-sub">사서증서 인증은 증서작성 수수료의 1/2(상한 50만원)이 원칙이고, 정관·의사록 등은 정액입니다.</p>
+          <div class="tiles" id="certKinds" role="group" aria-label="인증 종류">
+            <button type="button" class="tile" data-cert-kind="general" aria-pressed="true">사서증서 인증<small>일반 · 선서 · 외국어</small></button>
+            <button type="button" class="tile" data-cert-kind="certcopy" aria-pressed="false">사서증서 등본 인증<small>국문 12,500 · 외국어 25,000</small></button>
+            <button type="button" class="tile" data-cert-kind="trans" aria-pressed="false">번역문 인증<small>1건 25,000원</small></button>
+            <button type="button" class="tile" data-cert-kind="article" aria-pressed="false">정관 인증<small>제21조① · 상한 100만원</small></button>
+            <button type="button" class="tile" data-cert-kind="minutes" aria-pressed="false">법인 등기 의사록 인증<small>제21조② · 30,000원</small></button>
+            <button type="button" class="tile" data-cert-kind="aptminutes" aria-pressed="false">집합건물 의사록·결의서<small>제20조④ · 12,000원</small></button>
+            <button type="button" class="tile" data-cert-kind="proxy" aria-pressed="false">위임장 인증<small>제21조의2 · 3,000원</small></button>
+          </div>
+          <p class="rule-hint" id="certKindHint"></p>
+        </div>
+
+        <div class="card" id="certGeneralCard">
+          <h2 class="card-title" id="certAmountTitle">2. 목적가액 (증서에 적힌 금액)</h2>
+          <p class="card-sub" id="certAmountHint"></p>
+          <div class="amount-row">
+            <input type="text" id="certAmount" inputmode="numeric" autocomplete="off" aria-label="목적가액 입력" value="30,000,000">
+            <span class="unit">원</span>
+          </div>
+          <p class="amount-words" id="certWords">3,000만원</p>
+          <input type="range" class="slider" id="certSlider" min="0" max="1000" step="1" aria-label="목적가액 슬라이더" value="626">
+          <div class="chips">
+            <button type="button" class="chip add" data-cert-add="1000000">+100만</button>
+            <button type="button" class="chip add" data-cert-add="10000000">+1,000만</button>
+            <button type="button" class="chip add" data-cert-add="100000000">+1억</button>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" data-cert-set="5000000">500만</button>
+            <button type="button" class="chip" data-cert-set="10000000">1,000만</button>
+            <button type="button" class="chip" data-cert-set="30000000">3,000만</button>
+            <button type="button" class="chip" data-cert-set="100000000">1억</button>
+          </div>
+          <div class="field">
+            <span class="field-label">촉탁 방식 (제5조 · 제6조)</span>
+            <div class="seg" role="radiogroup" aria-label="인증 촉탁 방식">
+              <label class="seg-opt"><input type="radio" name="certMode" id="cert-mode-both" value="both" checked><span>쌍방 촉탁 (양측 급부 합산)</span></label>
+              <label class="seg-opt"><input type="radio" name="certMode" id="cert-mode-oneway" value="oneway"><span>일방 촉탁 (촉탁인 급부)</span></label>
+            </div>
+          </div>
+          <div class="checklist" style="margin-top:10px">
+            <label class="check-item"><input type="checkbox" id="cert-sworn"><span class="check-box"></span><span class="check-text">선서인증 <small>제20조② · 제1항 수수료에 10분의 5를 더함(1.5배), 상한 750,000원. 공증인법 제57조의2 — 대리 촉탁 불가</small></span></label>
+            <label class="check-item"><input type="checkbox" id="cert-foreign"><span class="check-box"></span><span class="check-text">외국어로 적은 사서증서 <small>제20조③ · 제1항 수수료의 2배, 상한 1,000,000원</small></span></label>
+          </div>
+        </div>
+
+        <div class="card" id="certFaceCard" hidden>
+          <h2 class="card-title">2. 발행주식 액면총액</h2>
+          <p class="card-sub">제21조① — 액면총액 5,000만원까지 80,000원, 초과액의 2,000분의 1 가산, 상한 1,000,000원. 무액면주식은 자본금 계상 금액 기준(산정 기준 제21조).</p>
+          <div class="amount-row">
+            <input type="text" id="certFace" inputmode="numeric" autocomplete="off" aria-label="액면총액 입력" value="50,000,000">
+            <span class="unit">원</span>
+          </div>
+          <p class="amount-words" id="certFaceWords">5,000만원</p>
+          <div class="chips">
+            <button type="button" class="chip" data-face-set="50000000">5,000만</button>
+            <button type="button" class="chip" data-face-set="100000000">1억</button>
+            <button type="button" class="chip" data-face-set="500000000">5억</button>
+            <button type="button" class="chip" data-face-set="2000000000">20억</button>
+          </div>
+        </div>
+
+        <div class="card" id="certCountCard" hidden>
+          <h2 class="card-title" id="certCountTitle">2. 건수</h2>
+          <p class="card-sub" id="certCountHint"></p>
+          <div class="misc-row" style="border-top:0">
+            <div class="misc-info"><div class="misc-name" id="certCountLabel">건수</div><div class="misc-desc" id="certCountDesc"></div></div>
+            <div class="qty-wrap">
+              <button type="button" class="qty-btn" data-cert-count-step="-1" aria-label="건수 줄이기">−</button>
+              <input type="number" class="qty-input" id="cert-count" min="1" max="99" step="1" value="1" inputmode="numeric" aria-label="건수">
+              <button type="button" class="qty-btn" data-cert-count-step="1" aria-label="건수 늘리기">+</button>
+              <span class="qty-unit" id="certCountUnit">건</span>
+            </div>
+          </div>
+          <div class="field" id="certCopyLangField" hidden>
+            <span class="field-label">등본의 언어</span>
+            <div class="seg" role="radiogroup" aria-label="등본 언어">
+              <label class="seg-opt"><input type="radio" name="certLang" id="cert-lang-ko" value="ko" checked><span>국문 12,500원</span></label>
+              <label class="seg-opt"><input type="radio" name="certLang" id="cert-lang-foreign" value="foreign"><span>외국어 25,000원</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">3. 가산 · 출장</h2>
+          <div class="checklist">
+            <label class="check-item"><input type="checkbox" id="cert-sat"><span class="check-box"></span><span class="check-text">토요일 · 공휴일 · 야간 · 병상에서 직무집행 <small>제27조 — 수수료의 50% 가산(1회)</small></span></label>
+            <label class="check-item"><input type="checkbox" id="cert-trip"><span class="check-box"></span><span class="check-text">출장 공증 <small>제29조 — 일당 + 교통비·숙박비는 실비 별도(합계 미포함)</small></span></label>
+          </div>
+          <div class="grid2" id="certTripRow" hidden style="margin-top:10px">
+            <div class="field">
+              <span class="field-label">출장 시간</span>
+              <div class="seg" role="radiogroup" aria-label="인증 출장 시간">
+                <label class="seg-opt"><input type="radio" name="certTrip" id="cert-trip-short" value="short" checked><span>4시간 이내 5만원</span></label>
+                <label class="seg-opt"><input type="radio" name="certTrip" id="cert-trip-long" value="long"><span>4시간 초과 10만원</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card result" id="certResult">
+          <div class="result-top">
+            <div><div class="result-label" id="certResultLabel">사서증서 인증 수수료</div></div>
+            <div class="result-total"><span id="certFee">0</span><small>원</small></div>
+          </div>
+          <ul class="rows" id="certRows"></ul>
+          <div id="certNotes"></div>
+          <div id="certCompare" hidden>
+            <div class="sub-h" style="margin-top:16px">같은 목적가액 비교</div>
+            <div class="table-wrap">
+              <table class="cmp">
+                <tbody>
+                  <tr><th>공정증서로 작성 (제2조)</th><td id="cmpDeed">-</td></tr>
+                  <tr><th>사서증서로 인증 (제20조①)</th><td id="cmpCert">-</td></tr>
+                  <tr><th>차이</th><td id="cmpDiff">-</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">공정증서는 공증인이 증서를 새로 작성해 강제집행력(집행권원)이 생기고, 사서증서 인증은 이미 쓴 문서에 인증 문구를 붙이는 방식이라 강제집행력은 없습니다.</p>
+          </div>
+          <button type="button" class="include-btn" id="cert-include" aria-pressed="false">＋ 견적에 담기</button>
+        </div>
+      </div>
+
+      <!-- ================= 부수 수수료 ================= -->
+      <div class="panel" id="panel-misc" role="tabpanel" aria-labelledby="tab-misc" hidden>
+        <div class="card">
+          <h2 class="card-title">부수 수수료 (별도 산정)</h2>
+          <p class="card-sub">필요한 항목의 수량만 올리면 견적에 자동으로 더해집니다. 0이면 견적에서 빠집니다.</p>
+          <div class="misc-list" id="miscList">
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">사서증서 확정일자 <span class="ref">제22조</span></div><div class="misc-desc">사서증서에 확정일자를 붙이는 경우 · 1,000원 / 건</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="conf" aria-label="확정일자 줄이기">−</button><input type="number" class="qty-input" id="misc-conf" data-misc="conf" min="0" max="999" value="0" inputmode="numeric" aria-label="확정일자 건수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="conf" aria-label="확정일자 늘리기">+</button><span class="qty-unit">건</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">집행문 부여 <span class="ref">제23조 본문</span></div><div class="misc-desc">증서의 정본에 집행문을 붙이는 경우 · 10,000원 / 건</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="exec" aria-label="집행문 줄이기">−</button><input type="number" class="qty-input" id="misc-exec" data-misc="exec" min="0" max="999" value="0" inputmode="numeric" aria-label="집행문 건수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="exec" aria-label="집행문 늘리기">+</button><span class="qty-unit">건</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">집행문 부여 — 조건 성취·승계·재발급 <span class="ref">제23조 단서</span></div><div class="misc-desc">민사집행법 제57조에서 준용하는 제30조②·제31조①·제35조①의 경우 10,000원 더함 · 20,000원 / 건</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="execsp" aria-label="특수 집행문 줄이기">−</button><input type="number" class="qty-input" id="misc-execsp" data-misc="execsp" min="0" max="999" value="0" inputmode="numeric" aria-label="특수 집행문 건수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="execsp" aria-label="특수 집행문 늘리기">+</button><span class="qty-unit">건</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">정본 · 등본 · 부속서류 등본 교부 <span class="ref">제24조 본문</span></div><div class="misc-desc">1장당 500원 (1행 20자 × 24행 기준 1장, 못 미치면 1장)</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="copy500" aria-label="정본 등본 줄이기">−</button><input type="number" class="qty-input" id="misc-copy500" data-misc="copy500" min="0" max="999" value="0" inputmode="numeric" aria-label="정본 등본 장수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="copy500" aria-label="정본 등본 늘리기">+</button><span class="qty-unit">장</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">청구자가 직접 작성한 등본의 서명날인 <span class="ref">제24조 단서 · 법 제54조①</span></div><div class="misc-desc">1장당 200원</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="copy200" aria-label="청구자 작성 등본 줄이기">−</button><input type="number" class="qty-input" id="misc-copy200" data-misc="copy200" min="0" max="999" value="0" inputmode="numeric" aria-label="청구자 작성 등본 장수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="copy200" aria-label="청구자 작성 등본 늘리기">+</button><span class="qty-unit">장</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">증서 원본 · 부속서류 열람 <span class="ref">제25조</span></div><div class="misc-desc">1회당 1,000원</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="view" aria-label="열람 줄이기">−</button><input type="number" class="qty-input" id="misc-view" data-misc="view" min="0" max="999" value="0" inputmode="numeric" aria-label="열람 횟수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="view" aria-label="열람 늘리기">+</button><span class="qty-unit">회</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">위임장 · 수취서 · 거절증서 작성 <span class="ref">제19조①</span></div><div class="misc-desc">1건 10,000원 (작성에 1시간 초과 시 초과 1시간마다 3,000원 더함 — 제19조②)</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="proxy" aria-label="위임장 작성 줄이기">−</button><input type="number" class="qty-input" id="misc-proxy" data-misc="proxy" min="0" max="99" value="0" inputmode="numeric" aria-label="위임장 작성 건수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="proxy" aria-label="위임장 작성 늘리기">+</button><span class="qty-unit">건</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">사실에 관한 증서 <span class="ref">제15조</span></div><div class="misc-desc">첫 1시간 25,000원 + 초과 1시간마다 5,000원 (1시간 미만은 1시간으로 봄)</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="fact" aria-label="사실 증서 시간 줄이기">−</button><input type="number" class="qty-input" id="misc-fact" data-misc="fact" min="0" max="99" value="0" inputmode="numeric" aria-label="사실 증서 소요 시간"><button type="button" class="qty-btn" data-misc-step="1" data-misc="fact" aria-label="사실 증서 시간 늘리기">+</button><span class="qty-unit">시간</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">초청장 작성 <span class="ref">제19조③</span></div><div class="misc-desc">피초청인 5명까지 25,000원 + 5명 초과 1명마다 2,000원</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="invite" aria-label="초청장 인원 줄이기">−</button><input type="number" class="qty-input" id="misc-invite" data-misc="invite" min="0" max="999" value="0" inputmode="numeric" aria-label="피초청인 수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="invite" aria-label="초청장 인원 늘리기">+</button><span class="qty-unit">명</span></div>
+            </div>
+            <div class="misc-row">
+              <div class="misc-info"><div class="misc-name">우편에 의한 송달 <span class="ref">제23조의2②</span></div><div class="misc-desc">1건 4,000원 (법 제7조② 통지·송달 실비는 우편요금 — 제23조의2①)</div></div>
+              <div class="qty-wrap"><button type="button" class="qty-btn" data-misc-step="-1" data-misc="mail" aria-label="우편 송달 줄이기">−</button><input type="number" class="qty-input" id="misc-mail" data-misc="mail" min="0" max="99" value="0" inputmode="numeric" aria-label="우편 송달 건수"><button type="button" class="qty-btn" data-misc-step="1" data-misc="mail" aria-label="우편 송달 늘리기">+</button><span class="qty-unit">건</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card result" id="miscResult">
+          <div class="result-top">
+            <div><div class="result-label">부수 수수료 합계</div></div>
+            <div class="result-total"><span id="miscFee">0</span><small>원</small></div>
+          </div>
+          <ul class="rows" id="miscRows"><li class="row"><span class="rl">선택한 부수 항목이 없습니다<span class="rs">위에서 수량을 올리면 내역이 여기에 표시됩니다.</span></span><span class="rv">0원</span></li></ul>
+          <p class="note">부수 수수료는 위 공정증서·인증 수수료와 별도로 가산되며, 수량이 1 이상이면 견적에 자동으로 포함됩니다.</p>
+        </div>
+      </div>
+
+      <!-- ================= 준비물·가이드 ================= -->
+      <div class="panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+        <div class="card">
+          <h2 class="card-title">공증 준비물 체크리스트</h2>
+          <p class="card-sub">체크한 항목은 이 브라우저에 저장됩니다. <span id="chkCount">0 / 0</span></p>
+          <div class="progress"><i id="chkBar"></i></div>
+          <div class="checklist" id="prepList"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">공정증서 vs 사서증서 인증</h2>
+          <div class="table-wrap">
+            <table class="cmp">
+              <thead><tr><th>구분</th><th>공정증서</th><th>사서증서 인증</th></tr></thead>
+              <tbody>
+                <tr><th>무엇인가</th><td>공증인이 계약 내용을 증서로 새로 작성</td><td>이미 작성한 문서에 공증인이 인증 문구를 붙임</td></tr>
+                <tr><th>강제집행력</th><td>있음 — 집행권원(공증인법 제56조의2 등, 민사집행법 제56조)</td><td>없음 — 증거력만 인정</td></tr>
+                <tr><th>수수료</th><td>제2조 목적가액 구간표 (상한 300만원)</td><td>증서작성 수수료의 1/2 (상한 50만원, 제20조①)</td></tr>
+                <tr><th>주요 용도</th><td>금전소비대차·약속어음·채무변제·임대차(집행력 있는 공정증서)</td><td>차용증·합의서·계약서·위임장·정관·의사록</td></tr>
+                <tr><th>선서인증</th><td>-</td><td>가능 (1.5배, 상한 75만원, 제20조②)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">수수료 계산의 기본 원칙</h2>
+          <ul class="law-list" style="margin-top:8px">
+            <li><b>목적가액</b>은 증서작성에 착수한 때의 가액에 따릅니다(제4조).</li>
+            <li><b>쌍방 촉탁</b>이면 각 급부 가액을 합산한 액이 목적가액이고 수수료는 쌍방이 분담합니다(제5조). <b>일방 촉탁</b>이면 촉탁인의 급부 가액이 목적가액입니다(제6조).</li>
+            <li><b>금전소비대차·준소비대차·채무변제계약</b>은 대주(채권자)와 차주(채무자)의 급부가 같은 금액(이자 제외)이라 목적가액이 원금의 2배가 됩니다(공증수수료 등 산정의 기준 제10조~제12조).</li>
+            <li><b>약속어음 공정증서</b>는 발행인만 촉탁하는 편무로 어음금액이 그대로 목적가액입니다.</li>
+            <li><b>목적가액을 산정할 수 없으면</b> 1인당 20,000,100원으로 봅니다(제13조). 일방 급부 가액을 모르면 상대방 급부와 같은 가액으로 봅니다(제11조).</li>
+            <li><b>이자·과실·손해배상·비용</b>은 목적가액에 넣지 않습니다(제12조). 소비대차에 수반되는 담보·연대보증 가액도 합산하지 않습니다(산정 기준 제10조②③).</li>
+            <li><b>상한</b>: 제2조 수수료는 3,000,000원을 넘지 못합니다. 사서증서 인증은 500,000원, 선서인증은 750,000원, 외국어 사서증서는 1,000,000원이 상한입니다.</li>
+            <li><b>부가가치세</b>: 이 계산기는 규칙상 수수료만 계산합니다. 공증사무소의 과세 여부에 따라 부가가치세가 별도로 붙을 수 있습니다.</li>
+            <li><b>절사</b>: 규칙에 원 미만 절사 조항이 없어, 이 계산기는 10원 미만을 버린 값으로 표시합니다.</li>
+            <li><b>면제</b>: 국민기초생활보장법 수급자, 한부모가족지원법 보호대상자는 수수료·일당·여비가 면제됩니다(제34조).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">공증 진행 절차</h2>
+          <ol class="steps" style="margin-top:10px">
+            <li><span class="n">1</span><div><b>서류 준비</b><span class="s">계약서 초안(또는 인증받을 문서 원본), 신분증, 도장, 법인은 등기부등본·인감증명서·의사록</span></div></li>
+            <li><span class="n">2</span><div><b>공증사무소 예약·방문</b><span class="s">쌍방 촉탁이면 양측이 함께 방문하는 것이 원칙이고, 대리인 촉탁은 위임장·인감증명서가 필요합니다(선서인증은 대리 촉탁 불가).</span></div></li>
+            <li><span class="n">3</span><div><b>본인 확인과 의사 확인</b><span class="s">공증인이 신분증과 도장을 확인하고, 문서 내용이 본인의 의사인지 확인합니다.</span></div></li>
+            <li><span class="n">4</span><div><b>수수료 납부 · 증서 수령</b><span class="s">계산서에는 조문별 계산 근거가 적힙니다(제36조②). 공정증서 원본은 공증인이 보관하고 정본·등본을 받습니다.</span></div></li>
+            <li><span class="n">5</span><div><b>집행문 부여 (필요 시)</b><span class="s">상대방이 약정을 이행하지 않으면 정본에 집행문을 받아 강제집행을 신청할 수 있습니다(제23조).</span></div></li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">자주 묻는 질문</h2>
+          <div class="faq" style="margin-top:10px">
+            <details><summary>금전소비대차 공정증서 수수료는 어떻게 계산하나요?</summary><p>원금(이자 제외)의 2배가 목적가액입니다(쌍방 촉탁, 산정 기준 제10조). 1,500만원까지는 구간 정액(200만원까지 11,000원 / 500만원까지 22,000원 / 1,000만원까지 33,000원 / 1,500만원까지 44,000원)이고, 1,500만원을 넘으면 44,000원 + (목적가액 − 1,500만원) × 3/2000이며 300만원이 상한입니다(제2조). 예: 원금 1,000만원 → 목적가액 2,000만원 → 51,500원(쌍방 분담 시 각 25,750원).</p></details>
+            <details><summary>사서증서 인증과 공정증서는 무엇이 다른가요?</summary><p>공정증서는 공증인이 계약 내용을 증서로 새로 써 주는 것이고, 사서증서 인증은 이미 작성한 문서에 공증인이 인증 문구를 붙이는 것입니다. 공정증서에는 강제집행을 수락하는 문구를 넣을 수 있어 집행문을 받아 바로 강제집행할 수 있지만, 사서증서 인증에는 그런 효력이 없습니다. 수수료는 인증이 작성 수수료의 1/2(상한 50만원)로 더 저렴합니다.</p></details>
+            <details><summary>토요일이나 밤에 공증하면 얼마나 더 드나요?</summary><p>공증인이 촉탁인의 청구로 토요일·공휴일·야간에 직무를 집행하거나 병상에서 직무를 집행하면 규칙에서 정한 수수료에 10분의 5(50%)를 더합니다(제27조). 규칙에 ‘야간’의 시각 기준은 따로 없으므로 사무소에 확인이 필요합니다. 출장 시에는 일당(4시간 이내 5만원, 초과 10만원)과 교통비·숙박비 실비가 별도로 붙습니다(제29조).</p></details>
+            <details><summary>수수료를 흥정하거나 깎을 수 있나요?</summary><p>공증인은 수수료·일당·여비·실비를 임의로 감액할 수 없습니다(제30조). 다만 국민기초생활보장법 수급자와 한부모가족지원법 보호대상자는 수수료·일당·여비가 면제됩니다(제34조).</p></details>
+            <details><summary>목적가액이 정해지지 않은 문서는 어떻게 계산하나요?</summary><p>목적가액을 산정할 수 없으면 1인당 20,000,100원으로 봅니다(제13조). 쌍방 촉탁이면 양측 급부를 합산해 40,000,200원이 목적가액이 되어 공정증서 수수료는 81,500원, 사서증서 인증은 40,750원입니다. 일방 촉탁이면 20,000,100원 기준으로 51,500원, 인증은 25,750원입니다.</p></details>
+            <details><summary>증서가 여러 장이면 추가 비용이 있나요?</summary><p>법률행위에 관한 증서의 장수가 4장을 넘으면 초과하는 1장마다 500원을 더합니다(제3조①). 장수는 1행 20자 × 24행을 1장으로 세고, 1장에 못 미치면 1장으로 봅니다(제3조②). 정본·등본은 1장당 500원(청구자가 직접 쓴 등본은 200원)이 별도입니다(제24조).</p></details>
+            <details><summary>이 계산 결과대로 청구되나요?</summary><p>이 계산기는 공증인 수수료 규칙(법무부령 제693호)과 공증수수료 등 산정의 기준을 바탕으로 한 참고용 예상치입니다. 실제 청구액은 증서 매수, 출장 거리, 부가가치세 과세 여부, 법령 개정, 사무소의 세부 산정에 따라 달라질 수 있습니다.</p></details>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">근거 법령</h2>
+          <ul class="law-list" style="margin-top:8px">
+            <li><b>공증인 수수료 규칙</b> [시행 2010. 2. 7.] [법무부령 제693호, 2010. 2. 5. 일부개정] — 제2조(법률행위에 관한 증서), 제3조(장수), 제5조·제6조(쌍방·일방 촉탁), 제11조·제13조(가액 산정), 제14조(승인증서 등 1/2), 제15조(사실에 관한 증서), 제19조(위임장 등), 제20조(인증행위), 제21조(정관·의사록 인증), 제21조의2(위임장 인증), 제22조(확정일자), 제23조(집행문), 제23조의2(우편 송달), 제24조(정본·등본), 제25조(열람), 제27조(특수한 사정 50% 가산), 제29조(일당·여비), 제30조(감액 불가), 제34조(면제), 제36조(계산서)</li>
+            <li><b>공증인법</b> [시행 2026. 10. 2.] [법률 제21490호] — 제7조(수수료·일당·여비), 제54조①(청구자의 등본 작성), 제56조의2(어음·수표의 공증), 제56조의3(건물·토지·특정동산의 인도 등), 제57조(인증 방법), 제57조의2(선서인증), 제66조의2(법인의사록 인증)</li>
+            <li><b>공증수수료 등 산정의 기준</b> [2014. 1. 28. 제정] — 제10조~제12조(소비대차·준소비대차·채무변제계약), 제15조(사서증서 등본 인증 국문 12,500원·외국어 25,000원), 제16조(번역문 인증 25,000원), 제20조(인증서 사본 1장 500원), 제21조(무액면주식)</li>
+            <li><b>민사집행법</b> 제30조②·제31조①·제35조①(집행문 추가 수수료 10,000원의 근거)</li>
+          </ul>
+          <p class="note">2026-12-30 기준 국가법령정보센터·대한공증인협회 공증관계법령에 공시된 현행 조문을 확인해 반영했습니다.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">이 계산기의 한계</h2>
+          <ul class="law-list" style="margin-top:8px">
+            <li>실제 공증사무소의 청구액은 증서 매수, 출장 거리, 부가가치세 과세 여부(면세/과세), 법령 개정, 개별 사안의 가액 산정에 따라 달라질 수 있습니다.</li>
+            <li>임대차·매매·교환 등 복합 계약, 집합건물 규약(제13조의2), 주식회사 설립경과 조사·보고(제19조의2) 등은 이 계산기에 담지 않았으니 공증사무소에 문의하세요.</li>
+            <li>이 도구는 법률 자문이 아니라 수수료 예상치를 계산하는 참고 도구입니다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 견적서 ================= -->
+    <aside class="col-quote" id="quoteCol" aria-label="견적 요약">
+      <div class="card">
+        <div class="quote-head">
+          <div>
+            <h2 class="quote-title">견적 요약</h2>
+            <div class="quote-date" id="quoteDate"></div>
+          </div>
+          <button type="button" class="q-item-x" id="btnClearQuote">견적 비우기</button>
+        </div>
+        <div id="quoteItems"></div>
+        <div class="q-total"><span class="lab">예상 총액</span><span class="val"><span id="quoteTotal">0</span>원</span></div>
+        <p class="note" id="quoteNote">10원 미만 절사 · 부가가치세 별도 · 공증인 수수료 규칙(법무부령 제693호) 기준 참고용</p>
+        <div class="quote-actions">
+          <button type="button" class="btn-key" id="btnCopy">견적 복사</button>
+          <button type="button" class="btn-ghost" id="btnPrint">🖨️ 인쇄 / PDF</button>
+          <button type="button" class="btn-ghost btn-full" id="btnGoCert">사서증서 인증 담기 →</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title" style="font-size:14px">함께 확인하세요</h2>
+        <ul class="law-list" style="margin-top:8px">
+          <li>공정증서 수수료 상한은 <b>3,000,000원</b>, 사서증서 인증은 <b>500,000원</b>입니다.</li>
+          <li>토요일·공휴일·야간·병상 집행은 <b>50% 가산</b>(제27조), 출장은 <b>일당 별도</b>(제29조)입니다.</li>
+          <li>기초생활수급자·한부모가족 보호대상자는 <b>수수료 면제</b>입니다(제34조).</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="disc">
+    <b>참고용 예상치 안내</b> — 이 계산기는 공증인 수수료 규칙(법무부령 제693호, 2010. 2. 5. 일부개정, 2010. 2. 7. 시행)과 공증수수료 등 산정의 기준(2014. 1. 28. 제정)을 바탕으로 한 참고용 도구입니다. 실제 공증사무소의 청구액은 증서 매수, 출장 거리, 부가가치세 과세 여부(면세/과세), 법령 개정, 개별 사안의 목적가액 산정에 따라 달라질 수 있습니다. 법률 자문이 아닙니다. 입력한 금액은 이 브라우저 밖으로 전송되지 않습니다.
+  </footer>
+</div>
+
+<div class="mbar" id="mbar">
+  <div>
+    <div class="ml">예상 총액</div>
+    <div class="mv"><span id="mbarTotal">0</span>원</div>
+  </div>
+  <button type="button" class="mb" id="mbarBtn">견적서 보기</button>
+</div>
+
+<div class="print-sheet" id="printSheet" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- utilities ---------------- */
+  var wonFmt = new Intl.NumberFormat('ko-KR');
+  function fmt(n) { return wonFmt.format(Math.max(0, Math.round(n))); }
+  function floor10(n) { return Math.floor(n / 10) * 10; }
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function wonWords(n) {
+    n = Math.round(n);
+    if (n >= 100000000) {
+      var eok = Math.floor(n / 100000000), rest = n % 100000000, man = Math.floor(rest / 10000), rem = rest % 10000;
+      return eok + '억' + (man ? ' ' + wonFmt.format(man) + '만' : '') + (rem ? ' ' + wonFmt.format(rem) + '원' : '') + '원';
+    }
+    if (n >= 10000) {
+      var m = Math.floor(n / 10000), r = n % 10000;
+      return wonFmt.format(m) + '만' + (r ? ' ' + wonFmt.format(r) + '원' : '') + '원';
+    }
+    return wonFmt.format(n) + '원';
+  }
+
+  /* ---------------- legal formulas (공증인 수수료 규칙) ---------------- */
+  var DEED_CAP = 3000000;
+
+  // 제2조: 법률행위 목적가액 기준 증서작성 수수료 (상한 300만원)
+  function deedRaw(v) {
+    if (!(v > 0)) return { raw: 0, tier: 'none' };
+    if (v <= 2000000) return { raw: 11000, tier: 'le2m' };
+    if (v <= 5000000) return { raw: 22000, tier: 'le5m' };
+    if (v <= 10000000) return { raw: 33000, tier: 'le10m' };
+    if (v <= 15000000) return { raw: 44000, tier: 'le15m' };
+    return { raw: 44000 + (v - 15000000) * 3 / 2000, tier: 'over15m' };
+  }
+  function deedFee(v) {
+    if (!(v > 0)) return 0;
+    return floor10(Math.min(deedRaw(v).raw, DEED_CAP));
+  }
+  function deedDesc(v, info) {
+    if (info.tier === 'none') return '금액을 입력하세요';
+    if (info.tier === 'le2m') return '목적가액 ' + fmt(v) + '원 (200만원 이하) → 11,000원';
+    if (info.tier === 'le5m') return '목적가액 ' + fmt(v) + '원 (500만원 이하) → 22,000원';
+    if (info.tier === 'le10m') return '목적가액 ' + fmt(v) + '원 (1,000만원 이하) → 33,000원';
+    if (info.tier === 'le15m') return '목적가액 ' + fmt(v) + '원 (1,500만원 이하) → 44,000원';
+    var over = v - 15000000, add = over * 3 / 2000;
+    var s = '44,000원 + 초과액 ' + fmt(over) + '원 × 3/2000(' + fmt(add) + '원) = ' + fmt(info.raw) + '원';
+    if (info.raw > DEED_CAP) s += ' → 상한 3,000,000원';
+    return s;
+  }
+
+  // 제21조①: 정관 인증
+  function articleFee(face) {
+    var raw = 80000;
+    if (face > 50000000) raw = 80000 + (face - 50000000) / 2000;
+    return { fee: floor10(Math.min(raw, 1000000)), raw: raw, capped: raw > 1000000 };
+  }
+
+  /* ---------------- state ---------------- */
+  var STORAGE_KEY = 'notary-fee-calc-v1';
+  function defaultState() {
+    return {
+      tab: 'deed',
+      view: 'form',
+      deed: { include: true, type: 'loan', amount: 30000000, mode: 'both', uncalc: false, pages: 4, sat: false, half: false, trip: false, tripLong: false },
+      cert: { include: false, kind: 'general', amount: 30000000, mode: 'both', sworn: false, foreign: false, face: 50000000, count: 1, lang: 'ko', sat: false, trip: false, tripLong: false },
+      misc: { conf: 0, exec: 0, execsp: 0, copy500: 0, copy200: 0, view: 0, proxy: 0, fact: 0, invite: 0, mail: 0 },
+      checks: {}
+    };
+  }
+  var state = defaultState();
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return;
+      var d = defaultState();
+      [['deed', state.deed], ['cert', state.cert], ['misc', state.misc]].forEach(function (pair) {
+        var sk = s[pair[0]];
+        if (sk && typeof sk === 'object') {
+          Object.keys(pair[1]).forEach(function (kk) { if (typeof sk[kk] !== 'undefined' && sk[kk] !== null) pair[1][kk] = sk[kk]; });
+        }
+      });
+      if (s.checks && typeof s.checks === 'object') state.checks = s.checks;
+      if (s.tab && ['deed', 'cert', 'misc', 'guide'].indexOf(s.tab) >= 0) state.tab = s.tab;
+      if (s.view === 'doc' || s.view === 'form') state.view = s.view;
+    } catch (e) { /* ignore corrupted storage */ }
+  }
+
+  /* ---------------- amount input helpers ---------------- */
+  var SLIDER_MIN = 10000, SLIDER_MAX = 10000000000; // 1만원 ~ 100억원
+  function niceAmt(v) {
+    v = clamp(v, SLIDER_MIN, SLIDER_MAX);
+    var step = v < 1000000 ? 10000 : v < 100000000 ? 100000 : v < 1000000000 ? 1000000 : 10000000;
+    return Math.max(SLIDER_MIN, Math.round(v / step) * step);
+  }
+  function amtToSlider(v) {
+    v = clamp(v, SLIDER_MIN, SLIDER_MAX);
+    return Math.round(1000 * Math.log(v / SLIDER_MIN) / Math.log(SLIDER_MAX / SLIDER_MIN));
+  }
+  function sliderToAmt(t) {
+    var v = SLIDER_MIN * Math.pow(SLIDER_MAX / SLIDER_MIN, t / 1000);
+    return niceAmt(v);
+  }
+  function parseAmt(str) {
+    var digits = String(str).replace(/[^0-9]/g, '').slice(0, 13);
+    return digits ? parseInt(digits, 10) : 0;
+  }
+  function setAmtInput(input, v) {
+    input.value = v > 0 ? fmt(v) : '';
+  }
+
+  /* ---------------- computation: 공정증서 ---------------- */
+  var DEED_HINTS = {
+    loan: { hint: '금전소비대차계약 — 대주(원금을 빌려주는 급부)와 차주(같은 원금을 갚는 급부, 이자 제외)의 가액을 합산해 목적가액 = 원금 × 2. 수수료는 쌍방이 분담합니다(제5조, 산정 기준 제10조).' },
+    quasi: { hint: '준소비대차계약(민법 제605조) — 채권자·채무자의 급부가 모두 변제할 잔존채무(이자 제외)라 목적가액 = 잔존채무 × 2 (산정 기준 제11조).' },
+    repay: { hint: '채무변제계약 — 채무자·채권자의 급부가 모두 잔존채무(이자 제외)라 목적가액 = 잔존채무 × 2 (산정 기준 제12조).' },
+    note: { hint: '약속어음 공정증서(공증인법 제56조의2) — 어음 발행인만 촉탁하는 편무로 어음금액이 그대로 목적가액입니다(제6조).' },
+    general: { hint: '일반 계약서·합의서·이혼협의서 등 — 한쪽 급부 금액을 입력하고 촉탁 방식을 고르세요. 반대편 급부 가액을 산정할 수 없으면 같은 금액으로 봅니다(제11조).' },
+    uncalc: { hint: '목적가액을 산정할 수 없는 문서 — 1인당 20,000,100원으로 봅니다(제13조). 쌍방 촉탁이면 양측 급부를 합산합니다(제11조·제5조).' }
+  };
+  var DEED_NAMES = { loan: '금전소비대차계약 공정증서', quasi: '준소대차계약 공정증서', repay: '채무변제계약 공정증서', note: '약속어음 공정증서', general: '일반 계약서·합의서 공정증서', uncalc: '공정증서(목적가액 산정 불가)' };
+  DEED_NAMES.quasi = '준소비대차계약 공정증서';
+
+  function computeDeed() {
+    var d = state.deed;
+    var rows = [], notes = [];
+    var v = 0, vDesc = '', uncalc = (d.type === 'uncalc') || (d.type === 'general' && d.uncalc);
+    var mode = (d.type === 'loan' || d.type === 'quasi' || d.type === 'repay') ? 'both' : d.type === 'note' ? 'oneway' : d.mode;
+
+    if (uncalc) {
+      var per = 20000100;
+      v = mode === 'both' ? per * 2 : per;
+      vDesc = '산정 불가 → 1인당 20,000,100원' + (mode === 'both' ? ' × 2(쌍방) = ' + fmt(v) + '원' : ' (일방)') + ' (제13조·제11조)';
+    } else if (d.type === 'note') {
+      v = d.amount;
+      vDesc = '어음금액 ' + fmt(v) + '원 (일방 촉탁 · 제6조)';
+    } else if (d.type === 'loan') {
+      v = d.amount * 2;
+      vDesc = '원금 ' + fmt(d.amount) + '원 × 2 = ' + fmt(v) + '원 (쌍방 급부 합산 · 제5조, 산정 기준 제10조)';
+    } else if (d.type === 'quasi') {
+      v = d.amount * 2;
+      vDesc = '잔존채무 ' + fmt(d.amount) + '원 × 2 = ' + fmt(v) + '원 (산정 기준 제11조)';
+    } else if (d.type === 'repay') {
+      v = d.amount * 2;
+      vDesc = '잔존채무 ' + fmt(d.amount) + '원 × 2 = ' + fmt(v) + '원 (산정 기준 제12조)';
+    } else { // general
+      v = mode === 'both' ? d.amount * 2 : d.amount;
+      vDesc = mode === 'both'
+        ? '급부 ' + fmt(d.amount) + '원 × 2 = ' + fmt(v) + '원 (쌍방 급부 합산 · 제5조)'
+        : '급부 ' + fmt(d.amount) + '원 (일방 촉탁 · 제6조)';
+    }
+
+    var info = deedRaw(v);
+    var base = floor10(Math.min(info.raw, DEED_CAP));
+    var cur = base;
+    var baseSub = deedDesc(v, info);
+    if (d.half) {
+      cur = floor10(base * 0.5);
+      baseSub += ' → 제14조 1/2 적용 = ' + fmt(cur) + '원';
+    }
+    rows.push({ label: '공정증서 작성 수수료', ref: '제2조', val: cur, sub: baseSub });
+
+    var special = d.sat;
+    if (special) {
+      var add = floor10(cur * 0.5);
+      rows.push({ label: '특수한 사정하에서의 직무집행 가산 50%', ref: '제27조', val: add, sub: '토요일·공휴일·야간·병상 중 해당 사유 — 1회 가산 (' + fmt(cur) + '원 × 1/2)' });
+      cur += add;
+    }
+    if (d.pages > 4) {
+      var pAdd = (d.pages - 4) * 500;
+      rows.push({ label: '증서 초과 장수', ref: '제3조', val: pAdd, sub: d.pages + '장 − 4장 = ' + (d.pages - 4) + '장 × 500원' });
+      cur += pAdd;
+    }
+    if (d.trip) {
+      var tAdd = d.tripLong ? 100000 : 50000;
+      rows.push({ label: '출장 일당', ref: '제29조', val: tAdd, sub: d.tripLong ? '4시간 초과 — 100,000원' : '4시간 이내 — 50,000원' });
+      cur += tAdd;
+      notes.push('출장 교통비(철도·선박 1등 여객운임, 항공·자동차운임 실비)와 숙박비 실비는 별도이며 이 합계에 포함되지 않았습니다(제29조 제2~4호).');
+    }
+    if (mode === 'both' && !uncalc) {
+      notes.push('쌍방 촉탁이면 수수료를 쌍방이 분담합니다(제5조) — 절반씩이면 각 ' + fmt(floor10(cur / 2)) + '원입니다.');
+    } else if (mode === 'both' && uncalc) {
+      notes.push('쌍방 촉탁이면 수수료를 쌍방이 분담합니다(제5조) — 절반씩이면 각 ' + fmt(floor10(cur / 2)) + '원입니다.');
+    }
+    if (d.half) notes.push('제14조(승인·허가·동의, 계약해제, 유언취소, 보충·변경)는 제2조 수수료의 10분의 5(1/2)를 받습니다.');
+
+    return { rows: rows, notes: notes, total: cur, v: v, vDesc: vDesc, name: DEED_NAMES[d.type] + (mode === 'both' ? ' (쌍방 촉탁)' : ' (일방 촉탁)'), mode: mode };
+  }
+
+  /* ---------------- computation: 사서증서 인증 ---------------- */
+  var CERT_HINTS = {
+    general: '일반 사서증서 인증(제20조①) — 증서작성 수수료의 1/2, 상한 500,000원. 선서인증은 1.5배(상한 750,000원), 외국어로 적은 사서증서는 2배(상한 1,000,000원)입니다.',
+    certcopy: '사서증서 등본 인증(산정 기준 제15조) — 국문 1건 12,500원, 외국어 1건 25,000원.',
+    trans: '번역문 인증(산정 기준 제16조) — 국문·외국어 번역문 모두 1건 25,000원.',
+    article: '상법상 정관 인증(제21조①) — 발행주식 액면총액 5,000만원까지 80,000원, 초과액의 2,000분의 1 가산, 상한 1,000,000원.',
+    minutes: '법인의 등기절차에 첨부되는 의사록 인증(제21조②) — 1건 30,000원. 의결장소에 참석하는 인증은 검사수수료·일당 등이 별도로 들 수 있습니다.',
+    aptminutes: '집합건물법 제39조 의사록 및 제41조 서면에 의한 결의서 인증(제20조④) — 각각 12,000원.',
+    proxy: '위임장 인증(제21조의2) — 1건 3,000원.'
+  };
+  var CERT_NAMES = { general: '사서증서 인증', certcopy: '사서증서 등본 인증', trans: '번역문 인증', article: '정관 인증', minutes: '법인 등기 의사록 인증', aptminutes: '집합건물 의사록·결의서 인증', proxy: '위임장 인증' };
+  var CERT_FLAT = { trans: 25000, minutes: 30000, aptminutes: 12000, proxy: 3000 };
+  var CERT_COUNT_LABEL = { general: '', certcopy: '등본 인증', trans: '번역문 인증', article: '', minutes: '의사록 인증', aptminutes: '의사록·결의서 인증', proxy: '위임장 인증' };
+
+  function computeCert() {
+    var c = state.cert;
+    var rows = [], notes = [];
+    var cur = 0, label = CERT_NAMES[c.kind];
+    var baseOnly = 0;
+
+    if (c.kind === 'general') {
+      var v = c.mode === 'both' ? c.amount * 2 : c.amount;
+      var info = deedRaw(v);
+      var base = floor10(Math.min(info.raw, DEED_CAP));
+      var half = floor10(base * 0.5);
+      var a = Math.min(half, 500000);
+      rows.push({ label: '사서증서 인증 — 작성 수수료의 1/2', ref: '제20조①', val: a, sub: (c.mode === 'both' ? '목적가액 ' + fmt(v) + '원 (급부 ' + fmt(c.amount) + '원 × 2) · ' : '목적가액 ' + fmt(v) + '원 · ') + '작성 기준액 ' + fmt(base) + '원 × 1/2 = ' + fmt(half) + '원' + (half > 500000 ? ' → 상한 500,000원' : '') });
+      cur = a;
+      if (c.sworn) {
+        var target = Math.min(floor10(cur * 1.5), 750000);
+        rows.push({ label: '선서인증 가산 (1/2 더함)', ref: '제20조②', val: target - cur, sub: fmt(cur) + '원 × 1.5 = ' + fmt(target) + '원' + (floor10(cur * 1.5) > 750000 ? ' → 상한 750,000원' : '') + ' · 공증인법 제57조의2' });
+        cur = target;
+        notes.push('선서인증은 촉탁인이 공증인 앞에서 문서 내용이 진실함을 선서하는 방식이며 대리인 촉탁은 할 수 없습니다(공증인법 제57조의2③). 거짓 선서 시 300만원 이하 과태료(제90조).');
+      }
+      if (c.foreign) {
+        var tf = Math.min(floor10(cur * 2), 1000000);
+        rows.push({ label: '외국어로 적은 사서증서 (2배)', ref: '제20조③', val: tf - cur, sub: fmt(cur) + '원 × 2 = ' + fmt(tf) + '원' + (floor10(cur * 2) > 1000000 ? ' → 상한 1,000,000원' : '') });
+        cur = tf;
+        if (c.sworn) notes.push('선서인증과 외국어가 함께 해당하는 경우의 적용 순서는 규칙에 명시가 없어, 선서 가산 후 2배·상한을 순서대로 적용한 참고값입니다.');
+      }
+      baseOnly = a;
+    } else if (c.kind === 'certcopy') {
+      var unit = c.lang === 'foreign' ? 25000 : 12500;
+      cur = unit * c.count;
+      rows.push({ label: '사서증서 등본 인증 (' + (c.lang === 'foreign' ? '외국어' : '국문') + ')', ref: '산정 기준 제15조', val: cur, sub: fmt(unit) + '원 × ' + c.count + '건' });
+      baseOnly = cur;
+    } else if (c.kind === 'article') {
+      var af = articleFee(c.face);
+      cur = af.fee;
+      rows.push({ label: '정관 인증', ref: '제21조①', val: cur, sub: '액면총액 ' + fmt(c.face) + '원 → 80,000원' + (c.face > 50000000 ? ' + 초과액 ' + fmt(c.face - 50000000) + '원 × 1/2000(' + fmt((c.face - 50000000) / 2000) + '원)' : '') + (af.capped ? ' → 상한 1,000,000원' : '') });
+      baseOnly = cur;
+      notes.push('무액면주식은 발행가액 중 자본금으로 계상한 금액을 기준으로 합니다(산정 기준 제21조).');
+    } else {
+      var u2 = CERT_FLAT[c.kind];
+      cur = u2 * c.count;
+      var ref = c.kind === 'trans' ? '산정 기준 제16조' : c.kind === 'minutes' ? '제21조②' : c.kind === 'aptminutes' ? '제20조④' : '제21조의2';
+      rows.push({ label: label, ref: ref, val: cur, sub: fmt(u2) + '원 × ' + c.count + '건' });
+      baseOnly = cur;
+      if (c.kind === 'minutes') notes.push('의결장소에 참석해 결의 절차·내용을 검사하는 인증은 검사수수료(주식회사 설립경과 조사·보고, 제19조의2: 100만원~300만원)와 일당 등이 별도로 들 수 있습니다.');
+    }
+
+    if (c.sat) {
+      var add = floor10(cur * 0.5);
+      rows.push({ label: '특수한 사정하에서의 직무집행 가산 50%', ref: '제27조', val: add, sub: '토요일·공휴일·야간·병상 중 해당 사유 — 1회 가산 (' + fmt(cur) + '원 × 1/2)' });
+      cur += add;
+    }
+    if (c.trip) {
+      var tAdd = c.tripLong ? 100000 : 50000;
+      rows.push({ label: '출장 일당', ref: '제29조', val: tAdd, sub: c.tripLong ? '4시간 초과 — 100,000원' : '4시간 이내 — 50,000원' });
+      cur += tAdd;
+      notes.push('출장 교통비·숙박비 실비는 별도이며 이 합계에 포함되지 않았습니다(제29조 제2~4호).');
+    }
+
+    var compare = null;
+    if (c.kind === 'general') {
+      var v2 = c.mode === 'both' ? c.amount * 2 : c.amount;
+      var deedC = deedFee(v2);
+      var certC = Math.min(floor10(deedC * 0.5), 500000);
+      compare = { v: v2, deed: deedC, cert: certC, diff: deedC - certC };
+    }
+    return { rows: rows, notes: notes, total: cur, name: label, compare: compare };
+  }
+
+  /* ---------------- computation: 부수 수수료 ---------------- */
+  function computeMisc() {
+    var m = state.misc;
+    var items = [];
+    if (m.conf > 0) items.push({ key: 'conf', name: '사서증서 확정일자', ref: '제22조', amt: 1000 * m.conf, sub: '1,000원 × ' + m.conf + '건' });
+    if (m.exec > 0) items.push({ key: 'exec', name: '집행문 부여', ref: '제23조', amt: 10000 * m.exec, sub: '10,000원 × ' + m.exec + '건' });
+    if (m.execsp > 0) items.push({ key: 'execsp', name: '집행문 부여 — 조건 성취·승계·재발급', ref: '제23조 단서', amt: 20000 * m.execsp, sub: '20,000원 × ' + m.execsp + '건 (10,000원 + 10,000원)' });
+    if (m.copy500 > 0) items.push({ key: 'copy500', name: '정본·등본 교부', ref: '제24조', amt: 500 * m.copy500, sub: '500원 × ' + m.copy500 + '장' });
+    if (m.copy200 > 0) items.push({ key: 'copy200', name: '청구자 작성 등본 서명날인', ref: '제24조 단서', amt: 200 * m.copy200, sub: '200원 × ' + m.copy200 + '장' });
+    if (m.view > 0) items.push({ key: 'view', name: '증서 원본·부속서류 열람', ref: '제25조', amt: 1000 * m.view, sub: '1,000원 × ' + m.view + '회' });
+    if (m.proxy > 0) items.push({ key: 'proxy', name: '위임장·수취서·거절증서 작성', ref: '제19조①', amt: 10000 * m.proxy, sub: '10,000원 × ' + m.proxy + '건' });
+    if (m.fact > 0) { var h = Math.max(1, m.fact); items.push({ key: 'fact', name: '사실에 관한 증서', ref: '제15조', amt: 25000 + (h - 1) * 5000, sub: '25,000원 + 초과 ' + (h - 1) + '시간 × 5,000원 (' + h + '시간)' }); }
+    if (m.invite > 0) items.push({ key: 'invite', name: '초청장 작성', ref: '제19조③', amt: 25000 + Math.max(0, m.invite - 5) * 2000, sub: '25,000원' + (m.invite > 5 ? ' + 초과 ' + (m.invite - 5) + '명 × 2,000원' : '') + ' (' + m.invite + '명)' });
+    if (m.mail > 0) items.push({ key: 'mail', name: '우편에 의한 송달', ref: '제23조의2②', amt: 4000 * m.mail, sub: '4,000원 × ' + m.mail + '건' });
+    var total = items.reduce(function (a, b) { return a + b.amt; }, 0);
+    return { items: items, total: total };
+  }
+
+  /* ---------------- rendering ---------------- */
+  function rowHtml(r) {
+    var ref = r.ref ? '<span class="ref">' + esc(r.ref) + '</span>' : '';
+    return '<li class="row"><span class="rl">' + esc(r.label) + ref + (r.sub ? '<span class="rs">' + esc(r.sub) + '</span>' : '') + '</span><span class="rv">' + (r.val < 0 ? '-' : '') + fmt(Math.abs(r.val)) + '원</span></li>';
+  }
+
+  var lastDeed = null, lastCert = null, lastMisc = null;
+
+  function renderDeed() {
+    var d = state.deed;
+    var res = computeDeed();
+    lastDeed = res;
+    $('deedTypeHint').textContent = DEED_HINTS[d.type].hint;
+    Array.prototype.forEach.call(document.querySelectorAll('#deedTypes .tile'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-deed-type') === d.type ? 'true' : 'false');
+    });
+    var isFixedMode = (d.type === 'loan' || d.type === 'quasi' || d.type === 'repay' || d.type === 'note');
+    var uncalc = (d.type === 'uncalc') || (d.type === 'general' && d.uncalc);
+    // amount block visibility
+    var amtBlock = $('deedAmount').closest('.amount-row');
+    $('deedAmountTitle').hidden = false;
+    $('deedAmountHint').hidden = false;
+    var hideAmt = (d.type === 'uncalc') || uncalc;
+    amtBlock.hidden = hideAmt;
+    $('deedAmount').parentElement.nextElementSibling.hidden = hideAmt; // words
+    $('deedSlider').hidden = hideAmt;
+    document.querySelectorAll('[data-deed-add],[data-deed-set]').forEach(function (b) { b.parentElement.hidden = hideAmt; });
+
+    var titleMap = { loan: '2. 차용금(원금)', quasi: '2. 잔존채무액', repay: '2. 잔존채무액', note: '2. 약속어음 금액', general: '2. 한쪽 급부 금액(거래금액)', uncalc: '2. 목적가액' };
+    $('deedAmountTitle').textContent = titleMap[d.type];
+    var hintMap = {
+      loan: '이자를 뺀 원금을 입력하세요. 목적가액은 원금의 2배(쌍방 급부 합산)로 계산됩니다.',
+      quasi: '변제하기로 한 잔존채무(이자 제외)를 입력하세요. 목적가액은 2배로 계산됩니다.',
+      repay: '변제하기로 한 잔존채무(이자 제외)를 입력하세요. 목적가액은 2배로 계산됩니다.',
+      note: '어음에 적힌 금액을 입력하세요. 일방(편무) 촉탁으로 금액 그대로 목적가액이 됩니다.',
+      general: '문서에 적힌 금액을 입력하고 아래에서 촉탁 방식을 고르세요. 이혼협의서처럼 가액을 정할 수 없으면 “목적가액을 산정할 수 없음”을 체크하세요.',
+      uncalc: '금액 입력 없이 제13조의 20,000,100원을 기준으로 계산합니다.'
+    };
+    $('deedAmountHint').textContent = hintMap[d.type];
+
+    // mode
+    $('deedModeField').hidden = isFixedMode;
+    $('deed-mode-both').checked = d.mode === 'both';
+    $('deed-mode-oneway').checked = d.mode === 'oneway';
+    $('deedModeNote').textContent = d.type === 'general'
+      ? (d.mode === 'both' ? '쌍방 촉탁(제5조): 양측 급부 가액을 합산하므로 금액 × 2로 계산합니다.' : '일방 촉탁(제6조): 촉탁인의 급부 가액 그대로 계산합니다.')
+      : (d.mode === 'both' ? '쌍방 촉탁(제5조): 양측 급부 가액을 합산하므로 금액 × 2로 계산합니다.' : '일방 촉탁(제6조): 촉탁인의 급부 가액 그대로 계산합니다.');
+    $('deedUncalcRow').hidden = (d.type !== 'general');
+    $('deedUncalc').checked = !!d.uncalc;
+
+    setAmtInput($('deedAmount'), d.amount);
+    $('deedWords').textContent = d.amount > 0 ? wonWords(d.amount) : '금액을 입력하세요';
+    $('deedSlider').value = amtToSlider(d.amount || SLIDER_MIN);
+
+    $('deed-sat').checked = !!d.sat;
+    $('deed-half').checked = !!d.half;
+    $('deed-trip').checked = !!d.trip;
+    $('deedTripRow').hidden = !d.trip;
+    $('deedPagesRow').hidden = !!d.trip;
+    $('deed-trip-short').checked = !d.tripLong;
+    $('deed-trip-long').checked = !!d.tripLong;
+    if ($('deed-pages').value !== String(d.pages)) $('deed-pages').value = d.pages;
+    if ($('deed-pages-2').value !== String(d.pages)) $('deed-pages-2').value = d.pages;
+
+    $('deedResultLabel').textContent = res.name + ' — 예상 수수료';
+    $('deedFee').textContent = fmt(res.total);
+    var html = '<li class="row"><span class="rl">목적가액<span class="rs">' + esc(res.vDesc) + '</span></span><span class="rv">' + fmt(res.v) + '원</span></li>'
+      + res.rows.map(rowHtml).join('')
+      + '<li class="row total"><span class="rl">공정증서 예상 수수료</span><span class="rv">' + fmt(res.total) + '원</span></li>';
+    $('deedRows').innerHTML = html;
+    $('deedNotes').innerHTML = res.notes.map(function (n) { return '<p class="note">· ' + esc(n) + '</p>'; }).join('');
+    setIncludeBtn($('deed-include'), d.include, '공정증서');
+  }
+
+  function renderCert() {
+    var c = state.cert;
+    var res = computeCert();
+    lastCert = res;
+    $('certKindHint').textContent = CERT_HINTS[c.kind];
+    Array.prototype.forEach.call(document.querySelectorAll('#certKinds .tile'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-cert-kind') === c.kind ? 'true' : 'false');
+    });
+    var isGeneral = c.kind === 'general';
+    $('certGeneralCard').hidden = !isGeneral;
+    $('certFaceCard').hidden = c.kind !== 'article';
+    var useCount = ['certcopy', 'trans', 'minutes', 'aptminutes', 'proxy'].indexOf(c.kind) >= 0;
+    $('certCountCard').hidden = !useCount;
+    $('certCopyLangField').hidden = c.kind !== 'certcopy';
+
+    if (useCount) {
+      $('certCountLabel').textContent = CERT_COUNT_LABEL[c.kind] + ' 건수';
+      var descMap = {
+        certcopy: '국문 12,500원 / 외국어 25,000원 (1건 기준) — 원본마다 별도 등부번호·별도 산정(산정 기준 제17조·제18조)',
+        trans: '국문·외국어 번역문 인증 모두 1건 25,000원 (산정 기준 제16조)',
+        minutes: '법인 등기절차에 첨부되는 의사록 인증 1건 30,000원 (제21조②)',
+        aptminutes: '집합건물법 제39조 의사록·제41조 서면결의서 인증 각각 12,000원 (제20조④)',
+        proxy: '위임장 인증 1건 3,000원 (제21조의2)'
+      };
+      $('certCountDesc').textContent = descMap[c.kind];
+      $('certCountUnit').textContent = '건';
+      if ($('cert-count').value !== String(c.count)) $('cert-count').value = c.count;
+    }
+
+    setAmtInput($('certAmount'), c.amount);
+    $('certWords').textContent = c.amount > 0 ? wonWords(c.amount) : '금액을 입력하세요';
+    $('certSlider').value = amtToSlider(c.amount || SLIDER_MIN);
+    $('cert-mode-both').checked = c.mode === 'both';
+    $('cert-mode-oneway').checked = c.mode === 'oneway';
+    $('certAmountHint').textContent = c.mode === 'both'
+      ? '문서에 적힌 금액을 입력하세요. 쌍방 촉탁이면 목적가액 = 금액 × 2(양측 급부 합산, 제5조)로 계산합니다.'
+      : '문서에 적힌 금액을 입력하세요. 일방 촉탁이면 금액 그대로 목적가액이 됩니다(제6조).';
+    $('cert-sworn').checked = !!c.sworn;
+    $('cert-foreign').checked = !!c.foreign;
+
+    setAmtInput($('certFace'), c.face);
+    $('certFaceWords').textContent = c.face > 0 ? wonWords(c.face) : '금액을 입력하세요';
+    $('cert-lang-ko').checked = c.lang !== 'foreign';
+    $('cert-lang-foreign').checked = c.lang === 'foreign';
+
+    $('cert-sat').checked = !!c.sat;
+    $('cert-trip').checked = !!c.trip;
+    $('certTripRow').hidden = !c.trip;
+    $('cert-trip-short').checked = !c.tripLong;
+    $('cert-trip-long').checked = !!c.tripLong;
+
+    $('certResultLabel').textContent = res.name + ' — 예상 수수료';
+    $('certFee').textContent = fmt(res.total);
+    $('certRows').innerHTML = res.rows.map(rowHtml).join('')
+      + '<li class="row total"><span class="rl">' + esc(res.name) + ' 예상 수수료</span><span class="rv">' + fmt(res.total) + '원</span></li>';
+    $('certNotes').innerHTML = res.notes.map(function (n) { return '<p class="note">· ' + esc(n) + '</p>'; }).join('');
+
+    if (res.compare) {
+      $('certCompare').hidden = false;
+      $('cmpDeed').textContent = fmt(res.compare.deed) + '원 (목적가액 ' + fmt(res.compare.v) + '원)';
+      $('cmpCert').textContent = fmt(res.compare.cert) + '원';
+      $('cmpDiff').textContent = fmt(res.compare.diff) + '원 (인증이 더 저렴)';
+    } else {
+      $('certCompare').hidden = true;
+    }
+    setIncludeBtn($('cert-include'), c.include, '사서증서 인증');
+  }
+
+  function renderMisc() {
+    var m = state.misc;
+    var res = computeMisc();
+    lastMisc = res;
+    Object.keys(m).forEach(function (k) {
+      var el = $('misc-' + k);
+      if (el && document.activeElement !== el && el.value !== String(m[k])) el.value = m[k];
+    });
+    $('miscFee').textContent = fmt(res.total);
+    if (!res.items.length) {
+      $('miscRows').innerHTML = '<li class="row"><span class="rl">선택한 부수 항목이 없습니다<span class="rs">위에서 수량을 올리면 내역이 여기에 표시됩니다.</span></span><span class="rv">0원</span></li>';
+    } else {
+      $('miscRows').innerHTML = res.items.map(function (it) {
+        return '<li class="row"><span class="rl">' + esc(it.name) + '<span class="ref">' + esc(it.ref) + '</span><span class="rs">' + esc(it.sub) + '</span></span><span class="rv">' + fmt(it.amt) + '원</span></li>';
+      }).join('') + '<li class="row total"><span class="rl">부수 수수료 합계</span><span class="rv">' + fmt(res.total) + '원</span></li>';
+    }
+  }
+
+  function setIncludeBtn(btn, on, name) {
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = on ? '✓ 견적에 담김 · 누르면 빼기' : '＋ ' + name + ' 견적에 담기';
+  }
+
+  /* ---------------- quote ---------------- */
+  function buildQuote() {
+    var groups = [];
+    if (state.deed.include) {
+      var d = computeDeed();
+      groups.push({ key: 'deed', name: d.name, items: d.rows.map(function (r) { return { label: r.label, ref: r.ref, val: r.val, sub: r.sub }; }), total: d.total, notes: d.notes });
+    }
+    if (state.cert.include) {
+      var c = computeCert();
+      groups.push({ key: 'cert', name: c.name, items: c.rows.map(function (r) { return { label: r.label, ref: r.ref, val: r.val, sub: r.sub }; }), total: c.total, notes: c.notes });
+    }
+    var m = computeMisc();
+    if (m.items.length) groups.push({ key: 'misc', name: '부수 수수료', items: m.items.map(function (r) { return { label: r.name, ref: r.ref, val: r.amt, sub: r.sub }; }), total: m.total, notes: [] });
+    var total = groups.reduce(function (a, g) { return a + g.total; }, 0);
+    return { groups: groups, total: total };
+  }
+
+  function renderQuote() {
+    var q = buildQuote();
+    var host = $('quoteItems');
+    if (!q.groups.length) {
+      host.innerHTML = '<div class="q-empty">아직 담긴 항목이 없습니다.<br>공정증서(기본 포함)나 사서증서 인증·부수 수수료를 입력해 견적에 담아 보세요.</div>';
+    } else {
+      host.innerHTML = q.groups.map(function (g) {
+        var sub = g.items.map(function (it) {
+          return '<li><span>' + esc(it.label) + (it.ref ? ' <span class="ref">' + esc(it.ref) + '</span>' : '') + '</span><span>' + fmt(it.val) + '원</span></li>';
+        }).join('');
+        var remove = g.key === 'misc' ? '' : '<button type="button" class="q-item-x" data-remove="' + g.key + '">빼기</button>';
+        return '<div class="q-group"><div class="q-item-head"><div class="q-item-name">' + esc(g.name) + '</div>' + remove + '<div class="q-item-sum">' + fmt(g.total) + '원</div></div><ul class="q-sub">' + sub + '</ul></div>';
+      }).join('');
+    }
+    $('quoteTotal').textContent = fmt(q.total);
+    $('mbarTotal').textContent = fmt(q.total);
+    var d = new Date();
+    $('quoteDate').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 기준 예상 견적';
+    renderPrintSheet(q);
+  }
+
+  function renderPrintSheet(q) {
+    var d = new Date();
+    var dateStr = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+    var rows = '';
+    q.groups.forEach(function (g) {
+      rows += '<tr class="ps-section"><td colspan="2">' + esc(g.name) + '</td><td class="num">' + fmt(g.total) + '원</td></tr>';
+      g.items.forEach(function (it) {
+        rows += '<tr><td>' + esc(it.label) + (it.sub ? '<br><span style="font-size:8.5pt;color:#555">' + esc(it.sub) + '</span>' : '') + '</td><td class="ref">' + esc(it.ref || '') + '</td><td class="num">' + fmt(it.val) + '원</td></tr>';
+      });
+    });
+    if (!q.groups.length) rows = '<tr><td colspan="3">담긴 항목이 없습니다.</td></tr>';
+    $('printSheet').innerHTML =
+      '<h1 class="ps-title">공증 수수료 예상 견적서</h1>' +
+      '<p class="ps-sub">공증인 수수료 규칙(법무부령 제693호) · 공증수수료 등 산정의 기준 기준</p>' +
+      '<div class="ps-meta"><span>작성일: ' + esc(dateStr) + '</span><span>참고용 예상치 (법률 자문 아님)</span></div>' +
+      '<table class="ps-table"><thead><tr><th style="width:56%">구분 / 항목</th><th style="width:16%">근거 조문</th><th style="width:28%">금액</th></tr></thead><tbody>' + rows +
+      '<tr class="ps-total"><td colspan="2">예상 총액 (10원 미만 절사 · 부가가치세 별도)</td><td class="num">' + fmt(q.total) + '원</td></tr></tbody></table>' +
+      '<p class="ps-note">· 위 금액은 공증인 수수료 규칙(법무부령 제693호, 2010. 2. 5. 일부개정, 2010. 2. 7. 시행)과 공증수수료 등 산정의 기준(2014. 1. 28. 제정)에 따른 참고용 예상치입니다.<br>' +
+      '· 실제 공증사무소의 청구액은 증서 매수, 출장 거리, 부가가치세 과세 여부(면세/과세), 법령 개정, 개별 사안의 목적가액 산정에 따라 달라질 수 있습니다.<br>' +
+      '· 출장 교통비·숙박비 실비는 포함되지 않았습니다(제29조).<br>' +
+      '· 이 견적서는 법률 자문이 아닌 수수료 예상 계산 참고 자료입니다.</p>' +
+      '<div class="ps-sign"><span>작성자: ____________________</span><span>확인일: ' + esc(dateStr) + '</span></div>';
+  }
+
+  function renderAll() {
+    renderDeed();
+    renderCert();
+    renderMisc();
+    renderQuote();
+  }
+
+  /* ---------------- interactions ---------------- */
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false');
+    });
+    ['deed', 'cert', 'misc', 'guide'].forEach(function (k) {
+      $('panel-' + k).hidden = k !== tab;
+    });
+    if (state.view !== 'form') setView('form');
+    save();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function setView(v) {
+    state.view = v;
+    document.body.classList.toggle('view-doc', v === 'doc');
+    document.body.classList.toggle('view-form', v !== 'doc');
+    document.querySelectorAll('.view-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-view') === v ? 'true' : 'false');
+    });
+    $('mbarBtn').textContent = v === 'doc' ? '입력으로 돌아가기' : '견적서 보기';
+    save();
+    if (v === 'doc') window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // amount binders
+  function bindAmount(prefix, obj, key, sliderId) {
+    var input = $(prefix + 'Amount'), slider = $(sliderId);
+    input.addEventListener('input', function () {
+      var v = parseAmt(input.value);
+      obj[key] = v;
+      input.value = v > 0 ? fmt(v) : '';
+      slider.value = amtToSlider(v || SLIDER_MIN);
+      renderAll(); save();
+    });
+    input.addEventListener('blur', function () { setAmtInput(input, obj[key]); });
+    slider.addEventListener('input', function () {
+      var v = sliderToAmt(parseInt(slider.value, 10));
+      obj[key] = v;
+      setAmtInput(input, v);
+      renderAll(); save();
+    });
+    document.querySelectorAll('[data-' + prefix + '-add]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = clamp((obj[key] || 0) + parseInt(b.getAttribute('data-' + prefix + '-add'), 10), 0, 9999999999999);
+        obj[key] = v; setAmtInput(input, v); slider.value = amtToSlider(v || SLIDER_MIN); renderAll(); save();
+      });
+    });
+    document.querySelectorAll('[data-' + prefix + '-set]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = parseInt(b.getAttribute('data-' + prefix + '-set'), 10);
+        obj[key] = v; setAmtInput(input, v); slider.value = amtToSlider(v); renderAll(); save();
+      });
+    });
+  }
+  bindAmount('deed', state.deed, 'amount', 'deedSlider');
+  bindAmount('cert', state.cert, 'amount', 'certSlider');
+
+  // face amount
+  (function () {
+    var input = $('certFace');
+    input.addEventListener('input', function () {
+      var v = parseAmt(input.value); state.cert.face = v; input.value = v > 0 ? fmt(v) : ''; renderAll(); save();
+    });
+    input.addEventListener('blur', function () { setAmtInput(input, state.cert.face); });
+    document.querySelectorAll('[data-face-set]').forEach(function (b) {
+      b.addEventListener('click', function () { state.cert.face = parseInt(b.getAttribute('data-face-set'), 10); setAmtInput(input, state.cert.face); renderAll(); save(); });
+    });
+  })();
+
+  // deed tabs & options
+  document.querySelectorAll('#deedTypes .tile').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-deed-type');
+      state.deed.type = t;
+      if (t === 'loan' || t === 'quasi' || t === 'repay') state.deed.mode = 'both';
+      if (t === 'note') state.deed.mode = 'oneway';
+      if (t !== 'general') state.deed.uncalc = false;
+      renderAll(); save();
+    });
+  });
+  $('deed-mode-both').addEventListener('change', function () { state.deed.mode = 'both'; renderAll(); save(); });
+  $('deed-mode-oneway').addEventListener('change', function () { state.deed.mode = 'oneway'; renderAll(); save(); });
+  $('deedUncalc').addEventListener('change', function () { state.deed.uncalc = $('deedUncalc').checked; renderAll(); save(); });
+  $('deed-sat').addEventListener('change', function () { state.deed.sat = $('deed-sat').checked; renderAll(); save(); });
+  $('deed-half').addEventListener('change', function () { state.deed.half = $('deed-half').checked; renderAll(); save(); });
+  $('deed-trip').addEventListener('change', function () { state.deed.trip = $('deed-trip').checked; renderAll(); save(); });
+  $('deed-trip-short').addEventListener('change', function () { state.deed.tripLong = false; renderAll(); save(); });
+  $('deed-trip-long').addEventListener('change', function () { state.deed.tripLong = true; renderAll(); save(); });
+  function bindPages(el) {
+    el.addEventListener('input', function () {
+      var n = parseInt(el.value, 10); if (isNaN(n) || n < 1) n = 1; if (n > 99) n = 99;
+      state.deed.pages = n; renderAll(); save();
+    });
+    el.addEventListener('blur', function () { el.value = state.deed.pages; });
+  }
+  bindPages($('deed-pages')); bindPages($('deed-pages-2'));
+  $('deed-include').addEventListener('click', function () {
+    state.deed.include = !state.deed.include; renderAll(); save();
+    toast(state.deed.include ? '공정증서를 견적에 담았습니다' : '공정증서를 견적에서 뺐습니다');
+  });
+
+  // cert
+  document.querySelectorAll('#certKinds .tile').forEach(function (b) {
+    b.addEventListener('click', function () { state.cert.kind = b.getAttribute('data-cert-kind'); renderAll(); save(); });
+  });
+  $('cert-mode-both').addEventListener('change', function () { state.cert.mode = 'both'; renderAll(); save(); });
+  $('cert-mode-oneway').addEventListener('change', function () { state.cert.mode = 'oneway'; renderAll(); save(); });
+  $('cert-sworn').addEventListener('change', function () { state.cert.sworn = $('cert-sworn').checked; renderAll(); save(); });
+  $('cert-foreign').addEventListener('change', function () { state.cert.foreign = $('cert-foreign').checked; renderAll(); save(); });
+  $('cert-lang-ko').addEventListener('change', function () { state.cert.lang = 'ko'; renderAll(); save(); });
+  $('cert-lang-foreign').addEventListener('change', function () { state.cert.lang = 'foreign'; renderAll(); save(); });
+  $('cert-sat').addEventListener('change', function () { state.cert.sat = $('cert-sat').checked; renderAll(); save(); });
+  $('cert-trip').addEventListener('change', function () { state.cert.trip = $('cert-trip').checked; renderAll(); save(); });
+  $('cert-trip-short').addEventListener('change', function () { state.cert.tripLong = false; renderAll(); save(); });
+  $('cert-trip-long').addEventListener('change', function () { state.cert.tripLong = true; renderAll(); save(); });
+  $('cert-count').addEventListener('input', function () {
+    var n = parseInt($('cert-count').value, 10); if (isNaN(n) || n < 1) n = 1; if (n > 99) n = 99;
+    state.cert.count = n; renderAll(); save();
+  });
+  $('cert-count').addEventListener('blur', function () { $('cert-count').value = state.cert.count; });
+  document.querySelectorAll('[data-cert-count-step]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var n = clamp((state.cert.count || 1) + parseInt(b.getAttribute('data-cert-count-step'), 10), 1, 99);
+      state.cert.count = n; $('cert-count').value = n; renderAll(); save();
+    });
+  });
+  $('cert-include').addEventListener('click', function () {
+    state.cert.include = !state.cert.include; renderAll(); save();
+    toast(state.cert.include ? '사서증서 인증을 견적에 담았습니다' : '사서증서 인증을 견적에서 뺐습니다');
+  });
+
+  // misc
+  document.querySelectorAll('[data-misc-stepper], .qty-btn[data-misc-step]').forEach(function (b) {
+    if (!b.getAttribute('data-misc-step')) return;
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-misc'), d = parseInt(b.getAttribute('data-misc-step'), 10);
+      var max = (k === 'proxy' || k === 'fact' || k === 'mail') ? 99 : 999;
+      var cur = state.misc[k] || 0;
+      var next = clamp(cur + d, 0, max);
+      state.misc[k] = next;
+      $('misc-' + k).value = next;
+      renderAll(); save();
+    });
+  });
+  Object.keys(state.misc).forEach(function (k) {
+    var el = $('misc-' + k); if (!el) return;
+    el.addEventListener('input', function () {
+      var n = parseInt(el.value, 10); if (isNaN(n) || n < 0) n = 0;
+      var max = (k === 'proxy' || k === 'fact' || k === 'mail') ? 99 : 999;
+      if (n > max) n = max;
+      state.misc[k] = n; renderAll(); save();
+    });
+    el.addEventListener('blur', function () { el.value = state.misc[k] || 0; });
+  });
+
+  // quote remove buttons
+  $('quoteItems').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-remove]');
+    if (!b) return;
+    var k = b.getAttribute('data-remove');
+    if (k === 'deed') state.deed.include = false;
+    if (k === 'cert') state.cert.include = false;
+    renderAll(); save();
+  });
+  $('btnClearQuote').addEventListener('click', function () {
+    state.deed.include = false; state.cert.include = false;
+    Object.keys(state.misc).forEach(function (k) { state.misc[k] = 0; });
+    renderAll(); save(); toast('견적을 비웠습니다');
+  });
+  $('btnGoCert').addEventListener('click', function () { switchTab('cert'); });
+
+  // copy
+  function buildCopyText() {
+    var q = buildQuote();
+    var d = new Date();
+    var lines = [];
+    lines.push('[공증 수수료 예상 견적]');
+    lines.push('작성일: ' + d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일');
+    if (!q.groups.length) lines.push('(담긴 항목이 없습니다)');
+    q.groups.forEach(function (g) {
+      lines.push('');
+      lines.push('■ ' + g.name + ' — ' + fmt(g.total) + '원');
+      g.items.forEach(function (it) {
+        lines.push('  - ' + it.label + (it.ref ? ' (' + it.ref + ')' : '') + ': ' + fmt(it.val) + '원' + (it.sub ? '  [' + it.sub + ']' : ''));
+      });
+    });
+    lines.push('');
+    lines.push('예상 총액: ' + fmt(q.total) + '원 (10원 미만 절사 · 부가가치세 별도)');
+    lines.push('※ 공증인 수수료 규칙(법무부령 제693호) 기준 참고용 예상치이며, 실제 청구액은 증서 매수·출장 거리·부가가치세 과세 여부·법령 개정에 따라 달라질 수 있습니다.');
+    return lines.join('\n');
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  $('btnCopy').addEventListener('click', function () {
+    copyText(buildCopyText()).then(function (ok) { toast(ok ? '견적을 복사했습니다' : '복사에 실패했습니다 — 인쇄/PDF를 이용하세요'); });
+  });
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+
+  // tabs & views
+  document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); }); });
+  document.querySelectorAll('.view-btn').forEach(function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-view')); }); });
+  $('mbarBtn').addEventListener('click', function () { setView(state.view === 'doc' ? 'form' : 'doc'); });
+
+  // header actions
+  $('btnExample').addEventListener('click', function () {
+    var f = defaultState();
+    Object.assign(state.deed, f.deed);
+    Object.assign(state.cert, f.cert);
+    Object.assign(state.misc, f.misc);
+    state.cert.include = true;
+    state.misc.conf = 1; state.misc.copy500 = 4;
+    switchTab('deed'); renderAll(); save();
+    toast('예시를 불러왔습니다');
+  });
+  $('btnReset').addEventListener('click', function () {
+    var f = defaultState();
+    Object.assign(state.deed, f.deed);
+    Object.assign(state.cert, f.cert);
+    Object.assign(state.misc, f.misc);
+    state.checks = {};
+    switchTab('deed'); renderPrep(); renderAll(); save(); toast('입력값을 초기화했습니다');
+  });
+
+  /* ---------------- 준비물 체크리스트 ---------------- */
+  var PREP_ITEMS = [
+    ['id', '신분증 (주민등록증 · 운전면허증 · 여권)', '모든 공증 공통 — 본인 확인용'],
+    ['seal', '도장 (본인 인감도장 · 서명도 가능)', '공증인 앞에서 서명 또는 날인'],
+    ['proxy', '대리인 위임 시: 위임장 + 인감증명서 + 대리인 신분증', '선서인증은 대리 촉탁 불가(공증인법 제57조의2③)'],
+    ['draft', '계약서 초안 또는 인증받을 문서 원본', '공정증서는 초안을 바탕으로 공증인이 증서를 작성'],
+    ['terms', '금액 · 이자 · 변제기일 · 변제방법 정리', '이자는 목적가액에 넣지 않습니다(제12조)'],
+    ['party', '상대방 인적사항 (성명 · 주민등록상 주소)', '쌍방 촉탁이면 상대방도 함께 방문'],
+    ['guarantor', '연대보증인 동의 (있는 경우)', '연대보증 가액은 목적가액에 합산하지 않습니다'],
+    ['collateral', '담보 제공 관련 서류 (있는 경우: 등기사항전부증명서 등)', '담보목적물 가액은 합산하지 않습니다(산정 기준 제10조②)'],
+    ['note', '약속어음: 어음용지 · 금액 · 지급기일 · 지급지', '공증인법 제56조의2 — 어음·수표에 강제집행 인낙 취지 기재'],
+    ['accused', '상대방 신분증 사본 또는 인적사항', '문서 작성에 필요'],
+    ['corp', '법인: 법인등기부등본 · 법인 인감증명서 · 정관 · 법인인감도장 · 대표자 신분증', '의사록 인증 시 주주총회·이사회 의사록 원본'],
+    ['minutes', '법인 의사록 원본 (등기 첨부용)', '의결 절차·내용을 확인하는 인증(공증인법 제66조의2)'],
+    ['foreign', '외국어 문서: 번역문 (필요 시 번역문 인증)', '외국어 사서증서는 인증 수수료 2배(제20조③)'],
+    ['copy', '정본·등본이 필요한 부수 (몇 통 필요한지)', '1장 500원 — 청구자가 직접 써서 서명날인만 받으면 200원'],
+    ['divorce', '이혼협의서: 협의서 원본 + 양측 신분증·도장', '위자료·재산분할액이 없으면 목적가액 산정 불가(제13조)'],
+    ['pay', '수수료 결제 수단', '계산서에는 조문별 계산 근거가 적힙니다(제36조②)']
+  ];
+  function renderPrep() {
+    var host = $('prepList');
+    host.innerHTML = PREP_ITEMS.map(function (it) {
+      var on = !!state.checks[it[0]];
+      return '<label class="check-item"><input type="checkbox" data-chk="' + it[0] + '"' + (on ? ' checked' : '') + '><span class="check-box"></span><span class="check-text">' + esc(it[1]) + '<small>' + esc(it[2]) + '</small></span></label>';
+    }).join('');
+    var n = PREP_ITEMS.filter(function (it) { return state.checks[it[0]]; }).length;
+    $('chkCount').textContent = n + ' / ' + PREP_ITEMS.length;
+    $('chkBar').style.width = Math.round(n / PREP_ITEMS.length * 100) + '%';
+    host.querySelectorAll('input[data-chk]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        state.checks[el.getAttribute('data-chk')] = el.checked;
+        var c = PREP_ITEMS.filter(function (it) { return state.checks[it[0]]; }).length;
+        $('chkCount').textContent = c + ' / ' + PREP_ITEMS.length;
+        $('chkBar').style.width = Math.round(c / PREP_ITEMS.length * 100) + '%';
+        save();
+      });
+    });
+  }
+
+  /* ---------------- init ---------------- */
+  load();
+  renderPrep();
+  // reflect loaded state into DOM radios
+  if (state.deed.mode) { $('deed-mode-both').checked = state.deed.mode === 'both'; $('deed-mode-oneway').checked = state.deed.mode === 'oneway'; }
+  if (state.cert.mode) { $('cert-mode-both').checked = state.cert.mode === 'both'; $('cert-mode-oneway').checked = state.cert.mode === 'oneway'; }
+  ['deed', 'cert', 'misc'].forEach(function (k) { $('panel-' + k).hidden = state.tab !== k; });
+  $('panel-guide').hidden = state.tab !== 'guide';
+  document.querySelectorAll('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === state.tab ? 'true' : 'false'); });
+  setView(state.view === 'doc' ? 'doc' : 'form');
+  renderAll();
+
+  // expose for automated verification
+  window.__notaryCalc = {
+    deedFee: deedFee, deedRaw: deedRaw, articleFee: articleFee,
+    computeDeed: computeDeed, computeCert: computeCert, computeMisc: computeMisc, buildQuote: buildQuote
+  };
+})();
+</script>
+</body>
+</html>

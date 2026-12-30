@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>무료 도구 — 베스트 이슈</title>
+<meta name="description" content="베스트 이슈 무료 도구 모음. 설치 없이 브라우저에서 바로 쓰는 법률·생활 계산기와 서식 작성기 21종. 광고·회원가입 없음.">
+<link rel="canonical" href="https://bestissue.kr/apps/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="베스트 이슈">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="무료 도구 — 베스트 이슈">
+<meta property="og:description" content="설치 없이 브라우저에서 바로 쓰는 법률·생활 계산기와 서식 작성기 21종. 광고·회원가입 없음.">
+<meta property="og:url" content="https://bestissue.kr/apps/">
+<meta property="og:image" content="https://bestissue.kr/og-bestissue.png?v=2">
+<meta name="theme-color" content="#0F1216">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
+<link rel="icon" href="../favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=2">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --bg-2: #F5F6F8;
+    --surface: #FFFFFF;
+    --ink: #14161A;
+    --ink-2: #3F4552;
+    --ink-3: #68707E;
+    --line: #E1E4E9;
+    --line-2: #ECEEF2;
+    --accent: #D62B2B;
+    --accent-bg: #FDECEC;
+    --seg-on-bg: #14161A;
+    --seg-on-ink: #FFFFFF;
+    --card-shadow: 0 10px 26px -16px rgba(10, 16, 30, .28);
+    --topbar-bg: rgba(255, 255, 255, .88);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F1216;
+      --bg-2: #14181E;
+      --surface: #151A21;
+      --ink: #ECEFF4;
+      --ink-2: #B7BECB;
+      --ink-3: #8791A0;
+      --line: #252B34;
+      --line-2: #1D222A;
+      --accent: #FF6B5E;
+      --accent-bg: rgba(255, 107, 94, .14);
+      --seg-on-bg: #ECEFF4;
+      --seg-on-ink: #0F1216;
+      --card-shadow: 0 14px 34px -18px rgba(0, 0, 0, .85);
+      --topbar-bg: rgba(15, 18, 22, .88);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F1216;
+    --bg-2: #14181E;
+    --surface: #151A21;
+    --ink: #ECEFF4;
+    --ink-2: #B7BECB;
+    --ink-3: #8791A0;
+    --line: #252B34;
+    --line-2: #1D222A;
+    --accent: #FF6B5E;
+    --accent-bg: rgba(255, 107, 94, .14);
+    --seg-on-bg: #ECEFF4;
+    --seg-on-ink: #0F1216;
+    --card-shadow: 0 14px 34px -18px rgba(0, 0, 0, .85);
+    --topbar-bg: rgba(15, 18, 22, .88);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  body.viewing { overflow: hidden; }
+
+  /* ── 상단 바 ─────────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--topbar-bg);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-in {
+    max-width: 1160px; margin: 0 auto; padding: 0 16px;
+    min-height: 56px; display: flex; align-items: center; gap: 10px;
+  }
+  .brand {
+    flex: none; display: inline-flex; align-items: center; gap: 2px;
+    font-size: 18px; font-weight: 800; letter-spacing: -.03em;
+    color: var(--ink); text-decoration: none; white-space: nowrap;
+    padding: 6px 4px; border-radius: 6px;
+  }
+  .brand em { font-style: normal; color: var(--accent); }
+  .brand .arrow { color: var(--ink-3); margin-right: 3px; font-weight: 700; }
+  .brand:hover { opacity: .78; }
+  .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .search {
+    flex: 1 1 auto; max-width: 420px; margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+    height: 40px; padding: 0 4px 0 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--ink-3);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .search:focus-within { border-color: var(--ink-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 10%, transparent); }
+  .search input {
+    flex: 1 1 auto; min-width: 0; height: 38px; border: 0; outline: 0;
+    background: transparent; font-size: 14px; color: var(--ink);
+  }
+  .search input::placeholder { color: var(--ink-3); }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search .clear {
+    flex: none; width: 34px; height: 36px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--ink-2);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+  .search .clear:hover { background: var(--bg-2); }
+  .theme-btn {
+    flex: none; width: 40px; height: 40px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface);
+    display: inline-grid; place-items: center; font-size: 17px; line-height: 1;
+    transition: background-color .15s ease, transform .12s ease-out;
+  }
+  .theme-btn:hover { background: var(--bg-2); }
+  .theme-btn:active { transform: scale(.94); }
+  .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 26px 16px 44px; }
+
+  /* ── 히어로 ─────────────────────────────── */
+  .hero { margin: 4px 0 18px; }
+  .eyebrow {
+    display: inline-block; margin: 0; padding: 4px 10px; border-radius: 999px;
+    background: var(--accent-bg); color: var(--accent);
+    font-size: 12px; font-weight: 800; letter-spacing: -.01em;
+  }
+  .hero h1 {
+    margin: 10px 0 0; font-size: clamp(24px, 4.4vw, 32px); font-weight: 800;
+    letter-spacing: -.035em; line-height: 1.22; text-wrap: balance;
+  }
+  .hero .lead { margin: 8px 0 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+  .hero .notice {
+    margin: 9px 0 0; color: var(--ink-3); font-size: 12.8px; line-height: 1.5;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  }
+  .hero .notice b { color: var(--ink-2); font-weight: 700; }
+  .hero .notice .sep { color: var(--line); }
+
+  /* ── 분류 탭 ─────────────────────────────── */
+  .tabs {
+    display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; margin: 6px 0 12px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: none; height: 36px; padding: 0 13px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+    font-size: 13.5px; font-weight: 700; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .tab:hover { border-color: var(--ink-3); color: var(--ink); }
+  .tab .n { font-size: 11.5px; font-weight: 700; opacity: .62; }
+  .tab.on { background: var(--seg-on-bg); color: var(--seg-on-ink); border-color: var(--seg-on-bg); }
+  .tab.on .n { opacity: .7; }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .result-line {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    margin: 0 2px 10px; color: var(--ink-3); font-size: 12.5px; font-weight: 600;
+  }
+  .result-line .hint { font-weight: 600; }
+
+  /* ── 카드 그리드 ─────────────────────────── */
+  .grid {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  }
+  @media (max-width: 559px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  }
+  a.card {
+    display: flex; flex-direction: column; gap: 9px;
+    padding: 16px; border-radius: 16px;
+    border: 1px solid var(--line); background: var(--surface);
+    color: inherit; text-decoration: none;
+    transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+  }
+  a.card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--ink) 32%, var(--line));
+    box-shadow: var(--card-shadow);
+  }
+  a.card:active { transform: translateY(0); }
+  a.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card-top { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .ico {
+    flex: none; width: 42px; height: 42px; border-radius: 12px;
+    background: var(--bg-2); display: grid; place-items: center;
+    font-size: 21px; line-height: 1;
+  }
+  .name { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
+  .desc { margin: 0; color: var(--ink-2); font-size: 12.8px; line-height: 1.55; flex: 1 1 auto; }
+  .card-foot { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .cat-tag {
+    font-size: 11px; font-weight: 700; color: var(--ink-3); background: var(--bg-2);
+    border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+  }
+  .open-hint { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+  .empty {
+    margin: 6px 0 0; padding: 44px 14px; border: 1px dashed var(--line); border-radius: 16px;
+    text-align: center; color: var(--ink-3); font-size: 14px; line-height: 1.6;
+  }
+  .empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+
+  footer.foot {
+    margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    color: var(--ink-3); font-size: 12px;
+  }
+  footer.foot a { color: var(--ink-3); text-decoration: none; }
+  footer.foot a:hover { color: var(--ink); text-decoration: underline; }
+  footer.foot .links { display: inline-flex; gap: 10px; }
+
+  /* ── 앱 뷰어 (전체 화면 오버레이) ─────────── */
+  .viewer {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+  .vbar {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    min-height: 52px; padding: 6px 10px;
+    border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .vbtn {
+    flex: none; height: 38px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background-color .15s ease;
+  }
+  .vbtn:hover { background: var(--bg-2); }
+  .vbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vbtn.x { width: 38px; padding: 0; }
+  .vbtn[aria-pressed="true"] { background: var(--seg-on-bg); color: var(--seg-on-ink); border-color: var(--seg-on-bg); }
+  .vtitle {
+    flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px;
+    font-size: 14.5px; font-weight: 800; letter-spacing: -.02em;
+  }
+  .vtitle .vi { flex: none; font-size: 18px; line-height: 1; }
+  .vtitle .vt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vactions { flex: none; display: flex; align-items: center; gap: 6px; }
+  .only-narrow { display: none; }
+  .viewer iframe {
+    flex: 1 1 auto; width: 100%; min-height: 0; border: 0; display: block; background: var(--bg);
+  }
+  .viewer.bare .vbar { display: none; }
+  .bare-exit {
+    position: fixed; top: 10px; right: 10px; z-index: 110;
+    height: 36px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: var(--ink); font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
+    opacity: .45; transition: opacity .15s ease;
+  }
+  .bare-exit:hover, .bare-exit:focus-visible { opacity: 1; }
+
+  @media (max-width: 640px) {
+    .topbar-in { flex-wrap: wrap; padding: 6px 12px 8px; gap: 6px; }
+    .search { order: 5; flex: 1 1 100%; max-width: none; margin-left: 0; }
+    .theme-btn { margin-left: auto; }
+    .wrap { padding: 18px 12px 36px; }
+    .hero h1 { margin-top: 8px; }
+    .vbar { padding: 6px 8px; gap: 6px; min-height: 50px; }
+    .vbtn { height: 36px; padding: 0 9px; font-size: 12.5px; }
+    .vbtn.x { width: 36px; }
+    .only-wide { display: none; }
+    .only-narrow { display: inline; }
+    .result-line .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/" aria-label="베스트 이슈 홈으로 돌아가기"><span class="arrow" aria-hidden="true">←</span>베스트 <em>이슈</em></a>
+    <label class="search">
+      <span aria-hidden="true" style="font-size:15px">🔎</span>
+      <input id="searchInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="앱 이름·기능 검색 (예: 고소장, 양육비, 부가세)" aria-label="무료 도구 검색">
+      <button id="searchClear" class="clear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+    </label>
+    <button id="themeBtn" class="theme-btn" type="button" aria-label="다크 모드로 보기" title="다크 모드로 보기">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">무료 도구함</p>
+    <h1>🧰 베스트 이슈 무료 도구</h1>
+    <p class="lead">설치 없이 브라우저에서 바로 쓰는 법률·생활 계산기와 서식 작성기 21종.</p>
+    <p class="notice"><b>광고·회원가입 없음</b><span class="sep" aria-hidden="true">|</span>입력한 내용은 서버로 전송되지 않고 내 브라우저에서만 처리됩니다.</p>
+  </section>
+
+  <nav id="tabs" class="tabs" role="tablist" aria-label="도구 분류">
+    <button class="tab on" type="button" role="tab" data-cat="all" aria-selected="true" tabindex="0">전체 <span class="n">21</span></button>
+    <button class="tab" type="button" role="tab" data-cat="criminal" aria-selected="false" tabindex="-1">형사·고소 <span class="n">6</span></button>
+    <button class="tab" type="button" role="tab" data-cat="family" aria-selected="false" tabindex="-1">이혼·가사 <span class="n">2</span></button>
+    <button class="tab" type="button" role="tab" data-cat="civil" aria-selected="false" tabindex="-1">민사·금전 <span class="n">7</span></button>
+    <button class="tab" type="button" role="tab" data-cat="life" aria-selected="false" tabindex="-1">생활·업무 <span class="n">6</span></button>
+  </nav>
+
+  <div class="result-line">
+    <span id="resultCount" role="status" aria-live="polite">전체 21개</span>
+    <span class="hint">카드를 누르면 이 화면에서 바로 열립니다</span>
+  </div>
+
+  <div id="grid" class="grid">
+    <a class="card" href="./complaint-builder/index.html" data-slug="complaint-builder" data-cat="criminal" data-search="고소장 자동 작성기 사건 경위와 범죄일람표까지 표준 형식으로 고소장을 정리합니다. 고소장 범죄일람표 고소 고발 형사 작성기 형사·고소 complaint-builder">
+      <span class="card-top"><span class="ico" aria-hidden="true">📝</span><span class="name">고소장 자동 작성기</span></span>
+      <span class="desc">사건 경위와 범죄일람표까지 표준 형식으로 고소장을 정리합니다.</span>
+      <span class="card-foot"><span class="cat-tag">형사·고소</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./criminal-plea-builder/index.html" data-slug="criminal-plea-builder" data-cat="criminal" data-search="반성문·탄원서 자동 작성기 반성문·선처 탄원서·엄벌탄원서를 질문에 답하듯 작성합니다. 반성문 탄원서 선처 엄벌 양형 형사 작성기 형사·고소 criminal-plea-builder">
+      <span class="card-top"><span class="ico" aria-hidden="true">✍️</span><span class="name">반성문·탄원서 자동 작성기</span></span>
+      <span class="desc">반성문·선처 탄원서·엄벌탄원서를 질문에 답하듯 작성합니다.</span>
+      <span class="card-foot"><span class="cat-tag">형사·고소</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./cyber-defamation-helper/index.html" data-slug="cyber-defamation-helper" data-cat="criminal" data-search="악플·모욕·명예훼손 고소 진단기 특정성·공연성 자가진단, 모욕 6개월 d-day, 고소장·채증까지 한 번에. 악플 모욕 명예훼손 사이버 명예훼손 고소 채증 진단기 형사·고소 cyber-defamation-helper">
+      <span class="card-top"><span class="ico" aria-hidden="true">🛡️</span><span class="name">악플·모욕·명예훼손 고소 진단기</span></span>
+      <span class="desc">특정성·공연성 자가진단, 모욕 6개월 D-day, 고소장·채증까지 한 번에.</span>
+      <span class="card-foot"><span class="cat-tag">형사·고소</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./sentencing-estimator/index.html" data-slug="sentencing-estimator" data-cat="criminal" data-search="공소장 예상 형량 계산기 공소장을 분석해 2026 양형기준 권고 형량과 양형자료·변론 전략까지. 공소장 형량 양형기준 양형 계산기 형사·고소 sentencing-estimator">
+      <span class="card-top"><span class="ico" aria-hidden="true">📜</span><span class="name">공소장 예상 형량 계산기</span></span>
+      <span class="desc">공소장을 분석해 2026 양형기준 권고 형량과 양형자료·변론 전략까지.</span>
+      <span class="card-foot"><span class="cat-tag">형사·고소</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./fraud-phishing-helper/index.html" data-slug="fraud-phishing-helper" data-cat="criminal" data-search="사기·보이스피싱 피해 대응 &amp; 배상명령 신청서 피해 유형별 골든타임 대응, 배상명령 신청서, 지급정지 안내문, 피해 내역 정리표. 사기 보이스피싱 피싱 배상명령 지급정지 피해 작성기 형사·고소 fraud-phishing-helper">
+      <span class="card-top"><span class="ico" aria-hidden="true">🚨</span><span class="name">사기·보이스피싱 피해 대응 &amp; 배상명령 신청서</span></span>
+      <span class="desc">피해 유형별 골든타임 대응, 배상명령 신청서, 지급정지 안내문, 피해 내역 정리표.</span>
+      <span class="card-foot"><span class="cat-tag">형사·고소</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./traffic-dui-calculator/index.html" data-slug="traffic-dui-calculator" data-cat="criminal" data-search="교통사고·음주운전 예상 계산기 합의금 비교와 음주운전 처벌·면허 처분, 구제 절차까지. 교통사고 음주운전 합의금 면허 처벌 계산기 형사·고소 traffic-dui-calculator">
+      <span class="card-top"><span class="ico" aria-hidden="true">🚗</span><span class="name">교통사고·음주운전 예상 계산기</span></span>
+      <span class="desc">합의금 비교와 음주운전 처벌·면허 처분, 구제 절차까지.</span>
+      <span class="card-foot"><span class="cat-tag">형사·고소</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./divorce-calculator/index.html" data-slug="divorce-calculator" data-cat="family" data-search="이혼 재산분할·양육비 계산기 재산분할·양육비·위자료 모의 계산과 상담 요약 복사. 이혼 재산분할 양육비 위자료 계산기 이혼·가사 divorce-calculator">
+      <span class="card-top"><span class="ico" aria-hidden="true">💔</span><span class="name">이혼 재산분할·양육비 계산기</span></span>
+      <span class="desc">재산분할·양육비·위자료 모의 계산과 상담 요약 복사.</span>
+      <span class="card-foot"><span class="cat-tag">이혼·가사</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./sangjan-suit-builder/index.html" data-slug="sangjan-suit-builder" data-cat="family" data-search="상간녀·상간남 위자료 청구 소장 작성기 부정행위 증거 정리부터 소장 자동 완성, 위자료 참고 범위, 인지대·송달료 계산까지. 상간 상간녀 상간남 위자료 소장 불륜 작성기 이혼·가사 sangjan-suit-builder">
+      <span class="card-top"><span class="ico" aria-hidden="true">💌</span><span class="name">상간녀·상간남 위자료 청구 소장 작성기</span></span>
+      <span class="desc">부정행위 증거 정리부터 소장 자동 완성, 위자료 참고 범위, 인지대·송달료 계산까지.</span>
+      <span class="card-foot"><span class="cat-tag">이혼·가사</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./lease-deposit-helper/index.html" data-slug="lease-deposit-helper" data-cat="civil" data-search="전세·보증금 반환 자가진단 깡통전세 위험도, 대항력, 해지통지 d-day, 내용증명까지 한 번에. 전세 보증금 월세 임대차 깡통전세 내용증명 진단기 민사·금전 lease-deposit-helper">
+      <span class="card-top"><span class="ico" aria-hidden="true">🏠</span><span class="name">전세·보증금 반환 자가진단</span></span>
+      <span class="desc">깡통전세 위험도, 대항력, 해지통지 D-day, 내용증명까지 한 번에.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./payment-order-builder/index.html" data-slug="payment-order-builder" data-cat="civil" data-search="지급명령 자동 작성기 미수금·대여금·보증금, 서류만으로 받는 지급명령. 지급명령 미수금 대여금 보증금 소송 작성기 민사·금전 payment-order-builder">
+      <span class="card-top"><span class="ico" aria-hidden="true">⚖️</span><span class="name">지급명령 자동 작성기</span></span>
+      <span class="desc">미수금·대여금·보증금, 서류만으로 받는 지급명령.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./labor-wage-builder/index.html" data-slug="labor-wage-builder" data-cat="civil" data-search="임금체불·퇴직금 계산 &amp; 진정서 퇴직금·주휴·연차·해고예고수당, 연 20% 지연이자, 고용노동부 진정서까지. 임금체불 퇴직금 진정서 해고 노동 계산기 민사·금전 labor-wage-builder">
+      <span class="card-top"><span class="ico" aria-hidden="true">💼</span><span class="name">임금체불·퇴직금 계산 &amp; 진정서</span></span>
+      <span class="desc">퇴직금·주휴·연차·해고예고수당, 연 20% 지연이자, 고용노동부 진정서까지.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./industrial-accident-calculator/index.html" data-slug="industrial-accident-calculator" data-cat="civil" data-search="산재 보상금 예상 계산기 휴업·장해·유족급여 예상 계산과 산재 신청·불승인 대응 가이드. 산재 산업재해 보상금 장해 유족급여 계산기 민사·금전 industrial-accident-calculator">
+      <span class="card-top"><span class="ico" aria-hidden="true">🦺</span><span class="name">산재 보상금 예상 계산기</span></span>
+      <span class="desc">휴업·장해·유족급여 예상 계산과 산재 신청·불승인 대응 가이드.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./inheritance-calculator/index.html" data-slug="inheritance-calculator" data-cat="civil" data-search="상속분·유류분 계산 &amp; 한정승인 법정상속분·유류분 반환청구액 계산, 상속포기·한정승인 3개월 시한 관리. 상속 상속분 유류분 한정승인 상속포기 계산기 민사·금전 inheritance-calculator">
+      <span class="card-top"><span class="ico" aria-hidden="true">🏛️</span><span class="name">상속분·유류분 계산 &amp; 한정승인</span></span>
+      <span class="desc">법정상속분·유류분 반환청구액 계산, 상속포기·한정승인 3개월 시한 관리.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./debt-relief-calculator/index.html" data-slug="debt-relief-calculator" data-cat="civil" data-search="개인회생·파산 변제금 계산기 예상 월 변제금·탕감률 자가진단과 신청 절차 안내. 개인회생 파산 변제금 빚 채무 계산기 민사·금전 debt-relief-calculator">
+      <span class="card-top"><span class="ico" aria-hidden="true">📉</span><span class="name">개인회생·파산 변제금 계산기</span></span>
+      <span class="desc">예상 월 변제금·탕감률 자가진단과 신청 절차 안내.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./provisional-relief/index.html" data-slug="provisional-relief" data-cat="civil" data-search="가압류·가처분 신청서 작성기 보전처분 신청서 초안, 비용·담보 계산, 첨부서류 체크리스트. 가압류 가처분 보전처분 신청서 작성기 민사·금전 provisional-relief">
+      <span class="card-top"><span class="ico" aria-hidden="true">📌</span><span class="name">가압류·가처분 신청서 작성기</span></span>
+      <span class="desc">보전처분 신청서 초안, 비용·담보 계산, 첨부서류 체크리스트.</span>
+      <span class="card-foot"><span class="cat-tag">민사·금전</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./life-legal-builder/index.html" data-slug="life-legal-builder" data-cat="life" data-search="생활법률 서식 자동 작성기 내용증명·차용증·합의서를 질문에 답하듯 작성합니다. 내용증명 차용증 합의서 서식 생활법률 작성기 생활·업무 life-legal-builder">
+      <span class="card-top"><span class="ico" aria-hidden="true">📑</span><span class="name">생활법률 서식 자동 작성기</span></span>
+      <span class="desc">내용증명·차용증·합의서를 질문에 답하듯 작성합니다.</span>
+      <span class="card-foot"><span class="cat-tag">생활·업무</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./notary-fee-calculator/index.html" data-slug="notary-fee-calculator" data-cat="life" data-search="공증 수수료 계산기 공정증서·사서증서 인증·부수 수수료를 조문 그대로 실시간 계산. 공증 공정증서 수수료 인증 계산기 생활·업무 notary-fee-calculator">
+      <span class="card-top"><span class="ico" aria-hidden="true">🖋️</span><span class="name">공증 수수료 계산기</span></span>
+      <span class="desc">공정증서·사서증서 인증·부수 수수료를 조문 그대로 실시간 계산.</span>
+      <span class="card-foot"><span class="cat-tag">생활·업무</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./pdf-toolkit/index.html" data-slug="pdf-toolkit" data-cat="life" data-search="pdf·이미지 문서 도구 사진을 한 pdf로 묶고, 서명·도장을 얹고, 용량과 크기를 줄입니다. pdf 이미지 사진 변환 서명 도장 압축 문서 도구 생활·업무 pdf-toolkit">
+      <span class="card-top"><span class="ico" aria-hidden="true">🖼️</span><span class="name">PDF·이미지 문서 도구</span></span>
+      <span class="desc">사진을 한 PDF로 묶고, 서명·도장을 얹고, 용량과 크기를 줄입니다.</span>
+      <span class="card-foot"><span class="cat-tag">생활·업무</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./biz-profit-ledger/index.html" data-slug="biz-profit-ledger" data-cat="life" data-search="소상공인 순수익 &amp; 부가세 장부 매출·수수료·고정비·부가세를 한눈에 — 진짜 순수익, 일별 장부, 절세 체크리스트. 소상공인 부가세 장부 순수익 배달앱 장부 생활·업무 biz-profit-ledger">
+      <span class="card-top"><span class="ico" aria-hidden="true">🏪</span><span class="name">소상공인 순수익 &amp; 부가세 장부</span></span>
+      <span class="desc">매출·수수료·고정비·부가세를 한눈에 — 진짜 순수익, 일별 장부, 절세 체크리스트.</span>
+      <span class="card-foot"><span class="cat-tag">생활·업무</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./tax-salary-sim/index.html" data-slug="tax-salary-sim" data-cat="life" data-search="연말정산·이직 실수령 시뮬레이터 2026년 귀속 연말정산 환급·절세와 월 실수령액·이직 연봉 비교. 연말정산 실수령 급여 이직 세금 환급 시뮬레이터 생활·업무 tax-salary-sim">
+      <span class="card-top"><span class="ico" aria-hidden="true">🧮</span><span class="name">연말정산·이직 실수령 시뮬레이터</span></span>
+      <span class="desc">2026년 귀속 연말정산 환급·절세와 월 실수령액·이직 연봉 비교.</span>
+      <span class="card-foot"><span class="cat-tag">생활·업무</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+    <a class="card" href="./baby-care-ledger/index.html" data-slug="baby-care-ledger" data-cat="life" data-search="육아 수첩 · 해열제 타이머 해열제 교차복용 타이머, 예방접종·검진 d-day, 2026 육아 지원금 계산. 육아 해열제 타이머 예방접종 지원금 아기 수첩 생활·업무 baby-care-ledger">
+      <span class="card-top"><span class="ico" aria-hidden="true">🍼</span><span class="name">육아 수첩 · 해열제 타이머</span></span>
+      <span class="desc">해열제 교차복용 타이머, 예방접종·검진 D-day, 2026 육아 지원금 계산.</span>
+      <span class="card-foot"><span class="cat-tag">생활·업무</span><span class="open-hint">바로 열기 →</span></span>
+    </a>
+  </div>
+
+  <div id="empty" class="empty" hidden>
+    <b>검색 결과가 없어요</b>
+    다른 검색어를 입력하거나 분류를 “전체”로 바꿔 보세요.
+  </div>
+
+  <footer class="foot">
+    <span>© 베스트 이슈</span>
+    <span class="links">
+      <a href="/">베스트 이슈 홈</a>
+      <a href="/privacy.html">개인정보처리방침</a>
+    </span>
+  </footer>
+</main>
+
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" hidden>
+  <div class="vbar">
+    <button id="vBack" class="vbtn" type="button" aria-label="도구 목록으로 돌아가기">← <span>목록</span></button>
+    <div class="vtitle"><span id="vIcon" class="vi" aria-hidden="true"></span><span id="viewerTitle" class="vt"></span></div>
+    <div class="vactions">
+      <button id="vFull" class="vbtn" type="button" aria-pressed="false" title="전체 화면"><span class="only-wide">⛶ 전체 화면</span><span class="only-narrow" aria-hidden="true">⛶</span></button>
+      <a id="vNewTab" class="vbtn" href="#" target="_blank" rel="noopener" title="새 탭에서 열기"><span class="only-wide">새 탭</span><span aria-hidden="true">↗</span></a>
+      <button id="vClose" class="vbtn x" type="button" aria-label="닫기">✕</button>
+    </div>
+  </div>
+  <iframe id="frame" title="무료 도구 화면" src="about:blank" allowfullscreen></iframe>
+</div>
+<button id="bareExit" class="bare-exit" type="button" hidden>⤡ 전체 화면 종료</button>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var APPS = [{"slug":"complaint-builder","icon":"📝","name":"고소장 자동 작성기","cat":"criminal"},{"slug":"criminal-plea-builder","icon":"✍️","name":"반성문·탄원서 자동 작성기","cat":"criminal"},{"slug":"cyber-defamation-helper","icon":"🛡️","name":"악플·모욕·명예훼손 고소 진단기","cat":"criminal"},{"slug":"sentencing-estimator","icon":"📜","name":"공소장 예상 형량 계산기","cat":"criminal"},{"slug":"fraud-phishing-helper","icon":"🚨","name":"사기·보이스피싱 피해 대응 & 배상명령 신청서","cat":"criminal"},{"slug":"traffic-dui-calculator","icon":"🚗","name":"교통사고·음주운전 예상 계산기","cat":"criminal"},{"slug":"divorce-calculator","icon":"💔","name":"이혼 재산분할·양육비 계산기","cat":"family"},{"slug":"sangjan-suit-builder","icon":"💌","name":"상간녀·상간남 위자료 청구 소장 작성기","cat":"family"},{"slug":"lease-deposit-helper","icon":"🏠","name":"전세·보증금 반환 자가진단","cat":"civil"},{"slug":"payment-order-builder","icon":"⚖️","name":"지급명령 자동 작성기","cat":"civil"},{"slug":"labor-wage-builder","icon":"💼","name":"임금체불·퇴직금 계산 & 진정서","cat":"civil"},{"slug":"industrial-accident-calculator","icon":"🦺","name":"산재 보상금 예상 계산기","cat":"civil"},{"slug":"inheritance-calculator","icon":"🏛️","name":"상속분·유류분 계산 & 한정승인","cat":"civil"},{"slug":"debt-relief-calculator","icon":"📉","name":"개인회생·파산 변제금 계산기","cat":"civil"},{"slug":"provisional-relief","icon":"📌","name":"가압류·가처분 신청서 작성기","cat":"civil"},{"slug":"life-legal-builder","icon":"📑","name":"생활법률 서식 자동 작성기","cat":"life"},{"slug":"notary-fee-calculator","icon":"🖋️","name":"공증 수수료 계산기","cat":"life"},{"slug":"pdf-toolkit","icon":"🖼️","name":"PDF·이미지 문서 도구","cat":"life"},{"slug":"biz-profit-ledger","icon":"🏪","name":"소상공인 순수익 & 부가세 장부","cat":"life"},{"slug":"tax-salary-sim","icon":"🧮","name":"연말정산·이직 실수령 시뮬레이터","cat":"life"},{"slug":"baby-care-ledger","icon":"🍼","name":"육아 수첩 · 해열제 타이머","cat":"life"}];
+  var CAT_LABEL = { all: "전체", criminal: "형사·고소", family: "이혼·가사", civil: "민사·금전", life: "생활·업무" };
+  var BASE_TITLE = document.title;
+
+  var grid = $("grid"), empty = $("empty"), tabs = $("tabs"), resultCount = $("resultCount");
+  var searchInput = $("searchInput"), searchClear = $("searchClear");
+  var viewer = $("viewer"), frame = $("frame"), vTitle = $("viewerTitle"), vIcon = $("vIcon");
+  var vNewTab = $("vNewTab"), vFull = $("vFull"), vBack = $("vBack"), vClose = $("vClose"), bareExit = $("bareExit");
+  var cards = Array.prototype.slice.call(grid.querySelectorAll("a.card"));
+
+  var state = { cat: "all", q: "", current: null, lastFocus: null };
+
+  function appBySlug(slug) {
+    for (var i = 0; i < APPS.length; i++) if (APPS[i].slug === slug) return APPS[i];
+    return null;
+  }
+
+  /* ── 검색·분류 필터 ─────────────────────── */
+  function applyFilter() {
+    var q = state.q.trim().toLowerCase();
+    var terms = q ? q.split(/\s+/) : [];
+    var visible = 0;
+    cards.forEach(function (c) {
+      var okCat = state.cat === "all" || c.getAttribute("data-cat") === state.cat;
+      var hay = c.getAttribute("data-search") || "";
+      var okQ = !terms.length || terms.every(function (t) { return hay.indexOf(t) !== -1; });
+      var show = okCat && okQ;
+      c.hidden = !show;
+      if (show) visible++;
+    });
+    empty.hidden = visible > 0;
+    var label = state.cat === "all" ? "전체" : CAT_LABEL[state.cat];
+    if (q) resultCount.textContent = "‘" + state.q.trim() + "’ 검색 결과 " + visible + "개";
+    else resultCount.textContent = label + " " + visible + "개";
+    searchClear.hidden = !state.q;
+  }
+
+  function setCat(cat) {
+    state.cat = cat;
+    Array.prototype.forEach.call(tabs.querySelectorAll(".tab"), function (t) {
+      var on = t.getAttribute("data-cat") === cat;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+    });
+    applyFilter();
+  }
+
+  tabs.addEventListener("click", function (e) {
+    var t = e.target.closest(".tab");
+    if (!t) return;
+    setCat(t.getAttribute("data-cat"));
+  });
+  tabs.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    var list = Array.prototype.slice.call(tabs.querySelectorAll(".tab"));
+    var idx = list.indexOf(document.activeElement);
+    if (idx === -1) return;
+    e.preventDefault();
+    var next = list[(idx + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length];
+    next.focus();
+    next.click();
+  });
+
+  searchInput.addEventListener("input", function () {
+    state.q = searchInput.value || "";
+    applyFilter();
+  });
+  searchClear.addEventListener("click", function () {
+    searchInput.value = "";
+    state.q = "";
+    applyFilter();
+    searchInput.focus();
+  });
+
+  /* ── 앱 뷰어 열기·닫기 ──────────────────── */
+  function setBare(on, focus) {
+    viewer.classList.toggle("bare", on);
+    vFull.setAttribute("aria-pressed", on ? "true" : "false");
+    bareExit.hidden = !on;
+    if (focus === false) return;
+    if (on) bareExit.focus();
+    else vFull.focus();
+  }
+
+  function openApp(slug, push) {
+    var app = appBySlug(slug);
+    if (!app) return;
+    state.current = app;
+    vIcon.textContent = app.icon;
+    vTitle.textContent = app.name;
+    var href = "./" + app.slug + "/index.html";
+    vNewTab.href = href;
+    frame.title = app.name + " 화면";
+    frame.src = href;
+    viewer.hidden = false;
+    setBare(false, false);
+    document.body.classList.add("viewing");
+    document.title = app.name + " — 무료 도구 · 베스트 이슈";
+    if (push) {
+      var url = new URL(location.href);
+      url.search = "";
+      url.searchParams.set("app", app.slug);
+      url.hash = "";
+      history.pushState({ app: app.slug }, "", url);
+    }
+    if (push) vBack.focus();
+  }
+
+  function closeApp() {
+    if (!state.current) return;
+    state.current = null;
+    viewer.hidden = true;
+    viewer.classList.remove("bare");
+    vFull.setAttribute("aria-pressed", "false");
+    bareExit.hidden = true;
+    frame.src = "about:blank";
+    document.body.classList.remove("viewing");
+    document.title = BASE_TITLE;
+    if (state.lastFocus && typeof state.lastFocus.focus === "function") state.lastFocus.focus();
+  }
+
+  function requestClose() {
+    if (history.state && history.state.app) {
+      history.back();
+    } else {
+      var url = new URL(location.href);
+      url.searchParams.delete("app");
+      history.replaceState(null, "", url);
+      closeApp();
+    }
+  }
+
+  function syncFromUrl() {
+    var slug = new URLSearchParams(location.search).get("app");
+    if (slug && appBySlug(slug)) openApp(slug, false);
+    else closeApp();
+  }
+
+  grid.addEventListener("click", function (e) {
+    var card = e.target.closest("a.card");
+    if (!card) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (typeof e.button === "number" && e.button !== 0)) return;
+    e.preventDefault();
+    state.lastFocus = card;
+    if (history.state && history.state.app) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    openApp(card.getAttribute("data-slug"), true);
+  });
+
+  vBack.addEventListener("click", requestClose);
+  vClose.addEventListener("click", requestClose);
+  vFull.addEventListener("click", function () { setBare(!viewer.classList.contains("bare")); });
+  bareExit.addEventListener("click", function () { setBare(false); });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && state.current) {
+      if (viewer.classList.contains("bare")) setBare(false);
+      else requestClose();
+    }
+    if (e.key === "/" && !state.current && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  window.addEventListener("popstate", syncFromUrl);
+
+  /* ── 테마 (bestissue 본체와 같은 키 사용) ── */
+  var themeBtn = $("themeBtn");
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function effectiveTheme() {
+    var saved = lsGet("ui:theme");
+    if (saved === "dark" || saved === "light") return saved;
+    try { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+    catch (e) { return "light"; }
+  }
+  function syncTheme() {
+    var saved = lsGet("ui:theme");
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.setAttribute("data-theme", saved);
+      document.documentElement.style.colorScheme = saved;
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      document.documentElement.style.colorScheme = "";
+    }
+    var eff = effectiveTheme();
+    themeBtn.textContent = eff === "dark" ? "☀️" : "🌙";
+    var label = eff === "dark" ? "라이트 모드로 보기" : "다크 모드로 보기";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.title = label;
+  }
+  themeBtn.addEventListener("click", function () {
+    lsSet("ui:theme", effectiveTheme() === "dark" ? "light" : "dark");
+    syncTheme();
+  });
+  try {
+    var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq && mq.addEventListener) mq.addEventListener("change", function () { if (!lsGet("ui:theme")) syncTheme(); });
+  } catch (e) {}
+
+  /* ── 초기화 ─────────────────────────────── */
+  setCat("all");
+  syncTheme();
+  syncFromUrl();
+})();
+</script>
+</body>
+</html>

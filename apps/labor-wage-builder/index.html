@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>임금체불·퇴직금 계산 &amp; 진정서</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --track: #C9CFD7;
+    --amber: #8A5A00;
+    --warn-bg: #FFF4DC;
+    --red: #B93327;
+    --bad-bg: #FBEAE8;
+    --ok: #0E7A45;
+    --ok-bg: #E4F3EA;
+    --rule: #E4E7EC;
+    --r-card: 20px;
+    --r-part: 12px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --track: #363A43;
+      --amber: #E7B45C;
+      --warn-bg: #3A2E16;
+      --red: #F08A7E;
+      --bad-bg: #3A1D1A;
+      --ok: #6FD39B;
+      --ok-bg: #143322;
+      --rule: rgb(255 255 255 / .13);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out, opacity .15s ease-out;
+  }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { cursor: default; }
+  button:focus-visible, a:focus-visible, .seg-opt input:focus-visible + span { outline: 2px solid var(--key); outline-offset: 2px; }
+  a { color: inherit; }
+
+  .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 16px 16px 20px; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; margin-bottom: 12px; }
+  .brand { flex: 1 1 190px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; text-wrap: balance; }
+  .brand .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
+  .top-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .btn-quiet { height: 44px; padding: 0 14px; border-radius: var(--r-part); background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .btn-quiet.armed { background: var(--key); color: var(--on-key); }
+  .btn-key-sm { height: 44px; padding: 0 14px; border-radius: var(--r-part); background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+  /* ---------- top tabs ---------- */
+  .doc-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); margin-bottom: 10px; max-width: 640px; }
+  .doc-tab { height: 46px; min-width: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 800; color: var(--quiet); white-space: nowrap; letter-spacing: -.01em; }
+  .doc-tab[aria-selected="true"] { background: var(--key); color: var(--on-key); }
+  .doc-tab-ico { font-size: 15px; line-height: 1; }
+  @media (min-width: 440px) {
+    .doc-tab { font-size: 14.5px; gap: 6px; }
+  }
+
+  /* ---------- mobile view toggle ---------- */
+  .view-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); margin-bottom: 12px; max-width: 620px; }
+  .view-btn { height: 44px; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: var(--quiet); }
+  .view-btn[aria-pressed="true"] { background: var(--fill); color: var(--text); }
+
+  /* ---------- layout ---------- */
+  .layout { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .col-form, .col-doc { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  @media (max-width: 999px) {
+    body.view-form .col-doc { display: none; }
+    body.view-doc .col-form { display: none; }
+  }
+  @media (min-width: 1000px) {
+    body { padding-bottom: 24px; }
+    .wrap { padding: 22px 24px 24px; }
+    .brand h1 { font-size: 24px; }
+    .doc-tabs { max-width: 600px; }
+    .doc-tab { font-size: 15px; cursor: pointer; }
+    .view-toggle { display: none; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 460px); gap: 20px; align-items: start; }
+    .col-doc { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 2px; }
+  }
+
+  /* ---------- checklist tab ---------- */
+  body.tab-check { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  body.tab-check .view-toggle, body.tab-check .bottom-bar, body.tab-check .col-doc { display: none !important; }
+  .guide-layout { display: flex; flex-direction: column; gap: 14px; max-width: 820px; min-width: 0; }
+  .guide-progress { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--quiet); }
+  .guide-progress.done { color: var(--text); }
+  .step-item { border-top: 1px solid var(--rule); padding: 12px 2px; }
+  .step-item:first-of-type { border-top: 0; }
+  .step-head { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.4; }
+  .step-no { flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--key); color: var(--on-key); font-size: 12px; font-weight: 800; line-height: 1; }
+  .step-desc { display: block; margin-top: 4px; font-size: 13px; line-height: 1.6; font-weight: 500; color: var(--quiet); }
+  .step-item input:checked + .check-box + .check-text .step-head { color: var(--quiet); }
+  .step-item input:checked + .check-box + .check-text .step-no { background: var(--fill); color: var(--quiet); }
+
+  details.faq { border-top: 1px solid var(--rule); }
+  details.faq:first-of-type { border-top: 0; }
+  details.faq summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 44px; padding: 12px 2px; cursor: pointer; list-style: none; font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.45; }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::after { content: '＋'; flex: 0 0 auto; font-size: 17px; font-weight: 600; color: var(--quiet); line-height: 1.2; }
+  details.faq[open] summary::after { content: '－'; }
+  .faq-body { padding: 0 2px 14px; font-size: 13.5px; line-height: 1.68; }
+  .faq-body p { margin: 0 0 8px; }
+  .faq-body ol, .faq-body ul { margin: 0 0 8px; padding-left: 19px; }
+  .faq-body li { margin-bottom: 5px; }
+  .faq-body strong { font-weight: 800; }
+  .faq-body .law { font-size: 12.5px; color: var(--quiet); }
+  .faq-body .warn-box { margin-top: 10px; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; text-wrap: balance; }
+  .card-sub { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+  .card-sub.small { margin: 2px 0 8px; }
+  .card-title .opt { font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .opt { font-weight: 600; font-size: 12px; color: var(--quiet); }
+  .note { margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+  .empty-note { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--quiet); }
+
+  /* ---------- preset tiles ---------- */
+  .preset-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 560px) {
+    .preset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .preset-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 68px; padding: 11px 13px; border-radius: var(--r-part); background: var(--fill); text-align: left; }
+  .preset-tile[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+  .preset-name { font-size: 14px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
+  .preset-no { font-weight: 800; margin-right: 3px; }
+  .preset-desc { font-size: 12px; line-height: 1.4; font-weight: 500; color: var(--quiet); }
+  .preset-tile[aria-pressed="true"] .preset-desc { color: var(--on-key); opacity: .78; }
+
+  /* ---------- guide ---------- */
+  .guide-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .guide-list li { position: relative; padding-left: 11px; font-size: 13px; line-height: 1.55; }
+  .guide-list li::before { content: ''; position: absolute; left: 1px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--quiet); }
+  .sub-h { margin: 18px 0 2px; font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+  .sub-h:first-child { margin-top: 0; }
+
+  /* ---------- checklist ---------- */
+  .checklist { display: flex; flex-direction: column; gap: 2px; }
+  .check-grid { display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 560px) {
+    .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 9px 2px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .12s ease-out; }
+  .check-item:active { transform: scale(.985); }
+  .check-item input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .check-box { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; border: 1.5px solid var(--quiet); display: grid; place-items: center; transition: background .15s ease-out, border-color .15s ease-out; }
+  .check-box::after { content: ''; width: 11px; height: 6px; margin-top: -3px; border-left: 2px solid var(--on-key); border-bottom: 2px solid var(--on-key); transform: rotate(-45deg) scale(0); transition: transform .15s ease-out; }
+  .check-item input:checked + .check-box { background: var(--key); border-color: var(--key); }
+  .check-item input:checked + .check-box::after { transform: rotate(-45deg) scale(1); }
+  .check-item input:focus-visible + .check-box { outline: 2px solid var(--key); outline-offset: 2px; }
+  .check-text { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.5; }
+  .check-desc { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; font-weight: 500; color: var(--quiet); }
+  .check-item input:checked + .check-box + .check-text { color: var(--quiet); }
+
+  /* ---------- fields ---------- */
+  .fields { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .fields.tight { gap: 10px; }
+  @media (min-width: 620px) {
+    .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field label, .field .field-label { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; font-size: 12.5px; font-weight: 700; color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .control { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--r-part); background: var(--fill); color: var(--text); font-size: 15px; font-weight: 500; line-height: 1.45; outline: none; -webkit-appearance: none; appearance: none; }
+  .control::placeholder { color: var(--faint); font-weight: 400; }
+  .control:focus { box-shadow: 0 0 0 2px var(--key); }
+  textarea.control { resize: vertical; min-height: 72px; padding: 12px; font-size: 14.5px; line-height: 1.65; }
+  input[type="date"].control { height: 48px; padding: 0 12px; line-height: 1.2; }
+  .inline-row { display: flex; gap: 8px; }
+  .inline-row .control { flex: 1 1 auto; min-width: 0; }
+  .btn-chip { flex: 0 0 auto; height: 48px; padding: 0 14px; border-radius: var(--r-part); background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 800; white-space: nowrap; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 700; color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+
+  .amount-words { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--fill); font-size: 13.5px; font-weight: 800; line-height: 1.45; color: var(--text); }
+  .amount-words.is-empty { color: var(--quiet); font-weight: 500; font-size: 12.5px; }
+
+  .subblock { margin-top: 16px; }
+
+  .warn-box { margin: 10px 0 0; padding: 11px 12px; border-radius: var(--r-part); background: var(--warn-bg); color: var(--amber); font-size: 13px; font-weight: 600; line-height: 1.55; }
+  .warn-box p { margin: 0; }
+  .warn-box p + p { margin-top: 4px; }
+
+  /* ---------- summary tiles & calc list ---------- */
+  .sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .sum-tile { padding: 12px 14px; border-radius: var(--r-part); background: var(--fill); min-width: 0; }
+  .sum-tile.wide { grid-column: 1 / -1; }
+  .sum-tile.accent { background: var(--key); color: var(--on-key); }
+  .sum-label { display: block; font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+  .sum-tile.accent .sum-label { color: var(--on-key); opacity: .82; }
+  .sum-value { display: block; margin-top: 2px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; overflow-wrap: anywhere; }
+  .sum-sub { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.45; color: var(--quiet); }
+  .sum-tile.accent .sum-sub { color: var(--on-key); opacity: .82; }
+  .calc-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .calc-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; line-height: 1.5; }
+  .calc-list .k { color: var(--quiet); min-width: 0; }
+  .calc-list .v { font-weight: 700; text-align: right; white-space: nowrap; }
+  .calc-list .v.ok { color: var(--ok); }
+  .calc-list .v.bad { color: var(--red); }
+  .calc-list .v.warn { color: var(--amber); }
+  .calc-list li.big .v { font-size: 15px; }
+
+  /* ---------- risk hero ---------- */
+  .hero { padding: 16px; border-radius: var(--r-part); background: var(--fill); }
+  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .hero-label { display: block; font-size: 12.5px; font-weight: 700; color: var(--quiet); line-height: 1.4; }
+  .hero-value { display: block; margin-top: 2px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+  .risk-badge { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 30px; padding: 0 13px; border-radius: 999px; font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+  .risk-badge[data-level="safe"] { background: var(--ok-bg); color: var(--ok); }
+  .risk-badge[data-level="caution"] { background: var(--warn-bg); color: var(--amber); }
+  .risk-badge[data-level="danger"] { background: var(--bad-bg); color: var(--red); }
+  .risk-badge[data-level="none"] { background: var(--card); color: var(--quiet); }
+  .meter { height: 10px; margin-top: 14px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 999px; transition: width .25s ease-out; }
+  .meter-fill[data-level="safe"] { background: var(--ok); }
+  .meter-fill[data-level="caution"] { background: var(--amber); }
+  .meter-fill[data-level="danger"] { background: var(--red); }
+  .meter-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--quiet); }
+  .hero-desc { margin: 12px 0 0; font-size: 13px; line-height: 1.6; font-weight: 500; }
+
+  /* ---------- status rows ---------- */
+  .status-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .status-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--r-part); background: var(--fill); }
+  .status-pill { flex: 0 0 auto; display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; line-height: 1.3; }
+  .status-pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .status-pill.warn { background: var(--warn-bg); color: var(--amber); }
+  .status-pill.bad { background: var(--bad-bg); color: var(--red); }
+  .status-main { min-width: 0; }
+  .status-t { display: block; font-size: 14px; font-weight: 800; line-height: 1.4; }
+  .status-d { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.55; color: var(--quiet); font-weight: 500; }
+
+  /* ---------- deadline ---------- */
+  .dl-box { padding: 14px; border-radius: var(--r-part); background: var(--fill); }
+  .dl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .dl-dday { display: block; margin-top: 2px; font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+  .dl-dday.before { color: var(--quiet); }
+  .dl-dday.open { color: var(--amber); }
+  .dl-dday.closed, .dl-dday.expired { color: var(--red); }
+  .dl-sub { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--quiet); font-weight: 500; }
+
+  /* ---------- roadmap ---------- */
+  .roadmap { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .road-item { padding: 13px 14px; border-radius: var(--r-part); background: var(--fill); }
+  .road-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 800; line-height: 1.5; }
+  .road-item[data-level="urgent"] .road-tag { background: var(--bad-bg); color: var(--red); }
+  .road-item[data-level="recommend"] .road-tag { background: var(--warn-bg); color: var(--amber); }
+  .road-item[data-level="info"] .road-tag { background: var(--card); color: var(--quiet); }
+  .road-title { margin: 6px 0 0; font-size: 14px; font-weight: 800; line-height: 1.45; letter-spacing: -.01em; }
+  .road-desc { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--quiet); font-weight: 500; }
+  .road-act { min-height: 44px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 800; }
+
+  /* ---------- segmented ---------- */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-part); background: var(--fill); }
+  .seg-opt { position: relative; display: block; cursor: pointer; }
+  .seg-opt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .seg-opt span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 6px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--quiet); text-align: center; line-height: 1.25; transition: background .15s ease-out, color .15s ease-out; }
+  .seg-opt input:checked + span { background: var(--key); color: var(--on-key); }
+  .seg.seg-4 .seg-opt span { font-size: 13px; min-height: 48px; }
+
+  /* ---------- document & actions ---------- */
+  .btn-primary { width: 100%; max-width: 560px; height: 50px; border-radius: 14px; background: var(--key); color: var(--on-key); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-doc { height: 46px; border-radius: var(--r-part); font-size: 13.5px; font-weight: 800; }
+  .btn-primary.btn-doc { max-width: none; }
+  .btn-secondary { display: flex; align-items: center; justify-content: center; height: 46px; padding: 0 12px; border-radius: var(--r-part); background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 700; text-decoration: none; text-align: center; transition: transform .12s ease-out, background .15s ease-out; }
+  .btn-secondary:active, a.btn-primary:active { transform: scale(.97); }
+  .doc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .print-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
+  .doc-meta { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--quiet); }
+
+  .doc { font-size: 13.5px; line-height: 1.75; color: var(--text); border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 18px; }
+  .doc-title { margin: 0 0 18px; text-align: center; font-size: 21px; font-weight: 800; letter-spacing: .34em; padding-left: .34em; }
+  .doc-parties { margin: 0 0 14px; }
+  .doc-party { margin: 0 0 10px; }
+  .doc-party p { margin: 0; }
+  .doc-role { font-weight: 800; margin-right: 8px; }
+  .doc-pname { font-weight: 700; }
+  .doc-pdetail { font-size: 12.5px; line-height: 1.6; }
+  .doc-subject { margin: 0 0 16px; font-weight: 800; }
+  .doc-subject-l { margin-right: 8px; }
+  .doc-sec { margin: 0 0 14px; }
+  .doc-h { margin: 0 0 4px; font-size: 14px; font-weight: 800; letter-spacing: -.01em; line-height: 1.45; }
+  .doc-line { margin: 0 0 4px; }
+  .doc-closing { margin: 14px 0 0; text-align: center; }
+  .doc-date { margin: 16px 0 12px; text-align: center; letter-spacing: .04em; }
+  .doc-sign { margin: 0 0 6px; text-align: center; }
+  .doc-seal { color: var(--quiet); font-weight: 500; font-size: 12.5px; }
+  .doc-to { margin: 16px 0 0; text-align: center; font-weight: 800; }
+
+  /* ---------- footer ---------- */
+  .foot { margin: 18px 4px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+  .foot p { margin: 0; }
+
+  /* ---------- bottom bar & toast ---------- */
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ground); }
+  .bottom-bar .btn-primary { flex: 1 1 auto; }
+  .btn-bottom-back { flex: 0 0 auto; height: 50px; padding: 0 16px; border-radius: 14px; font-size: 14px; font-weight: 800; }
+  .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 50; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 999px; background: var(--key); color: var(--on-key); font-size: 14px; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .18s ease-out, transform .18s ease-out; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (min-width: 1000px) {
+    .bottom-bar { display: none; }
+    .toast { bottom: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .001ms !important; }
+  }
+
+  /* ---------- print sheet (PDF 저장 / 인쇄) ---------- */
+  .print-sheet { display: none; }
+
+  @page { size: A4; margin: 15mm 17mm 14mm 17mm; }
+
+  @media print {
+    html { color-scheme: light !important; }
+    html, body { background: #FFFFFF !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      padding-bottom: 0 !important;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    body > *:not(#printSheet) { display: none !important; }
+    #printSheet {
+      display: block !important;
+      font-family: "Batang", "바탕", "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", serif;
+      font-size: 10.5pt;
+      font-weight: 400;
+      line-height: 1.5;
+      color: #000000;
+      text-align: left;
+    }
+    #printSheet .doc-title { margin: 0 0 5mm; text-align: center; font-size: 20pt; font-weight: 700; letter-spacing: .5em; padding-left: .5em; line-height: 1.25; }
+    #printSheet .doc-parties { margin: 0 0 3mm; font-size: 10.5pt; }
+    #printSheet .doc-party { margin: 0 0 1.5mm; }
+    #printSheet .doc-party p { margin: 0; }
+    #printSheet .doc-role { font-weight: 700; margin-right: 2.5mm; }
+    #printSheet .doc-pname { font-weight: 700; }
+    #printSheet .doc-pdetail { display: block; }
+    #printSheet .doc-subject { margin: 0 0 3.5mm; font-weight: 700; }
+    #printSheet .doc-subject-l { margin-right: 4mm; }
+    #printSheet .doc-sec { margin: 0 0 2.5mm; break-inside: avoid; page-break-inside: avoid; }
+    #printSheet .doc-h { margin: 0 0 .8mm; font-size: 11pt; font-weight: 700; line-height: 1.4; break-after: avoid; page-break-after: avoid; }
+    #printSheet .doc-line { margin: 0 0 .7mm; text-align: justify; }
+    #printSheet .doc-closing { margin: 2.5mm 0 0; text-align: center; }
+    #printSheet .doc-date { margin: 3mm 0 2mm; text-align: center; letter-spacing: .05em; }
+    #printSheet .doc-sign { margin: 0 0 1.5mm; text-align: center; }
+    #printSheet .doc-seal { font-size: 10pt; color: #000000; }
+    #printSheet .doc-to { margin: 3mm 0 0; text-align: center; font-size: 11pt; font-weight: 700; break-before: avoid; page-break-before: avoid; }
+  }
+
+  /* ---------- added: payment table & misc ---------- */
+  .doc-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 12.5px; line-height: 1.55; }
+  .doc-table th, .doc-table td { padding: 6px 5px; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  .doc-table thead th { font-size: 11.5px; font-weight: 800; color: var(--quiet); border-top: 0; border-bottom: 1px solid var(--rule); }
+  .doc-table tbody tr:last-child td { border-bottom: 1px solid var(--rule); }
+  .doc-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .doc-table td.basis { color: var(--quiet); font-size: 12px; line-height: 1.5; }
+  .doc-table tr.total td { font-weight: 800; background: var(--fill); }
+  .doc-table tr.total td.basis { background: var(--fill); }
+  .doc-list { margin: 2px 0 6px; padding-left: 20px; font-size: 13px; line-height: 1.7; }
+  .doc-list li { margin-bottom: 1px; }
+  .doc-note { font-size: 12.5px; }
+  .calc-cta { width: 100%; margin-top: 12px; }
+  .sub-h .opt { font-weight: 500; }
+
+  @page { size: A4; margin: 11mm 15mm 10mm 15mm; }
+
+  @media print {
+    #printSheet { font-size: 9.6pt; line-height: 1.42; }
+    #printSheet .doc-title { margin: 0 0 3mm; font-size: 17pt; letter-spacing: .42em; padding-left: .42em; }
+    #printSheet .doc-parties { margin: 0 0 1.8mm; font-size: 9.6pt; }
+    #printSheet .doc-party { margin: 0 0 .9mm; }
+    #printSheet .doc-subject { margin: 0 0 2mm; }
+    #printSheet .doc-sec { margin: 0 0 1.7mm; }
+    #printSheet .doc-h { margin: 0 0 .4mm; font-size: 10pt; }
+    #printSheet .doc-line { margin: 0 0 .45mm; }
+    #printSheet .doc-closing { margin: 1.8mm 0 0; }
+    #printSheet .doc-date { margin: 1.6mm 0 1mm; }
+    #printSheet .doc-sign { margin: 0 0 .8mm; }
+    #printSheet .doc-to { margin: 2mm 0 0; }
+    #printSheet .doc-table { width: 100%; border-collapse: collapse; margin: .8mm 0 1.1mm; font-size: 8.7pt; line-height: 1.35; }
+    #printSheet .doc-table th, #printSheet .doc-table td { padding: .55mm .8mm; border-top: 0.4pt solid #000; text-align: left; vertical-align: top; }
+    #printSheet .doc-table thead th { font-size: 8.4pt; font-weight: 700; color: #000; border-top: 0; border-bottom: 0.4pt solid #000; }
+    #printSheet .doc-table tbody tr:last-child td { border-bottom: 0.4pt solid #000; }
+    #printSheet .doc-table .num { text-align: right; white-space: nowrap; font-weight: 700; }
+    #printSheet .doc-table td.basis { font-size: 8pt; }
+    #printSheet .doc-table tr.total td { font-weight: 700; background: #FFFFFF; border-top: 0.8pt solid #000; }
+    #printSheet .doc-list { margin: 0 0 .8mm; padding-left: 5.5mm; }
+    #printSheet .doc-list li { margin: 0 0 .3mm; }
+    #printSheet .doc-note { font-size: 8.8pt; }
+  }
+</style>
+</head>
+<body class="view-form tab-calc">
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>임금체불·퇴직금 계산 &amp; 진정서</h1>
+      <p class="sub">퇴직금·주휴·연차·해고예고수당 · 연 20% 지연이자 · 고용노동부 진정서까지 한 번에</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-key-sm" id="btn-example">예시 자동 채우기</button>
+      <button type="button" class="btn-quiet" id="btn-reset">초기화</button>
+    </div>
+  </header>
+
+  <nav class="doc-tabs" role="tablist" aria-label="화면 선택">
+    <button type="button" class="doc-tab" role="tab" id="tab-calc" data-tab="calc" aria-selected="true" aria-controls="panel-calc"><span class="doc-tab-ico" aria-hidden="true">💰</span>계산기</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-complaint" data-tab="complaint" aria-selected="false" aria-controls="panel-complaint"><span class="doc-tab-ico" aria-hidden="true">📬</span>진정서</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-check" data-tab="check" aria-selected="false" aria-controls="panel-check"><span class="doc-tab-ico" aria-hidden="true">📋</span>대지급금</button>
+  </nav>
+
+  <!-- ===================== 1. 체불임금·퇴직금 계산기 탭 ===================== -->
+  <div class="tab-panel" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+    <div class="view-toggle" role="group" aria-label="입력 화면과 계산 결과 전환">
+      <button type="button" class="view-btn" data-view="form" aria-pressed="true">입력</button>
+      <button type="button" class="view-btn" data-view="doc" aria-pressed="false">계산 결과</button>
+    </div>
+
+    <div class="layout">
+      <div class="col-form">
+
+        <section class="card">
+          <h2 class="card-title">근무 기간 · 사업장</h2>
+          <p class="card-sub">입사일과 퇴사일을 넣으면 재직일수와 퇴직금 요건(1년 이상 · 주 15시간 이상)을 자동으로 판정합니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-joinDate">입사일</label>
+              <input class="control" id="f-joinDate" data-field="joinDate" type="date">
+            </div>
+            <div class="field">
+              <label for="f-leaveDate">퇴사일 <span class="opt">(또는 미지급 기준일)</span></label>
+              <input class="control" id="f-leaveDate" data-field="leaveDate" type="date">
+              <p class="note" style="margin-top: 0;">퇴사일은 마지막 근무일입니다. 재직 중이라면 급여 지급 기준일을 적으세요.</p>
+            </div>
+            <div class="field">
+              <span class="field-label">상시근로자 수</span>
+              <div class="seg" role="radiogroup" aria-label="상시근로자 수">
+                <label class="seg-opt"><input type="radio" name="bizSize" data-field="bizSize" value="large" checked><span>5인 이상</span></label>
+                <label class="seg-opt"><input type="radio" name="bizSize" data-field="bizSize" value="small"><span>5인 미만</span></label>
+              </div>
+              <p class="note" style="margin-top: 0;">5인 미만은 연차유급휴가 규정이 적용되지 않습니다. 주휴수당·퇴직금·해고예고는 적용됩니다.</p>
+            </div>
+            <div class="field">
+              <label for="f-weeklyHours">주 소정근로시간 <span class="opt">(시간)</span></label>
+              <input class="control" id="f-weeklyHours" data-field="weeklyHours" type="number" inputmode="decimal" min="0" max="60" step="1" placeholder="예: 40">
+              <div class="chips" id="hours-chips" role="group" aria-label="주 소정근로시간 빠른 선택">
+                <button type="button" class="chip" data-hours="15">15</button>
+                <button type="button" class="chip" data-hours="20">20</button>
+                <button type="button" class="chip" data-hours="25">25</button>
+                <button type="button" class="chip" data-hours="30">30</button>
+                <button type="button" class="chip" data-hours="40">40</button>
+              </div>
+              <p class="note" id="hours-judge" style="margin-top: 0;">주 15시간 이상이면 주휴수당·퇴직금·연차 대상입니다.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">급여 · 체불 내역</h2>
+          <p class="card-sub">급여는 세전 금액입니다. 퇴직금·연차수당·해고예고수당은 아래 입력값으로 자동 계산되어 합계에 더해집니다.</p>
+          <div class="fields two">
+            <div class="field span-2">
+              <span class="field-label">급여 입력 방식</span>
+              <div class="seg" role="radiogroup" aria-label="급여 입력 방식">
+                <label class="seg-opt"><input type="radio" name="payMode" data-field="payMode" value="monthly" checked><span>월 급여</span></label>
+                <label class="seg-opt"><input type="radio" name="payMode" data-field="payMode" value="hourly"><span>시급</span></label>
+              </div>
+            </div>
+            <div class="field span-2" id="field-monthly">
+              <label for="f-monthlyWage">월 급여 <span class="opt">(세전)</span></label>
+              <input class="control" id="f-monthlyWage" data-field="monthlyWage" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 3000000">
+            </div>
+            <div class="field span-2" id="field-hourly" hidden>
+              <label for="f-hourlyWage">시급 <span class="opt">(세전)</span></label>
+              <input class="control" id="f-hourlyWage" data-field="hourlyWage" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 10320">
+              <p class="note" style="margin-top: 0;">2026년 법정 최저임금은 시급 10,320원입니다.</p>
+            </div>
+            <div class="field span-2">
+              <label for="f-unpaidWage">미지급 급여액 <span class="opt">(원)</span></label>
+              <input class="control" id="f-unpaidWage" data-field="unpaidWage" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 2000000">
+              <p class="amount-words is-empty" id="amount-words" aria-live="polite">미지급 급여액을 입력하면 한글 금액이 자동으로 표시됩니다.</p>
+              <p class="note" style="margin-top: 0;">받지 못한 월급·수당의 합계입니다. 퇴직금·연차수당·해고예고수당은 자동으로 더해집니다.</p>
+            </div>
+            <div class="field">
+              <label for="f-annualLeaveDays">미사용 연차 일수 <span class="opt">(일)</span></label>
+              <input class="control" id="f-annualLeaveDays" data-field="annualLeaveDays" type="number" inputmode="decimal" min="0" max="60" step="0.5" placeholder="예: 8">
+              <p class="note" id="leave-hint" style="margin-top: 0;">재직기간을 입력하면 법정 연차 발생일수를 참고로 보여 드립니다.</p>
+            </div>
+            <div class="field">
+              <label for="f-refDate">지연이자 기준일</label>
+              <input class="control" id="f-refDate" data-field="refDate" type="date">
+              <p class="note" style="margin-top: 0;">이 날짜까지의 지연일수로 연 20% 지연이자를 계산합니다.</p>
+            </div>
+          </div>
+          <label class="check-item" style="margin-top: 6px;">
+            <input type="checkbox" data-check="noNotice">
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-text">해고예고 없이 해고되었습니다 (해고예고수당 30일분 통상임금 청구)
+              <span class="check-desc">근로기준법 제26조. 해고예고 규정은 5인 미만 사업장에도 적용됩니다. 수습 3개월 이내·2년 이하 계약직 등은 예외일 수 있습니다.</span>
+            </span>
+          </label>
+        </section>
+
+      </div>
+
+      <div class="col-doc">
+        <div class="pane">
+          <section class="card">
+            <div class="field-head" style="margin-bottom: 0;">
+              <h2 class="card-title">총 체불액 · 지연이자</h2>
+              <button type="button" class="link-btn" id="btn-copy-calc">요약 복사</button>
+            </div>
+            <p class="card-sub">퇴직일 다음 날부터 14일이 지난 뒤부터 연 20% 지연이자를 계산합니다(근로기준법 제37조).</p>
+            <div id="calc-summary" aria-live="polite"></div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">퇴직금 계산 상세</h2>
+            <div id="calc-severance" aria-live="polite"></div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">주휴 · 연차 · 해고예고수당</h2>
+            <div id="calc-allowance" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 2. 고용노동부 임금체불 진정서 탭 ===================== -->
+  <div class="tab-panel" id="panel-complaint" role="tabpanel" aria-labelledby="tab-complaint" hidden>
+    <div class="view-toggle" role="group" aria-label="입력 화면과 미리보기 전환">
+      <button type="button" class="view-btn" data-view="form" aria-pressed="true">입력</button>
+      <button type="button" class="view-btn" data-view="doc" aria-pressed="false">미리보기</button>
+    </div>
+
+    <div class="layout">
+      <div class="col-form">
+
+        <section class="card">
+          <h2 class="card-title">어떤 진정서를 쓰나요?</h2>
+          <p class="card-sub">상황에 맞는 프리셋을 고르면 고용노동부 제출용 진정서 형식의 완성본이 자동으로 만들어집니다. 문구는 입력값에 따라 실시간으로 바뀝니다.</p>
+          <div class="preset-grid" id="complaint-presets" role="group" aria-label="진정서 프리셋"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">진정인 <span class="opt">(근로자 본인)</span></h2>
+          <p class="card-sub">진정서에 적을 본인의 인적사항입니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-workerName">성명</label>
+              <input class="control" id="f-workerName" data-field="workerName" type="text" autocomplete="off" placeholder="예: 홍길동">
+            </div>
+            <div class="field">
+              <label for="f-workerPhone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-workerPhone" data-field="workerPhone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 010-0000-0000">
+            </div>
+            <div class="field span-2">
+              <label for="f-workerAddr">주소</label>
+              <input class="control" id="f-workerAddr" data-field="workerAddr" type="text" autocomplete="off" placeholder="예: 부산광역시 연제구 중앙대로 1000, 101동 1203호">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">피진정인 <span class="opt">(사업주 · 사업장)</span></h2>
+          <p class="card-sub">사업자등록증·근로계약서에 적힌 상호와 대표자 성명, 사업장 주소를 적습니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-companyName">사업장명</label>
+              <input class="control" id="f-companyName" data-field="companyName" type="text" autocomplete="off" placeholder="예: 주식회사 가나다">
+            </div>
+            <div class="field">
+              <label for="f-ceoName">대표자 성명</label>
+              <input class="control" id="f-ceoName" data-field="ceoName" type="text" autocomplete="off" placeholder="예: 김철수">
+            </div>
+            <div class="field span-2">
+              <label for="f-companyAddr">사업장 주소</label>
+              <input class="control" id="f-companyAddr" data-field="companyAddr" type="text" autocomplete="off" placeholder="예: 부산광역시 해운대구 센텀로 200, 3층">
+            </div>
+            <div class="field">
+              <label for="f-companyPhone">사업장 연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-companyPhone" data-field="companyPhone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 051-000-0000">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">진정 내용 · 관할 관서</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-laborOffice">관할 고용노동관서</label>
+              <input class="control" id="f-laborOffice" data-field="laborOffice" type="text" autocomplete="off" placeholder="예: 부산지방고용노동청">
+              <p class="note" style="margin-top: 0;">사업장 소재지를 관할하는 지방고용노동청(지청)에 냅니다. 비워 두면 ○○지방고용노동청장으로 표시됩니다.</p>
+            </div>
+            <div class="field">
+              <label for="f-complaintDate">작성일</label>
+              <input class="control" id="f-complaintDate" data-field="complaintDate" type="date">
+            </div>
+            <div class="field span-2">
+              <label for="f-reasonExtra">진정 이유 보충 <span class="opt">(선택)</span></label>
+              <textarea class="control" id="f-reasonExtra" data-field="reasonExtra" rows="3" placeholder="예: 급여를 지급하지 않고 연락이 두절되었습니다."></textarea>
+              <p class="note" style="margin-top: 0;">적은 내용이 진정서의 ‘진정 이유’에 그대로 들어갑니다.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">계산기 탭 연동 <span class="opt">(자동 반영)</span></h2>
+          <p class="card-sub">계산기 탭의 입사일·퇴사일·체불 내역이 진정서에 자동으로 들어갑니다. 날짜는 여기서 고쳐도 계산기에 함께 저장됩니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-link-joinDate">입사일</label>
+              <input class="control" id="f-link-joinDate" data-link="joinDate" type="date">
+            </div>
+            <div class="field">
+              <label for="f-link-leaveDate">퇴사일 · 미지급 기준일</label>
+              <input class="control" id="f-link-leaveDate" data-link="leaveDate" type="date">
+            </div>
+          </div>
+          <div id="complaint-link-summary" aria-live="polite"></div>
+        </section>
+
+      </div>
+
+      <div class="col-doc">
+        <div class="pane">
+          <section class="card doc-card" id="sec-doc">
+            <h2 class="card-title">진정서 완성본 미리보기</h2>
+            <p class="card-sub">입력 내용이 바뀌면 실시간으로 갱신됩니다. 빈 항목은 ○○○으로 표시됩니다.</p>
+            <div class="doc-actions">
+              <button type="button" class="btn-primary btn-doc" id="btn-copy">전문 복사</button>
+              <a class="btn-secondary btn-doc" id="btn-txt" download>텍스트(.txt)</a>
+              <a class="btn-secondary btn-doc" id="btn-doc" download>Word(.doc)</a>
+              <button type="button" class="btn-secondary btn-doc btn-print" id="btn-print">🖨️ PDF 저장·인쇄</button>
+            </div>
+            <p class="print-hint">‘PDF 저장·인쇄’를 누르고 인쇄 창에서 대상을 ‘PDF로 저장’으로 선택하면 PDF 파일이 됩니다. 진정서는 관할 지방고용노동청에 방문·우편으로 내거나 고용노동부 노동포털에서 온라인으로 제출할 수 있습니다.</p>
+            <div class="warn-box" id="doc-warn" role="alert" hidden></div>
+            <p class="doc-meta" id="doc-meta">핵심 항목 0/9 입력됨</p>
+            <article class="doc" id="doc-view" aria-label="생성된 임금체불 진정서"></article>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 3. 간이대지급금 · 증빙 체크리스트 탭 ===================== -->
+  <div class="tab-panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+    <div class="guide-layout">
+
+      <section class="card">
+        <div class="warn-box" style="margin-top: 0;">
+          <p>⚠ 간이대지급금은 <strong>퇴직한 날의 다음 날부터 1년 이내</strong>에 진정을 제기해야 신청할 수 있습니다.</p>
+          <p>체불 임금등·사업주 확인서를 받은 뒤에는 <strong>최초 발급일부터 6개월 이내</strong>에 근로복지공단에 청구해야 합니다.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">간이대지급금(체당금)이란?</h2>
+        <p class="card-sub">사업주가 임금을 지급하지 못하더라도 국가가 사업주를 대신해 일정 한도 내에서 먼저 지급하고, 그 한도에서 사업주에 대한 권리를 대신 행사하는 제도입니다(임금채권보장법 제7조·제7조의2).</p>
+        <ul class="guide-list">
+          <li><strong>지급 범위</strong> — 퇴직자: 최종 3개월분 임금·휴업수당·출산전후휴가기간 중 급여 합계 <strong>최대 700만 원</strong> + 최종 3년간 퇴직급여 <strong>최대 700만 원</strong>, 두 항목 합산 <strong>최대 1,000만 원</strong>. 재직자(저소득): 임금 등 최대 700만 원.</li>
+          <li><strong>지급 사유</strong> — ① 법원의 확정판결·지급명령 등 집행권원 또는 ② 관할 지방고용노동관서가 발급한 <strong>체불 임금등·사업주 확인서</strong>. 사업주가 도산하지 않아도 체불이 확인되면 신청할 수 있습니다.</li>
+          <li><strong>사업주 요건</strong> — 산업재해보상보험법 적용 사업으로 퇴직일까지 <strong>6개월 이상</strong> 사업을 해야 합니다.</li>
+          <li><strong>기한</strong> — 퇴직 다음 날부터 1년 이내 진정 제기(소송은 2년 이내) → 확인서 최초 발급일부터 6개월 이내(판결등은 확정일부터 1년 이내) 근로복지공단에 청구.</li>
+          <li><strong>청구처</strong> — 사업장 소재지 관할 근로복지공단 지역본부·지사 또는 고용·산재보험 토탈서비스. 청구서를 받은 날부터 14일 이내 지급 여부를 결정합니다.</li>
+          <li><strong>재직자 요건</strong> — 맨 나중 체불이 발생한 날 당시 시간급 통상임금이 최저임금의 110%(2026년 11,352원) 미만이어야 합니다.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">내 체불액 기준 예상 간이대지급금 <span class="opt">(참고)</span></h2>
+        <p class="card-sub">계산기 탭의 체불액을 항목별 상한(임금 등 700만 원 · 퇴직급여 700만 원 · 합계 1,000만 원)에 맞춰 계산한 참고 상한액입니다.</p>
+        <div id="fund-body" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">간이대지급금 신청 절차 5단계</h2>
+        <p class="card-sub">진정부터 지급 결정까지 순서대로 해 보세요. 체크한 내용은 이 기기에 저장됩니다. 실제 화면 구성은 기관 사정에 따라 달라질 수 있습니다.</p>
+        <p class="guide-progress" id="guide-progress">0 / 5 완료</p>
+        <div class="checklist" id="guide-list"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">필수 증거 체크리스트</h2>
+        <p class="card-sub">체크한 증빙은 진정서 탭의 ‘증거 자료’에 자동으로 반영됩니다. 체크 내용은 이 기기에 저장됩니다.</p>
+        <p class="guide-progress" id="ev-progress">0 / 6 준비</p>
+        <div class="checklist check-grid" id="ev-list"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">추가로 준비할 서류</h2>
+        <p class="card-sub">간이대지급금 청구와 본인 확인에 필요한 서류입니다.</p>
+        <p class="guide-progress" id="extra-progress">0 / 3 준비</p>
+        <div class="checklist" id="extra-list"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">꼭 알아둘 점</h2>
+        <ul class="guide-list">
+          <li>간이대지급금은 도산을 요건으로 하지 않습니다. 사업주가 영업 중이어도 체불이 확인되면 신청할 수 있습니다.</li>
+          <li>확인서는 재발급을 받아도 청구 기한(6개월)이 다시 시작되지 않습니다. 최초 발급일을 적어 두고 그보다 먼저 청구하세요.</li>
+          <li>근로복지공단이 지급한 금액의 한도에서 사업주에 대한 청구권을 대신 행사하므로, 한도를 넘는 나머지 체불액은 근로자가 사업주에게 계속 청구할 수 있습니다.</li>
+          <li>같은 사업에서 재직자 간이대지급금은 1회만 받을 수 있고, 재직 중 받은 기간에 대하여 퇴직 후 같은 기간을 다시 청구할 수 없습니다.</li>
+          <li>임금 등 임금채권의 소멸시효는 3년입니다(근로기준법 제49조, 근로자퇴직급여 보장법 제10조). 기한이 지나기 전에 청구하세요.</li>
+          <li>사업주가 파산·회생 절차에 들어갔다면 도산대지급금(최대 2,100만 원, 연령별 상한 차등)도 함께 검토하세요.</li>
+        </ul>
+
+        <h2 class="card-title" style="margin-top: 20px;">자주 묻는 질문</h2>
+        <p class="card-sub">제목을 누르면 자세한 내용이 열립니다.</p>
+
+        <details class="faq">
+          <summary>① 간이대지급금과 도산대지급금은 무엇이 다른가요?</summary>
+          <div class="faq-body">
+            <p><strong>도산대지급금</strong>은 파산선고·회생절차 개시결정·도산 등 사실 인정을 받은 사업주(6개월 이상 사업)의 퇴직 근로자에게 최대 2,100만 원(퇴직 당시 연령별 상한 차등)까지 지급하는 제도입니다.</p>
+            <p><strong>간이대지급금</strong>은 도산 여부와 관계없이 법원의 확정판결·지급명령 등 또는 지방고용노동관서의 <strong>체불 임금등·사업주 확인서</strong>로 체불이 확인되면 근로복지공단에 청구하는 제도입니다. 퇴직자는 최종 3개월분 임금 등 700만 원 + 최종 3년간 퇴직급여 700만 원, 합계 1,000만 원이 상한입니다.</p>
+          </div>
+        </details>
+
+        <details class="faq">
+          <summary>② 사업주가 “돈이 없다”고 버틸 때 어떻게 하나요?</summary>
+          <div class="faq-body">
+            <p>① 관할 지방고용노동관서에 진정을 제기해 조사·시정지시를 받고 → ② 체불 임금등·사업주 확인서를 발급받은 뒤 → ③ 근로복지공단에 간이대지급금을 청구합니다. 확인서 발급일부터 6개월 안에 청구해야 합니다.</p>
+            <p>간이대지급금으로 받지 못한 나머지 금액은 사업주에게 계속 청구할 수 있습니다. 지급명령 등 간이한 민사 절차를 함께 검토하세요. 임금채권은 3년의 소멸시효가 있으므로 시간을 끌지 마세요.</p>
+          </div>
+        </details>
+
+        <details class="faq">
+          <summary>③ 임금체불 진정은 어디에, 어떻게 제출하나요?</summary>
+          <div class="faq-body">
+            <p>사업장 소재지를 관할하는 <strong>지방고용노동청(지청)</strong>에 방문·우편으로 내거나, 고용노동부 노동포털의 진정서 메뉴에서 온라인으로 접수합니다. 진정서와 함께 근로계약서·급여명세서·계좌이체 내역 등 증빙을 냅니다.</p>
+            <p>진정은 퇴직한 다음 날부터 1년 이내에 제기해야 간이대지급금 신청이 수월합니다. 접수 후에는 근로감독관이 배정되어 조사하고, 사업주에게 시정지시 또는 사법처리를 합니다.</p>
+          </div>
+        </details>
+
+        <details class="faq">
+          <summary>④ 지연이자(연 20%)는 진정으로 받을 수 있나요?</summary>
+          <div class="faq-body">
+            <p>근로기준법 제37조는 사용자가 퇴직 등으로 14일 이내에 청산해야 할 임금·퇴직금을 지급하지 않으면 그 다음 날부터 지급일까지 연 20%(시행령 제17조)의 지연이자를 지급하도록 정하고 있습니다. 2025년 10월 23일부터는 재직 중 정기 임금 지급일을 넘긴 임금에도 지연이자가 붙습니다.</p>
+            <p>다만 지연이자는 근로기준법상 임금 자체가 아니라는 해석이 있어, 노동청 진정으로 지급을 명하기 어려울 수 있고 민사소송 등으로 청구해야 할 수 있습니다.</p>
+          </div>
+        </details>
+
+        <details class="faq">
+          <summary>⑤ 해고예고수당과 부당해고 구제신청은 어떤 차이가 있나요?</summary>
+          <div class="faq-body">
+            <p>해고예고 규정(근로기준법 제26조)은 <strong>5인 미만 사업장에도 적용</strong>됩니다. 30일 전에 예고하지 않으면 30일분 이상의 통상임금(해고예고수당)을 지급해야 합니다. 다만 수습기간 3개월 이내, 2년 이하의 기간을 정한 계약직, 천재사변, 근로자 귀책사유로 해고한 경우 등은 예외입니다.</p>
+            <p>부당해고 구제신청(노동위원회)은 상시 5인 이상 사업장에서만 할 수 있고, 해고가 있은 날부터 3개월 이내에 신청해야 합니다.</p>
+          </div>
+        </details>
+
+        <details class="faq">
+          <summary>⑥ 5인 미만 사업장이나 단시간 근로자도 받을 수 있나요?</summary>
+          <div class="faq-body">
+            <p>상시 5인 미만 사업장에도 <strong>임금·주휴수당·퇴직금·해고예고</strong> 규정은 적용됩니다. 반면 연차유급휴가(근로기준법 제60조)와 연장·야간·휴일 가산수당은 5인 이상 사업장에만 적용됩니다.</p>
+            <p>1주 소정근로시간이 15시간 미만인 초단시간 근로자는 주휴수당·연차·퇴직금이 적용되지 않습니다. 이 계산기는 소정근로시간·상시근로자 수 입력에 따라 자동으로 판정합니다.</p>
+          </div>
+        </details>
+
+        <details class="faq">
+          <summary>⑦ 진정 접수 후에는 어떻게 진행되나요?</summary>
+          <div class="faq-body">
+            <p>접수 → 근로감독관 배정 및 조사(사업주 출석·자료 제출 요구) → 위반 확인 시 시정지시 또는 사법처리 → 임금 지급 여부 확인의 순서로 진행됩니다.</p>
+            <p>지급이 되지 않으면 체불 임금등·사업주 확인서를 발급받아 근로복지공단에 간이대지급금을 청구하거나, 법원의 지급명령·소송으로 강제집행을 준비합니다. 이 앱의 ‘진정서’ 탭에서 만든 진정서를 초안으로 활용하세요.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <p>본 도구는 입력된 내용을 바탕으로 관련 법령에 따른 예상 금액을 계산하고 표준 진정서 형식으로 정리해 주는 문서 작성 도구이며, 개별 사건에 대한 법률 자문이나 결과를 보장하지 않습니다.</p>
+    <p>표시된 기준·금액은 2026년 12월 현재 근로기준법·근로자퇴직급여 보장법·임금채권보장법과 고용노동부 안내를 참고한 내용이며, 실제 사안의 판단과 지급 여부는 관계 기관의 확인이 필요합니다.</p>
+    <p>입력한 정보는 이 기기(브라우저)에만 저장되며 외부로 전송되지 않습니다. 제출 전에 내용을 다시 확인하시기 바랍니다.</p>
+  </footer>
+</div>
+
+<div class="bottom-bar">
+  <button type="button" class="btn-secondary btn-bottom-back" id="btn-bottom-back" hidden>← 입력</button>
+  <button type="button" class="btn-primary" id="btn-bottom">계산 결과 보기</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="print-sheet" id="printSheet" aria-hidden="true"></div>
+
+<script>
+/* ======================================================
+   Core : data, dates, wage calculation, complaint model & rendering
+   ====================================================== */
+(function () {
+  'use strict';
+
+  var KO_DIG = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  var KO_UNIT = ['', '십', '백', '천'];
+  var KO_BIG = ['', '만', '억', '조'];
+
+  function escapeHTML(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function trimStr(x) { return String(x == null ? '' : x).replace(/^\s+|\s+$/g, ''); }
+  function digitsOnly(x) { return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
+  function fmtNumber(n) {
+    var s = String(Math.floor(Math.abs(Number(n) || 0)));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function toAmount(v) {
+    var d = digitsOnly(v).replace(/^0+(?=\d)/, '');
+    if (!d) return 0;
+    if (d.length > 15) d = d.slice(0, 15);
+    var n = Number(d);
+    return isFinite(n) ? n : 0;
+  }
+  function koGroup(n) {
+    var s = '';
+    for (var i = 3; i >= 0; i--) {
+      var d = Math.floor(n / Math.pow(10, i)) % 10;
+      if (d) s += KO_DIG[d] + KO_UNIT[i];
+    }
+    return s;
+  }
+  function koAmount(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    if (!n) return '';
+    var parts = [];
+    var idx = 0;
+    while (n > 0 && idx < KO_BIG.length) {
+      var g = n % 10000;
+      if (g) parts.unshift(koGroup(g) + KO_BIG[idx]);
+      n = Math.floor(n / 10000);
+      idx += 1;
+    }
+    return parts.join(' ');
+  }
+  function amountWords(val) {
+    var n = toAmount(val);
+    if (!n) return '';
+    return '일금 ' + koAmount(n) + ' 원정 (₩ ' + fmtNumber(n) + '원)';
+  }
+  function fmtHours(x) {
+    var n = Math.round((Number(x) || 0) * 100) / 100;
+    return String(n);
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function isoOf(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function parseISO(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimStr(iso));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  }
+  function addDays(iso, days) {
+    var d = parseISO(iso);
+    if (!d) return '';
+    d.setDate(d.getDate() + days);
+    return isoOf(d);
+  }
+  function addMonthsClamped(iso, months) {
+    var d = parseISO(iso);
+    if (!d) return '';
+    var first = new Date(d.getFullYear(), d.getMonth() + months, 1);
+    var lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    return isoOf(new Date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), lastDay)));
+  }
+  function diffDays(a, b) {
+    var da = parseISO(a), db = parseISO(b);
+    if (!da || !db) return 0;
+    return Math.round((db - da) / 86400000);
+  }
+  function fmtDot(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimStr(iso));
+    if (!m) return '20○○. ○. ○.';
+    return m[1] + '. ' + Number(m[2]) + '. ' + Number(m[3]) + '.';
+  }
+  function wonPhrase(n) {
+    if (!(n > 0)) return '금 ○○○원';
+    return '금 ' + fmtNumber(n) + '원(일금 ' + koAmount(n) + ' 원정)';
+  }
+
+  /* ---------- constants ---------- */
+  var PRESETS = [
+    { id: 'wage', no: '①', label: '월급·퇴직금 미지급', desc: '임금·퇴직금을 지급받지 못한 경우' },
+    { id: 'allowance', no: '②', label: '주휴·연차·수당 미지급', desc: '주휴수당·연차수당·해고예고수당 등' },
+    { id: 'dismissal', no: '③', label: '부당해고·해고예고수당', desc: '해고예고 없이 해고된 경우' }
+  ];
+  var PRESET_BY_ID = {};
+  PRESETS.forEach(function (p) { PRESET_BY_ID[p.id] = p; });
+
+  var EVIDENCE = [
+    { id: 'ev.contract', label: '근로계약서', docLine: '근로계약서 사본 1부', desc: '근무기간·소정근로시간·임금을 증명합니다. 서면 계약서가 없다면 급여명세서·계좌이체 내역으로 보완합니다.' },
+    { id: 'ev.payslip', label: '급여명세서', docLine: '급여명세서 사본 1부', desc: '지급해야 할 임금액과 지급되지 않은 기간을 확인합니다.' },
+    { id: 'ev.bank', label: '계좌이체 내역(통장 거래내역)', docLine: '임금 계좌이체 내역 1부', desc: '임금 지급 내역과 미지급 사실을 보여 주는 통장 거래내역입니다.' },
+    { id: 'ev.attendance', label: '출퇴근 기록', docLine: '출퇴근 기록 사본 1부', desc: '근태기록·출퇴근표·교통카드 이용내역·업무 메신저 기록 등 근무시간을 소명할 자료입니다.' },
+    { id: 'ev.message', label: '카카오톡·문자 등 대화 내역', docLine: '카카오톡·문자 대화 내역 1부', desc: '급여 지급 약속, 체불 사실, 지급 독촉 내역 등을 캡처해 두세요.' },
+    { id: 'ev.confirm', label: '체불 임금등·사업주 확인서', docLine: '체불 임금등·사업주 확인서 사본 1부', desc: '관할 지방고용노동관서가 발급하는 서류로, 간이대지급금 청구의 핵심 서류입니다.' }
+  ];
+
+  var EXTRAS = [
+    { id: 'extra.id', label: '신분증', desc: '본인 확인용 (진정 접수·확인서 발급 시)' },
+    { id: 'extra.bankbook', label: '통장 사본', desc: '간이대지급금 지급 계좌 확인용' },
+    { id: 'extra.form', label: '간이대지급금 지급청구서', desc: '근로복지공단 지역본부·지사 또는 온라인에서 작성합니다.' }
+  ];
+
+  var GUIDE_STEPS = [
+    { id: 'guide.s1', title: '체불 진정 제기 — 퇴직 다음 날부터 1년 이내', desc: '사업장 소재지 관할 지방고용노동관서에 진정서를 내거나 고용노동부 노동포털에서 온라인 접수합니다. 이 앱의 ‘진정서’ 탭에서 만든 진정서를 함께 냅니다.' },
+    { id: 'guide.s2', title: '체불 임금등·사업주 확인서 발급 신청', desc: '근로감독이 끝나거나 진행 중에 관할 지방고용노동관서에 확인서 발급을 신청합니다. 감독 과정에서 발급 희망 의사가 확인되면 신청으로 볼 수 있고, 신청일부터 3일 이내 발급됩니다.' },
+    { id: 'guide.s3', title: '확인서 수령 — 최초 발급일부터 6개월 안에 청구', desc: '확인서를 받으면 최초 발급일을 적어 두세요. 재발급을 받아도 청구 기한은 최초 발급일부터 6개월입니다.' },
+    { id: 'guide.s4', title: '근로복지공단에 간이대지급금 지급청구', desc: '사업장 소재지 관할 근로복지공단 지역본부·지사에 지급청구서, 확인서, 통장 사본 등을 제출합니다(온라인은 고용·산재보험 토탈서비스).' },
+    { id: 'guide.s5', title: '지급 결정·입금 확인', desc: '근로복지공단은 청구서를 받은 날부터 14일 이내(공휴일·토요일 제외)에 지급 여부를 결정합니다. 한도를 넘는 미지급액은 사업주에게 계속 청구할 수 있습니다.' }
+  ];
+
+  /* ---------- wage calculation ---------- */
+  function buildCalc(input) {
+    var v = (input && input.v) || {}, c = (input && input.c) || {};
+    var today = (input && input.today) || todayStr();
+    var joinDate = trimStr(v.joinDate), leaveDate = trimStr(v.leaveDate);
+    var refDate = trimStr(v.refDate) || today;
+    var weeklyHours = parseFloat(String(v.weeklyHours == null ? '' : v.weeklyHours).replace(',', '.'));
+    if (!isFinite(weeklyHours) || weeklyHours < 0 || v.weeklyHours === '') weeklyHours = 0;
+    if (weeklyHours > 60) weeklyHours = 60;
+    var large = v.bizSize !== 'small';
+    var hourlyMode = v.payMode === 'hourly';
+    var monthlyIn = toAmount(v.monthlyWage), hourlyIn = toAmount(v.hourlyWage);
+    var unpaid = toAmount(v.unpaidWage);
+    var leaveDays = parseFloat(String(v.annualLeaveDays == null ? '' : v.annualLeaveDays).replace(',', '.'));
+    if (!isFinite(leaveDays) || leaveDays < 0) leaveDays = 0;
+    if (leaveDays > 60) leaveDays = 60;
+    var noNotice = !!c.noNotice;
+    var warnings = [];
+
+    var hasPeriod = false, invalidPeriod = false, workDays = 0;
+    if (joinDate && leaveDate) {
+      if (leaveDate < joinDate) {
+        invalidPeriod = true;
+        warnings.push('퇴사일이 입사일보다 빠릅니다. 날짜를 다시 확인해 주세요.');
+      } else {
+        workDays = diffDays(joinDate, leaveDate) + 1;
+        hasPeriod = true;
+      }
+    }
+
+    var over15 = weeklyHours >= 15;
+    var holidayHours = over15 ? (Math.min(weeklyHours, 40) / 40) * 8 : 0;
+    var monthlyHours = Math.round((weeklyHours + holidayHours) * 365 / 7 / 12);
+    var dailyOrdHours = Math.min(8, weeklyHours / 5);
+
+    var hourly = 0, monthlyEquiv = 0;
+    if (hourlyMode) { hourly = hourlyIn; monthlyEquiv = Math.round(hourly * monthlyHours); }
+    else { monthlyEquiv = monthlyIn; hourly = monthlyHours > 0 ? monthlyEquiv / monthlyHours : 0; }
+    var dayOrdinary = hourly * dailyOrdHours;
+
+    var weeklyHolidayPay = over15 ? hourly * holidayHours : 0;
+    var monthlyHolidayPay = over15 ? Math.round(weeklyHolidayPay * 365 / 7 / 12) : 0;
+
+    var eligible = hasPeriod && workDays >= 365 && over15;
+    var pStart = '', pEnd = '', pDays = 0, wage3 = 0, avgDaily = 0, appliedDaily = 0, usedOrdinary = false, severance = 0;
+    if (hasPeriod) {
+      pEnd = leaveDate;
+      pStart = addDays(addMonthsClamped(leaveDate, -3), 1);
+      if (pStart < joinDate) pStart = joinDate;
+      pDays = diffDays(pStart, pEnd) + 1;
+      wage3 = monthlyEquiv * 3;
+      avgDaily = pDays > 0 ? wage3 / pDays : 0;
+      usedOrdinary = dayOrdinary > avgDaily;
+      appliedDaily = usedOrdinary ? dayOrdinary : avgDaily;
+      if (eligible) severance = Math.round(appliedDaily * 30 * workDays / 365);
+    }
+
+    var annualEligible = large && over15;
+    var annualLeavePay = (annualEligible && leaveDays > 0) ? Math.round(dayOrdinary * leaveDays) : 0;
+    var statutoryLeave = 0;
+    if (hasPeriod) {
+      if (workDays < 365) {
+        var fm = 0;
+        for (var k = 1; k <= 11; k++) {
+          if (addDays(addMonthsClamped(joinDate, k), -1) <= leaveDate) fm = k;
+        }
+        statutoryLeave = fm;
+      } else {
+        var yrs = Math.floor(workDays / 365);
+        statutoryLeave = Math.min(25, 15 + Math.floor((yrs - 1) / 2));
+      }
+      if (!large || !over15) statutoryLeave = 0;
+    }
+
+    var dismissalPay = noNotice ? Math.round(dayOrdinary * 30) : 0;
+    var totalDue = unpaid + severance + annualLeavePay + dismissalPay;
+    var deadline = (leaveDate && !invalidPeriod) ? addDays(leaveDate, 14) : '';
+    var delayDays = 0;
+    if (deadline && refDate && refDate > deadline) delayDays = diffDays(leaveDate, refDate) - 14;
+    if (delayDays < 0) delayDays = 0;
+    var delayInterest = (delayDays > 0 && totalDue > 0) ? Math.floor(totalDue * 20 / 100 * delayDays / 365) : 0;
+    var grandTotal = totalDue + delayInterest;
+
+    if (!joinDate) warnings.push('입사일을 입력하면 재직일수와 퇴직금을 계산합니다.');
+    if (!leaveDate) warnings.push('퇴사일(또는 미지급 기준일)을 입력하면 지급기한과 지연이자를 계산합니다.');
+    if (!(hourlyMode ? hourlyIn : monthlyIn)) warnings.push(hourlyMode ? '시급을 입력하면 퇴직금·수당을 계산합니다.' : '월 급여를 입력하면 퇴직금·수당을 계산합니다.');
+    if (weeklyHours > 0 && !over15) warnings.push('1주 소정근로시간이 15시간 미만이면 주휴수당·퇴직금·연차유급휴가가 적용되지 않습니다.');
+    if (hasPeriod && workDays < 365) warnings.push('계속근로기간이 1년 미만이어서 법정 퇴직금 대상이 아닙니다.');
+    if (!large && leaveDays > 0 && over15) warnings.push('상시 5인 미만 사업장은 연차유급휴가 규정이 적용되지 않아 연차수당을 계산하지 않았습니다.');
+
+    return {
+      today: today, joinDate: joinDate, leaveDate: leaveDate, refDate: refDate,
+      weeklyHours: weeklyHours, large: large, hourlyMode: hourlyMode,
+      monthlyIn: monthlyIn, hourlyIn: hourlyIn, unpaid: unpaid, leaveDays: leaveDays, noNotice: noNotice,
+      hasPeriod: hasPeriod, invalidPeriod: invalidPeriod, workDays: workDays,
+      over15: over15, holidayHours: holidayHours, monthlyHours: monthlyHours, dailyOrdHours: dailyOrdHours,
+      hourly: hourly, monthlyEquiv: monthlyEquiv, dayOrdinary: dayOrdinary,
+      weeklyHolidayPay: weeklyHolidayPay, monthlyHolidayPay: monthlyHolidayPay,
+      eligible: eligible, pStart: pStart, pEnd: pEnd, pDays: pDays, wage3: wage3,
+      avgDaily: avgDaily, appliedDaily: appliedDaily, usedOrdinary: usedOrdinary, severance: severance,
+      annualEligible: annualEligible, annualLeavePay: annualLeavePay, statutoryLeave: statutoryLeave,
+      dismissalPay: dismissalPay, totalDue: totalDue, deadline: deadline,
+      delayDays: delayDays, delayInterest: delayInterest, grandTotal: grandTotal, ratePct: 20,
+      hasAny: !!(joinDate || leaveDate || monthlyIn || hourlyIn || unpaid || leaveDays || weeklyHours > 0 || noNotice),
+      warnings: warnings
+    };
+  }
+
+  function buildCalcText(m) {
+    var L = [];
+    L.push('[임금체불·퇴직금 계산 요약]');
+    if (m.joinDate || m.leaveDate) {
+      L.push('· 근무기간: ' + (m.joinDate ? fmtDot(m.joinDate) : '—') + ' ~ ' + (m.leaveDate ? fmtDot(m.leaveDate) : '—') + ' (재직 ' + fmtNumber(m.workDays) + '일' + (m.workDays > 0 ? ', ' + (m.workDays / 365).toFixed(2) + '년' : '') + ')');
+    }
+    L.push('· 근로조건: 1주 소정근로시간 ' + fmtHours(m.weeklyHours) + '시간(' + (m.over15 ? '15시간 이상' : '15시간 미만') + ') · 상시 ' + (m.large ? '5인 이상' : '5인 미만') + ' 사업장 · ' + (m.hourlyMode ? '시급 ' + fmtNumber(m.hourlyIn) + '원' : '월 급여 ' + fmtNumber(m.monthlyIn) + '원'));
+    L.push('· 총 체불액: ' + fmtNumber(m.totalDue) + '원');
+    L.push('  - 미지급 급여: ' + fmtNumber(m.unpaid) + '원');
+    L.push('  - 법정 퇴직금: ' + fmtNumber(m.severance) + '원' + (m.eligible ? ' (적용 1일 임금 ' + fmtNumber(Math.round(m.appliedDaily)) + '원 × 30일 × ' + fmtNumber(m.workDays) + '일 ÷ 365)' : ' (요건 미충족)'));
+    L.push('  - 미사용 연차수당: ' + fmtNumber(m.annualLeavePay) + '원' + (m.annualLeavePay > 0 ? ' (1일 통상임금 ' + fmtNumber(Math.round(m.dayOrdinary)) + '원 × ' + fmtHours(m.leaveDays) + '일)' : ''));
+    L.push('  - 해고예고수당: ' + fmtNumber(m.dismissalPay) + '원' + (m.noNotice ? ' (통상임금 × 30일)' : ' (해당 없음)'));
+    if (m.deadline) L.push('· 지급기한: ' + fmtDot(m.deadline) + (m.delayDays > 0 ? ' / 지연 ' + m.delayDays + '일 (기준일 ' + fmtDot(m.refDate) + ')' : ' / 지연이자 없음 (기준일 ' + fmtDot(m.refDate) + ')'));
+    L.push('· 지연이자(연 20%): ' + fmtNumber(m.delayInterest) + '원' + (m.delayDays > 0 ? ' (' + fmtNumber(m.totalDue) + '원 × 20% × ' + m.delayDays + '일 ÷ 365)' : ''));
+    L.push('· 합계(지연이자 포함): ' + fmtNumber(m.grandTotal) + '원');
+    L.push('· 주휴수당 참고: 주 ' + fmtNumber(Math.round(m.weeklyHolidayPay)) + '원 / 월 ' + fmtNumber(m.monthlyHolidayPay) + '원 (체불액 합계 미포함)');
+    if (m.eligible) L.push('· 퇴직금 산정: 1일 평균임금 ' + fmtNumber(Math.round(m.avgDaily)) + '원 / 1일 통상임금 ' + fmtNumber(Math.round(m.dayOrdinary)) + '원 → ' + (m.usedOrdinary ? '통상임금 적용' : '평균임금 적용') + ' (근로기준법 제2조)');
+    return L.join('\n');
+  }
+
+  /* ---------- complaint (진정서) ---------- */
+  function buildComplaint(input) {
+    var v = (input && input.v) || {}, c = (input && input.c) || {};
+    var today = (input && input.today) || todayStr();
+    var preset = PRESET_BY_ID[input && input.preset] ? input.preset : 'wage';
+    var cm = buildCalc(input);
+
+    var worker = { name: trimStr(v.workerName), addr: trimStr(v.workerAddr), phone: trimStr(v.workerPhone) };
+    var company = { name: trimStr(v.companyName), ceo: trimStr(v.ceoName), addr: trimStr(v.companyAddr), phone: trimStr(v.companyPhone) };
+    var officeRaw = trimStr(v.laborOffice);
+    var officeOrder = officeRaw ? (/장$/.test(officeRaw) ? officeRaw : officeRaw + '장') + ' 귀중' : '○○지방고용노동청장 귀중';
+    var dateRaw = trimStr(v.complaintDate) || today;
+    var extra = trimStr(v.reasonExtra);
+
+    var joinTxt = cm.joinDate ? fmtDot(cm.joinDate) : '20○○. ○. ○.';
+    var leaveTxt = cm.leaveDate ? fmtDot(cm.leaveDate) : '20○○. ○. ○.';
+    var hTxt = fmtHours(cm.weeklyHours);
+    var comName = company.name || '○○○';
+    var periodTxt = (cm.joinDate && cm.leaveDate) ? joinTxt + '부터 ' + leaveTxt + '까지 ' : (cm.joinDate ? joinTxt + '부터 ' : '');
+    var payDesc = cm.hourlyMode
+      ? (cm.hourlyIn > 0 ? '시급 ' + fmtNumber(cm.hourlyIn) + '원' : '시급 ○○○원')
+      : (cm.monthlyIn > 0 ? '월 ' + fmtNumber(cm.monthlyIn) + '원' : '월 ○○○원');
+
+    var subject = '';
+    if (preset === 'wage') subject = '임금 및 퇴직금 체불 진정';
+    else if (preset === 'allowance') subject = '법정 수당(주휴·연차·해고예고수당 등) 체불 진정';
+    else subject = '해고예고수당 미지급 및 해고의 정당성 진정';
+
+    var gist = [];
+    if (preset === 'wage') {
+      gist.push('진정인은 ' + periodTxt + '피진정인이 운영하는 ' + comName + '에서 근로자로 근무하였으나, 피진정인은 진정인에게 지급하여야 할 임금 및 퇴직금 합계 ' + wonPhrase(cm.totalDue) + '을 지급하지 아니하였습니다.');
+    } else if (preset === 'allowance') {
+      gist.push('진정인은 ' + periodTxt + '피진정인이 운영하는 ' + comName + '에서 근무하였으나, 피진정인은 진정인에게 주휴수당·미사용 연차유급휴가수당·해고예고수당 등 법정 수당 합계 ' + wonPhrase(cm.totalDue) + '을 지급하지 아니하였습니다.');
+    } else {
+      gist.push('피진정인은 ' + leaveTxt + '경 진정인을 해고하면서 근로기준법 제26조가 정한 해고예고를 하지 아니하였고, 해고예고수당 ' + wonPhrase(cm.dismissalPay || cm.totalDue) + '을 지급하지 아니하였습니다.');
+    }
+    gist.push('따라서 피진정인의 근로기준법 위반 사실을 조사하여 시정하여 주시기 바랍니다.');
+
+    var cond = [];
+    if (cm.joinDate && cm.leaveDate) cond.push('진정인은 ' + joinTxt + '부터 ' + leaveTxt + '까지 피진정인이 운영하는 ' + comName + '에서 근무한 근로자입니다.');
+    else if (cm.joinDate) cond.push('진정인은 ' + joinTxt + '부터 피진정인이 운영하는 ' + comName + '에서 근무한 근로자입니다.');
+    else cond.push('진정인은 피진정인이 운영하는 ' + comName + '에서 근무한 근로자입니다.');
+    cond.push('진정인의 주 소정근로시간은 1주 ' + hTxt + '시간이며, 급여는 ' + payDesc + '이었습니다.');
+    cond.push('피진정인 사업장은 상시 근로자 ' + (cm.large ? '5인 이상' : '5인 미만') + ' 사업장입니다.');
+
+    var table = [];
+    if (cm.unpaid > 0) table.push({ label: '미지급 급여', amountText: fmtNumber(cm.unpaid) + '원', basis: '지급되지 아니한 임금' });
+    if (cm.severance > 0) table.push({ label: '퇴직금', amountText: fmtNumber(cm.severance) + '원', basis: '1일 평균임금 ' + fmtNumber(Math.round(cm.appliedDaily)) + '원 × 30일 × ' + fmtNumber(cm.workDays) + '일 ÷ 365' });
+    if (cm.annualLeavePay > 0) table.push({ label: '미사용 연차유급휴가수당', amountText: fmtNumber(cm.annualLeavePay) + '원', basis: '1일 통상임금 ' + fmtNumber(Math.round(cm.dayOrdinary)) + '원 × ' + fmtHours(cm.leaveDays) + '일' });
+    if (cm.dismissalPay > 0) table.push({ label: '해고예고수당', amountText: fmtNumber(cm.dismissalPay) + '원', basis: '1일 통상임금 ' + fmtNumber(Math.round(cm.dayOrdinary)) + '원 × 30일(근로기준법 제26조)' });
+    if (!table.length) table.push({ label: '체불 임금', amountText: '○○○원', basis: '계산기 탭에서 내역을 입력하면 자동 반영됩니다' });
+    table.push({ label: '합 계', amountText: cm.totalDue > 0 ? fmtNumber(cm.totalDue) + '원' : '○○○원', basis: '', total: true });
+
+    var invNotes = [];
+    if (cm.totalDue > 0) {
+      if (cm.delayDays > 0) {
+        invNotes.push('위 금액에 대하여 퇴직일 다음 날부터 14일이 지난 날부터 연 20%의 지연이자가 발생합니다(근로기준법 제37조). 기준일 ' + fmtDot(cm.refDate) + ' 현재 지연일수 ' + cm.delayDays + '일, 지연이자 ' + fmtNumber(cm.delayInterest) + '원이며, 지연이자를 포함한 합계는 ' + fmtNumber(cm.grandTotal) + '원입니다.');
+      } else if (cm.deadline) {
+        invNotes.push('위 금액은 지급기한 ' + fmtDot(cm.deadline) + '까지 지급되어야 하며, 기한이 지나면 지연일수에 따라 연 20%의 지연이자가 발생합니다(근로기준법 제37조).');
+      }
+    }
+
+    var reason = [];
+    if (preset === 'wage') {
+      var parts = [];
+      if (cm.unpaid > 0) parts.push('미지급 임금 ' + fmtNumber(cm.unpaid) + '원');
+      if (cm.severance > 0) parts.push('퇴직금 ' + fmtNumber(cm.severance) + '원');
+      reason.push('진정인은 ' + periodTxt + '피진정인 사업장에서 성실히 근무하였으나, 피진정인은 진정인에게 지급하여야 할 ' + (parts.length ? parts.join(', ') + ' 합계 ' + wonPhrase(cm.totalDue) : '임금 및 퇴직금') + '을 지급하지 아니하였습니다.');
+      reason.push('피진정인은 현재까지 위 금액을 지급하지 아니하고 있습니다.');
+    } else if (preset === 'allowance') {
+      var aparts = [];
+      if (cm.weeklyHolidayPay > 0) aparts.push('주휴수당(주당 ' + fmtNumber(Math.round(cm.weeklyHolidayPay)) + '원)');
+      if (cm.annualLeavePay > 0) aparts.push('미사용 연차유급휴가수당(' + fmtHours(cm.leaveDays) + '일, ' + fmtNumber(cm.annualLeavePay) + '원)');
+      if (cm.dismissalPay > 0) aparts.push('해고예고수당(' + fmtNumber(cm.dismissalPay) + '원)');
+      reason.push('진정인은 ' + periodTxt + '피진정인 사업장에서 근무하였으나, 피진정인은 진정인에게 ' + (aparts.length ? aparts.join(', ') : '주휴수당·연차수당 등 법정 수당') + '을 지급하지 아니하였습니다.');
+      reason.push('피진정인은 현재까지 위 수당을 지급하지 아니하고 있습니다.');
+    } else {
+      reason.push('피진정인은 ' + leaveTxt + '경 진정인에게 해고예고를 하지 아니한 채 해고하였습니다.');
+      reason.push('근로기준법 제26조는 사용자가 근로자를 해고하려면 적어도 30일 전에 예고하여야 하고, 30일 전에 예고하지 아니한 경우에는 30일분 이상의 통상임금을 지급하도록 정하고 있으나, 피진정인은 해고예고수당 ' + wonPhrase(cm.dismissalPay) + '을 지급하지 아니하였습니다.');
+      if (cm.large) reason.push('또한 피진정인은 상시 근로자 5인 이상 사업장으로, 진정인은 해고의 정당성 여부에 대하여도 함께 조사하여 주시기를 요청합니다.');
+    }
+    if (extra) reason.push(extra);
+    reason.push('이에 진정인은 피진정인의 근로기준법 위반 사실에 대한 조사와 시정을 요청하고자 이 진정서를 제출합니다.');
+
+    var evs = EVIDENCE.filter(function (e) { return !!c[e.id]; });
+    var evList = evs.map(function (e) { return e.docLine; });
+    if (!evList.length) evList = ['첨부 서류는 추후 보완하여 제출하겠습니다.'];
+
+    var demand = [];
+    if (preset === 'wage') demand.push('피진정인이 체불한 임금 및 퇴직금 합계 ' + wonPhrase(cm.totalDue) + '과 이에 대한 지연이자를 진정인에게 지급하도록 시정하여 주시기 바랍니다.');
+    else if (preset === 'allowance') demand.push('피진정인이 체불한 주휴수당·미사용 연차유급휴가수당 등 법정 수당 합계 ' + wonPhrase(cm.totalDue) + '을 진정인에게 지급하도록 시정하여 주시기 바랍니다.');
+    else demand.push('피진정인의 해고예고수당 미지급 및 해고의 정당성에 대하여 조사하여 시정 조치하고, 체불 해고예고수당 ' + wonPhrase(cm.dismissalPay) + '을 지급하도록 하여 주시기 바랍니다.');
+    demand.push('아울러 피진정인의 근로기준법 위반 사항에 대하여 필요한 행정조치를 취하여 주시기 바랍니다.');
+
+    var sections = [
+      { heading: '1. 진정 요지', paras: gist },
+      { heading: '2. 당사자 관계 및 근로조건', paras: cond },
+      { heading: '3. 체불 내역', paras: [], table: table, notes: invNotes },
+      { heading: '4. 진정 이유', paras: reason },
+      { heading: '5. 증거 자료', paras: [], list: evList },
+      { heading: '6. 진정 희망 사항', paras: demand }
+    ];
+
+    var warnings = [];
+    if (!worker.name) warnings.push('진정인 성명을 입력해 주세요.');
+    if (!worker.addr) warnings.push('진정인 주소를 입력해 주세요.');
+    if (!company.name) warnings.push('피진정인 사업장명을 입력해 주세요.');
+    if (!company.ceo) warnings.push('피진정인 대표자 성명을 입력해 주세요.');
+    if (!company.addr) warnings.push('피진정인 사업장 주소를 입력해 주세요.');
+    if (!cm.joinDate) warnings.push('입사일을 입력해 주세요(계산기 탭과 연동됩니다).');
+    if (!cm.leaveDate) warnings.push('퇴사일(또는 미지급 기준일)을 입력해 주세요(계산기 탭과 연동됩니다).');
+    if (!(cm.totalDue > 0)) warnings.push('체불 금액이 0원입니다. 계산기 탭에서 미지급 급여·퇴직금 등을 입력해 주세요.');
+    if (!trimStr(v.complaintDate)) warnings.push('작성일을 입력해 주세요.');
+    if (preset === 'dismissal' && !cm.noNotice) warnings.push('계산기 탭에서 "해고예고 없이 해고되었습니다"를 체크해야 해고예고수당이 반영됩니다.');
+    if (!evs.length) warnings.push('체크리스트 탭에서 보유한 증거를 체크하면 진정서의 증거 자료에 자동 반영됩니다.');
+
+    var flags = [!!worker.name, !!worker.addr, !!company.name, !!company.ceo, !!company.addr, !!cm.joinDate, !!cm.leaveDate, cm.totalDue > 0, !!trimStr(v.complaintDate)];
+    var done = 0;
+    flags.forEach(function (x) { if (x) done += 1; });
+
+    return {
+      preset: preset, docTitle: '임금체불 진정서', subject: subject, worker: worker, company: company,
+      officeOrder: officeOrder, dateText: fmtDot(dateRaw), sections: sections, warnings: warnings,
+      complete: { done: done, total: flags.length }, cm: cm, dateRaw: dateRaw
+    };
+  }
+
+  function renderPaperHTML(m) {
+    var h = '';
+    h += '<h1 class="doc-title">임금체불 진정서</h1>';
+    h += '<div class="doc-parties">';
+    h += '<div class="doc-party">';
+    h += '<p><span class="doc-role">진정인</span><span class="doc-pname">' + escapeHTML(m.worker.name || '○○○') + '</span></p>';
+    h += '<p class="doc-pdetail">주소: ' + escapeHTML(m.worker.addr || '○○○') + '</p>';
+    if (m.worker.phone) h += '<p class="doc-pdetail">연락처: ' + escapeHTML(m.worker.phone) + '</p>';
+    h += '</div>';
+    h += '<div class="doc-party">';
+    h += '<p><span class="doc-role">피진정인</span><span class="doc-pname">' + escapeHTML(m.company.name || '○○○') + '</span> <span class="doc-pdetail">(대표자: ' + escapeHTML(m.company.ceo || '○○○') + ')</span></p>';
+    h += '<p class="doc-pdetail">주소: ' + escapeHTML(m.company.addr || '○○○') + '</p>';
+    if (m.company.phone) h += '<p class="doc-pdetail">연락처: ' + escapeHTML(m.company.phone) + '</p>';
+    h += '</div>';
+    h += '</div>';
+    h += '<p class="doc-subject"><span class="doc-subject-l">제목</span>' + escapeHTML(m.subject) + '</p>';
+    m.sections.forEach(function (sec) {
+      h += '<div class="doc-sec"><p class="doc-h">' + escapeHTML(sec.heading) + '</p>';
+      (sec.paras || []).forEach(function (p) { h += '<p class="doc-line">' + escapeHTML(p) + '</p>'; });
+      if (sec.table) {
+        h += '<table class="doc-table"><thead><tr><th>구분</th><th class="num">금액</th><th>산정 근거</th></tr></thead><tbody>';
+        sec.table.forEach(function (r) {
+          h += '<tr' + (r.total ? ' class="total"' : '') + '><td>' + escapeHTML(r.label) + '</td><td class="num">' + escapeHTML(r.amountText) + '</td><td class="basis">' + escapeHTML(r.basis || '') + '</td></tr>';
+        });
+        h += '</tbody></table>';
+      }
+      (sec.notes || []).forEach(function (p) { h += '<p class="doc-line doc-note">' + escapeHTML(p) + '</p>'; });
+      if (sec.list) {
+        h += '<ol class="doc-list">';
+        sec.list.forEach(function (it) { h += '<li>' + escapeHTML(it) + '</li>'; });
+        h += '</ol>';
+      }
+      h += '</div>';
+    });
+    h += '<p class="doc-closing">위와 같이 진정하오니 조사하여 주시기 바랍니다.</p>';
+    h += '<p class="doc-date">' + escapeHTML(m.dateText) + '</p>';
+    h += '<p class="doc-sign">진정인  <span class="doc-pname">' + escapeHTML(m.worker.name || '○○○') + '</span>  <span class="doc-seal">(서명 또는 날인)</span></p>';
+    h += '<p class="doc-to">' + escapeHTML(m.officeOrder) + '</p>';
+    return h;
+  }
+
+  function buildText(m) {
+    var L = [];
+    L.push('임금체불 진정서');
+    L.push('');
+    L.push('진정인  ' + (m.worker.name || '○○○'));
+    L.push('        주소: ' + (m.worker.addr || '○○○'));
+    if (m.worker.phone) L.push('        연락처: ' + m.worker.phone);
+    L.push('피진정인  ' + (m.company.name || '○○○') + ' (대표자: ' + (m.company.ceo || '○○○') + ')');
+    L.push('        주소: ' + (m.company.addr || '○○○'));
+    if (m.company.phone) L.push('        연락처: ' + m.company.phone);
+    L.push('');
+    L.push('제목  ' + m.subject);
+    L.push('');
+    m.sections.forEach(function (sec) {
+      L.push(sec.heading);
+      (sec.paras || []).forEach(function (p) { L.push('  ' + p); });
+      if (sec.table) {
+        sec.table.forEach(function (r) { L.push('  · ' + r.label + ': ' + r.amountText + (r.basis ? ' (' + r.basis + ')' : '')); });
+      }
+      (sec.notes || []).forEach(function (p) { L.push('  ' + p); });
+      if (sec.list) sec.list.forEach(function (it, i) { L.push('  ' + (i + 1) + '. ' + it); });
+      L.push('');
+    });
+    L.push('위와 같이 진정하오니 조사하여 주시기 바랍니다.');
+    L.push('');
+    L.push(m.dateText);
+    L.push('진정인  ' + (m.worker.name || '○○○') + '  (서명 또는 날인)');
+    L.push('');
+    L.push(m.officeOrder);
+    return L.join('\n');
+  }
+
+  function buildWordHTML(m) {
+    var body = '';
+    body += '<p class="w-title">임금체불 진정서</p>';
+    body += '<p class="w-party"><span class="w-role">진정인</span><b>' + escapeHTML(m.worker.name || '○○○') + '</b></p>';
+    body += '<p class="w-detail">주소: ' + escapeHTML(m.worker.addr || '○○○') + '</p>';
+    if (m.worker.phone) body += '<p class="w-detail">연락처: ' + escapeHTML(m.worker.phone) + '</p>';
+    body += '<p class="w-party"><span class="w-role">피진정인</span><b>' + escapeHTML(m.company.name || '○○○') + '</b> (대표자: ' + escapeHTML(m.company.ceo || '○○○') + ')</p>';
+    body += '<p class="w-detail">주소: ' + escapeHTML(m.company.addr || '○○○') + '</p>';
+    if (m.company.phone) body += '<p class="w-detail">연락처: ' + escapeHTML(m.company.phone) + '</p>';
+    body += '<p class="w-subject"><b>제목</b>  ' + escapeHTML(m.subject) + '</p>';
+    m.sections.forEach(function (sec) {
+      body += '<p class="w-h">' + escapeHTML(sec.heading) + '</p>';
+      (sec.paras || []).forEach(function (p) { body += '<p>' + escapeHTML(p) + '</p>'; });
+      if (sec.table) {
+        body += '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:10pt;">';
+        body += '<tr><td style="border:1px solid #000;font-weight:bold;">구분</td><td style="border:1px solid #000;font-weight:bold;text-align:right;">금액</td><td style="border:1px solid #000;font-weight:bold;">산정 근거</td></tr>';
+        sec.table.forEach(function (r) {
+          body += '<tr><td style="border:1px solid #000;">' + escapeHTML(r.label) + '</td><td style="border:1px solid #000;text-align:right;">' + escapeHTML(r.amountText) + '</td><td style="border:1px solid #000;">' + escapeHTML(r.basis || '') + '</td></tr>';
+        });
+        body += '</table><p>&nbsp;</p>';
+      }
+      (sec.notes || []).forEach(function (p) { body += '<p>' + escapeHTML(p) + '</p>'; });
+      if (sec.list) sec.list.forEach(function (it, i) { body += '<p class="w-list">' + (i + 1) + '. ' + escapeHTML(it) + '</p>'; });
+    });
+    body += '<p class="w-closing">위와 같이 진정하오니 조사하여 주시기 바랍니다.</p>';
+    body += '<p class="w-date">' + escapeHTML(m.dateText) + '</p>';
+    body += '<p class="w-sign">진정인 <b>' + escapeHTML(m.worker.name || '○○○') + '</b> (서명 또는 날인)</p>';
+    body += '<p class="w-to">' + escapeHTML(m.officeOrder) + '</p>';
+    return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + escapeHTML('임금체불 진정서') + '</title>' +
+      '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->' +
+      '<style>' +
+      '@page WordSection1 { size: 210mm 297mm; margin: 20mm 18mm 20mm 18mm; } div.WordSection1 { page: WordSection1; }' +
+      ' body { font-family: "바탕", Batang, serif; font-size: 11pt; line-height: 175%; color: #000000; }' +
+      ' .w-title { text-align: center; font-size: 22pt; letter-spacing: 10pt; margin: 0 0 18pt 0; font-weight: bold; }' +
+      ' p { margin: 0 0 3pt 0; } .w-detail { margin: 0 0 2pt 0; } .w-party { margin: 0 0 2pt 0; } .w-role { font-weight: bold; margin-right: 8pt; }' +
+      ' .w-subject { margin: 10pt 0 10pt 0; } .w-h { font-size: 11.5pt; font-weight: bold; margin: 10pt 0 3pt 0; }' +
+      ' .w-list { margin: 0 0 2pt 0; }' +
+      ' .w-closing { text-align: center; margin: 12pt 0 0 0; } .w-date { text-align: center; margin: 14pt 0 8pt 0; }' +
+      ' .w-sign { text-align: center; margin: 0 0 4pt 0; } .w-to { text-align: center; font-weight: bold; margin: 12pt 0 0 0; }' +
+      '</style></head><body><div class="WordSection1">' + body + '</div></body></html>';
+  }
+
+  window.LWB = {
+    PRESETS: PRESETS, PRESET_BY_ID: PRESET_BY_ID, EVIDENCE: EVIDENCE, EXTRAS: EXTRAS, GUIDE_STEPS: GUIDE_STEPS,
+    escapeHTML: escapeHTML, trimStr: trimStr, digitsOnly: digitsOnly,
+    fmtNumber: fmtNumber, toAmount: toAmount, koAmount: koAmount, amountWords: amountWords, fmtHours: fmtHours,
+    todayStr: todayStr, addDays: addDays, addMonthsClamped: addMonthsClamped, diffDays: diffDays, fmtDot: fmtDot,
+    buildCalc: buildCalc, buildCalcText: buildCalcText, buildComplaint: buildComplaint,
+    renderPaperHTML: renderPaperHTML, buildText: buildText, buildWordHTML: buildWordHTML
+  };
+})();
+</script>
+<script>
+/* ======================================================
+   UI : tabs, fields, live calculation, complaint preview, copy/download/print
+   ====================================================== */
+(function () {
+  'use strict';
+
+  var LWB = window.LWB;
+  if (!LWB) return;
+
+  var PFX = 'lwb_';
+  var state = { tab: 'calc', view: 'form', preset: 'wage' };
+  var checkDefaults = {};
+
+  function $(id) { return document.getElementById(id); }
+  function escapeHTML(s) { return LWB.escapeHTML(s); }
+
+  function saveLS(key, val) {
+    try {
+      if (val === '' || val == null) localStorage.removeItem(PFX + key);
+      else localStorage.setItem(PFX + key, String(val));
+    } catch (e) {}
+  }
+  function loadLS(key, def) {
+    try {
+      var v = localStorage.getItem(PFX + key);
+      return v === null ? def : v;
+    } catch (e) { return def; }
+  }
+  function saveSS(key, val) {
+    try {
+      if (val === '' || val == null) sessionStorage.removeItem(PFX + key);
+      else sessionStorage.setItem(PFX + key, String(val));
+    } catch (e) {}
+  }
+  function loadSS(key, def) {
+    try {
+      var v = sessionStorage.getItem(PFX + key);
+      return v === null ? def : v;
+    } catch (e) { return def; }
+  }
+
+  function allFields() { return Array.prototype.slice.call(document.querySelectorAll('[data-field]')); }
+  function allChecks() { return Array.prototype.slice.call(document.querySelectorAll('[data-check]')); }
+  function fieldEls(name) { return Array.prototype.slice.call(document.querySelectorAll('[data-field="' + name + '"]')); }
+  function fieldValue(name) {
+    var els = fieldEls(name);
+    if (!els.length) return '';
+    if (els[0].type === 'radio') {
+      for (var i = 0; i < els.length; i++) if (els[i].checked) return els[i].value;
+      return '';
+    }
+    return els[0].value;
+  }
+  function checkEl(name) { return document.querySelector('[data-check="' + name + '"]'); }
+  function setFieldDOM(name, val) {
+    var els = fieldEls(name);
+    if (!els.length) return;
+    if (els[0].type === 'radio') {
+      els.forEach(function (r) { r.checked = (r.value === val); });
+    } else {
+      els[0].value = val == null ? '' : val;
+    }
+  }
+  function setField(name, val) {
+    var v = val == null ? '' : String(val);
+    setFieldDOM(name, v);
+    saveLS('f_' + name, v);
+  }
+  function isWide() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 1000px)').matches);
+  }
+
+  function syncLinked() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-link]'), function (el) {
+      var src = fieldValue(el.dataset.link);
+      if (el.value !== src) el.value = src;
+    });
+  }
+
+  /* ---------- dynamic lists ---------- */
+  function buildPresetTiles() {
+    var box = $('complaint-presets');
+    if (!box) return;
+    box.innerHTML = LWB.PRESETS.map(function (p) {
+      return '<button type="button" class="preset-tile" data-preset="' + p.id + '" aria-pressed="false">' +
+        '<span class="preset-name"><span class="preset-no">' + p.no + '</span>' + escapeHTML(p.label) + '</span>' +
+        '<span class="preset-desc">' + escapeHTML(p.desc) + '</span></button>';
+    }).join('');
+  }
+  function buildChecklist() {
+    var g = $('guide-list');
+    if (g) {
+      g.innerHTML = LWB.GUIDE_STEPS.map(function (s, i) {
+        return '<label class="check-item step-item"><input type="checkbox" data-check="' + s.id + '">' +
+          '<span class="check-box" aria-hidden="true"></span>' +
+          '<span class="check-text"><span class="step-head"><span class="step-no" aria-hidden="true">' + (i + 1) + '</span>' + escapeHTML(s.title) + '</span>' +
+          '<span class="step-desc">' + escapeHTML(s.desc) + '</span></span></label>';
+      }).join('');
+    }
+    var ev = $('ev-list');
+    if (ev) {
+      ev.innerHTML = LWB.EVIDENCE.map(function (e) {
+        return '<label class="check-item"><input type="checkbox" data-check="' + e.id + '">' +
+          '<span class="check-box" aria-hidden="true"></span>' +
+          '<span class="check-text">' + escapeHTML(e.label) + '<span class="check-desc">' + escapeHTML(e.desc) + '</span></span></label>';
+      }).join('');
+    }
+    var ex = $('extra-list');
+    if (ex) {
+      ex.innerHTML = LWB.EXTRAS.map(function (e) {
+        return '<label class="check-item"><input type="checkbox" data-check="' + e.id + '">' +
+          '<span class="check-box" aria-hidden="true"></span>' +
+          '<span class="check-text">' + escapeHTML(e.label) + '<span class="check-desc">' + escapeHTML(e.desc) + '</span></span></label>';
+      }).join('');
+    }
+  }
+
+  /* ---------- conditional UI ---------- */
+  function syncConditionalUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('#complaint-presets [data-preset]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.preset === state.preset ? 'true' : 'false');
+    });
+    var mode = fieldValue('payMode') === 'hourly' ? 'hourly' : 'monthly';
+    var fm = $('field-monthly'), fh = $('field-hourly');
+    if (fm) fm.hidden = (mode !== 'monthly');
+    if (fh) fh.hidden = (mode !== 'hourly');
+    var hrs = fieldValue('weeklyHours');
+    var hv = parseFloat(hrs);
+    Array.prototype.forEach.call(document.querySelectorAll('#hours-chips [data-hours]'), function (b) {
+      var on = isFinite(hv) && Number(b.dataset.hours) === hv;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var j = $('hours-judge');
+    if (j) {
+      if (!(isFinite(hv) && hv > 0)) j.textContent = '주 15시간 이상이면 주휴수당·퇴직금·연차 대상입니다.';
+      else if (hv < 15) j.textContent = '주 15시간 미만 — 주휴수당·퇴직금·연차유급휴가가 적용되지 않습니다.';
+      else j.textContent = '주 15시간 이상 — 주휴수당·퇴직금·연차유급휴가 대상입니다.';
+    }
+  }
+
+  /* ---------- collect ---------- */
+  function collectInput() {
+    var v = {}, c = {};
+    allFields().forEach(function (el) {
+      if (el.type === 'radio') { if (el.checked) v[el.dataset.field] = el.value; }
+      else v[el.dataset.field] = el.value;
+    });
+    allChecks().forEach(function (el) { c[el.dataset.check] = !!el.checked; });
+    return { v: v, c: c, preset: state.preset, today: LWB.todayStr() };
+  }
+
+  function tile(label, value) {
+    return '<div class="sum-tile"><span class="sum-label">' + escapeHTML(label) + '</span><span class="sum-value">' + escapeHTML(value) + '</span></div>';
+  }
+  function row(k, v) {
+    return '<li><span class="k">' + escapeHTML(k) + '</span><span class="v">' + escapeHTML(v) + '</span></li>';
+  }
+
+  /* ---------- calc rendering ---------- */
+  function summaryBodyHTML(m) {
+    if (!m.hasAny) {
+      return '<p class="empty-note">입사일·퇴사일과 급여·미지급 급여액을 입력하면 총 체불액과 연 20% 지연이자를 계산합니다.</p>';
+    }
+    var hasDelay = m.delayDays > 0;
+    var badge = hasDelay ? ('지연 ' + m.delayDays + '일') : (m.deadline ? '지급기한 이내' : '날짜 입력 전');
+    var lvl = hasDelay ? 'danger' : (m.deadline ? 'safe' : 'none');
+    var desc;
+    if (!m.deadline) desc = '퇴사일(또는 미지급 기준일)을 입력하면 지급기한과 지연이자를 계산합니다.';
+    else if (hasDelay) desc = '총 체불액 ' + LWB.fmtNumber(m.totalDue) + '원에 지연이자 ' + LWB.fmtNumber(m.delayInterest) + '원(연 20%, ' + m.delayDays + '일)을 더한 금액입니다. 지급기한(' + LWB.fmtDot(m.deadline) + ')이 지났습니다.';
+    else desc = '아직 지급기한(' + LWB.fmtDot(m.deadline) + ')이 지나지 않아 지연이자가 없습니다. 기한 다음 날부터 연 20%가 붙습니다.';
+
+    var h = '';
+    h += '<div class="hero"><div class="hero-top"><div><span class="hero-label">총 체불액 (지연이자 포함)</span><strong class="hero-value">' + LWB.fmtNumber(m.grandTotal) + '원</strong></div><span class="risk-badge" data-level="' + lvl + '">' + escapeHTML(badge) + '</span></div><p class="hero-desc">' + escapeHTML(desc) + '</p></div>';
+
+    h += '<div class="sum-grid">';
+    h += tile('총 체불액', LWB.fmtNumber(m.totalDue) + '원');
+    h += tile('지연이자 (연 20%)', LWB.fmtNumber(m.delayInterest) + '원');
+    h += tile('지연일수', m.delayDays + '일');
+    h += tile('지급기한', m.deadline ? LWB.fmtDot(m.deadline) : '—');
+    h += '</div>';
+
+    h += '<ul class="calc-list">';
+    h += row('미지급 급여', LWB.fmtNumber(m.unpaid) + '원');
+    h += row('법정 퇴직금', LWB.fmtNumber(m.severance) + '원');
+    h += row('미사용 연차수당', LWB.fmtNumber(m.annualLeavePay) + '원');
+    h += row('해고예고수당', LWB.fmtNumber(m.dismissalPay) + '원');
+    h += '<li class="big"><span class="k">총 체불액</span><span class="v">' + LWB.fmtNumber(m.totalDue) + '원</span></li>';
+    h += row('지급기한 (퇴사일 + 14일)', m.deadline ? LWB.fmtDot(m.deadline) : '—');
+    h += row('지연일수 (기준일 ' + LWB.fmtDot(m.refDate) + ')', m.delayDays + '일');
+    h += row('지연이자 (연 20% × ' + m.delayDays + '일 ÷ 365)', LWB.fmtNumber(m.delayInterest) + '원');
+    h += '<li class="big"><span class="k">합계 (지연이자 포함)</span><span class="v">' + LWB.fmtNumber(m.grandTotal) + '원</span></li>';
+    h += '</ul>';
+
+    h += '<button type="button" class="road-act calc-cta" data-act="complaint">📬 이대로 진정서 작성하기 →</button>';
+    if (m.warnings.length) h += '<div class="warn-box" role="alert">' + m.warnings.map(function (w) { return '<p>⚠ ' + escapeHTML(w) + '</p>'; }).join('') + '</div>';
+    return h;
+  }
+
+  function severanceBodyHTML(m) {
+    if (!m.hasPeriod) {
+      if (m.invalidPeriod) return '<p class="empty-note">퇴사일이 입사일보다 빠릅니다. 날짜를 다시 확인해 주세요.</p>';
+      return '<p class="empty-note">입사일과 퇴사일을 입력하면 계속근로기간과 법정 퇴직금을 계산합니다.</p>';
+    }
+    var h = '';
+    var ok = m.eligible;
+    var years = (m.workDays / 365).toFixed(2);
+    h += '<div class="status-list"><div class="status-row">';
+    h += '<span class="status-pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '퇴직금 대상' : '대상 아님') + '</span>';
+    h += '<div class="status-main"><span class="status-t">계속근로 ' + LWB.fmtNumber(m.workDays) + '일 (' + years + '년)</span>';
+    h += '<span class="status-d">' + (ok ? '1년 이상 계속근로 · 1주 소정근로시간 ' + LWB.fmtHours(m.weeklyHours) + '시간(15시간 이상) 요건 충족' : (m.workDays < 365 ? '계속근로기간이 1년 미만이어서 법정 퇴직금 대상이 아닙니다.' : '1주 소정근로시간이 15시간 미만이어서 법정 퇴직금 대상이 아닙니다.')) + '</span></div></div></div>';
+
+    if (ok) {
+      h += '<ul class="calc-list">';
+      h += '<li><span class="k">퇴직 전 3개월 (' + LWB.fmtDot(m.pStart) + ' ~ ' + LWB.fmtDot(m.pEnd) + ', ' + m.pDays + '일) 임금총액</span><span class="v">' + LWB.fmtNumber(m.wage3) + '원</span></li>';
+      h += '<li><span class="k">1일 평균임금 (' + LWB.fmtNumber(m.wage3) + '원 ÷ ' + m.pDays + '일)</span><span class="v">' + LWB.fmtNumber(Math.round(m.avgDaily)) + '원</span></li>';
+      h += '<li><span class="k">1일 통상임금 (통상시급 ' + LWB.fmtNumber(Math.round(m.hourly)) + '원 × ' + LWB.fmtHours(m.dailyOrdHours) + '시간)</span><span class="v">' + LWB.fmtNumber(Math.round(m.dayOrdinary)) + '원</span></li>';
+      h += '<li><span class="k">적용 1일 임금</span><span class="v ' + (m.usedOrdinary ? 'warn' : '') + '">' + LWB.fmtNumber(Math.round(m.appliedDaily)) + '원' + (m.usedOrdinary ? ' (통상임금)' : ' (평균임금)') + '</span></li>';
+      h += '<li class="big"><span class="k">법정 퇴직금</span><span class="v">' + LWB.fmtNumber(m.severance) + '원</span></li>';
+      h += '</ul>';
+      h += '<p class="note">적용 1일 임금 ' + LWB.fmtNumber(Math.round(m.appliedDaily)) + '원 × 30일 × ' + LWB.fmtNumber(m.workDays) + '일 ÷ 365 = ' + LWB.fmtNumber(m.severance) + '원';
+      if (m.usedOrdinary) h += '<br>평균임금(' + LWB.fmtNumber(Math.round(m.avgDaily)) + '원)이 통상임금보다 적어 통상임금을 평균임금으로 보았습니다(근로기준법 제2조).';
+      h += '<br>월 급여가 퇴직 전 3개월 동안 같았다고 가정한 참고값입니다. 상여금·연차수당 등이 있으면 실제 평균임금은 달라질 수 있습니다.';
+      h += '</p>';
+    } else {
+      h += '<ul class="calc-list">';
+      h += '<li><span class="k">재직일수</span><span class="v">' + LWB.fmtNumber(m.workDays) + '일</span></li>';
+      h += '<li><span class="k">1년 이상 요건</span><span class="v ' + (m.workDays >= 365 ? 'ok' : 'bad') + '">' + (m.workDays >= 365 ? '충족' : '미충족') + '</span></li>';
+      h += '<li><span class="k">주 15시간 이상 요건</span><span class="v ' + (m.over15 ? 'ok' : 'bad') + '">' + (m.over15 ? '충족' : '미충족') + '</span></li>';
+      h += '<li class="big"><span class="k">법정 퇴직금</span><span class="v">0원</span></li>';
+      h += '</ul>';
+    }
+    return h;
+  }
+
+  function allowanceBodyHTML(m) {
+    var h = '';
+    h += '<h3 class="sub-h">주휴수당 <span class="opt">(참고)</span></h3>';
+    if (!m.over15) {
+      h += '<p class="empty-note" style="margin-top: 6px;">' + (m.weeklyHours > 0 ? '1주 소정근로시간이 15시간 미만이면 주휴수당이 적용되지 않습니다.' : '주 소정근로시간을 입력하면 주휴수당 참고액을 계산합니다.') + '</p>';
+    } else {
+      h += '<ul class="calc-list">';
+      h += '<li><span class="k">주휴시간 (' + LWB.fmtHours(m.weeklyHours) + '시간 ÷ 40 × 8)</span><span class="v">' + LWB.fmtHours(m.holidayHours) + '시간</span></li>';
+      h += '<li><span class="k">통상시급 (월 환산 ' + LWB.fmtNumber(m.monthlyHours) + '시간)</span><span class="v">' + LWB.fmtNumber(Math.round(m.hourly)) + '원</span></li>';
+      h += '<li><span class="k">주휴수당 (1주)</span><span class="v">' + LWB.fmtNumber(Math.round(m.weeklyHolidayPay)) + '원</span></li>';
+      h += '<li><span class="k">주휴수당 (월 환산)</span><span class="v">' + LWB.fmtNumber(m.monthlyHolidayPay) + '원</span></li>';
+      h += '</ul>';
+      h += '<p class="note">참고액이며 체불액 합계에는 넣지 않았습니다. 주휴수당을 받지 못했다면 미지급 급여액에 포함해 입력하세요. 월급제는 월 급여에 주휴수당이 포함된 경우가 많습니다.</p>';
+    }
+
+    h += '<h3 class="sub-h">미사용 연차수당</h3>';
+    if (!m.large) {
+      h += '<p class="empty-note" style="margin-top: 6px;">상시 5인 미만 사업장은 연차유급휴가 규정이 적용되지 않습니다(근로기준법 제60조). 노사 약정으로 연차를 부여했다면 별도로 계산하세요.</p>';
+    } else if (!m.over15) {
+      h += '<p class="empty-note" style="margin-top: 6px;">1주 소정근로시간 15시간 미만은 연차유급휴가가 적용되지 않습니다.</p>';
+    } else {
+      h += '<ul class="calc-list">';
+      h += '<li><span class="k">1일 통상임금</span><span class="v">' + LWB.fmtNumber(Math.round(m.dayOrdinary)) + '원</span></li>';
+      h += '<li><span class="k">미사용 연차</span><span class="v">' + LWB.fmtHours(m.leaveDays) + '일</span></li>';
+      h += '<li class="big"><span class="k">미사용 연차수당</span><span class="v">' + LWB.fmtNumber(m.annualLeavePay) + '원</span></li>';
+      h += '</ul>';
+      if (m.hasPeriod) h += '<p class="note">법정 연차 발생 참고: ' + m.statutoryLeave + '일 (1년 미만은 1개월 개근마다 1일, 1년 이상 15일 + 3년부터 2년마다 1일 가산, 최대 25일).</p>';
+    }
+
+    h += '<h3 class="sub-h">해고예고수당</h3>';
+    if (m.noNotice) {
+      h += '<ul class="calc-list">';
+      h += '<li><span class="k">1일 통상임금 × 30일</span><span class="v">' + LWB.fmtNumber(Math.round(m.dayOrdinary)) + '원 × 30</span></li>';
+      h += '<li class="big"><span class="k">해고예고수당</span><span class="v">' + LWB.fmtNumber(m.dismissalPay) + '원</span></li>';
+      h += '</ul>';
+      h += '<p class="note">근로기준법 제26조. 30일 전에 해고예고를 하지 않으면 30일분 이상의 통상임금을 지급해야 합니다. 해고예고 규정은 5인 미만 사업장에도 적용됩니다.</p>';
+    } else {
+      h += '<p class="empty-note" style="margin-top: 6px;">해고예고 없이 해고된 경우 위 체크 항목을 선택하면 30일분 통상임금을 계산합니다.</p>';
+    }
+    return h;
+  }
+
+  function fundBodyHTML(m) {
+    if (!(m.totalDue > 0)) return '<p class="empty-note">계산기 탭에서 미지급 급여·퇴직금 등을 입력하면 예상 간이대지급금 상한을 계산합니다.</p>';
+    var wageClaim = m.unpaid + m.annualLeavePay + m.dismissalPay;
+    var wageCov = Math.min(wageClaim, 7000000);
+    var sevCov = Math.min(m.severance, 7000000);
+    var totalCov = Math.min(wageCov + sevCov, 10000000);
+    var h = '';
+    h += '<div class="hero"><div class="hero-top"><div><span class="hero-label">예상 간이대지급금 (상한 참고)</span><strong class="hero-value">' + LWB.fmtNumber(totalCov) + '원</strong></div>';
+    h += '<span class="risk-badge" data-level="' + (totalCov >= 10000000 ? 'caution' : 'safe') + '">' + (totalCov >= 10000000 ? '총 상한 적용' : '한도 이내') + '</span></div>';
+    h += '<p class="hero-desc">퇴직자는 최종 3개월분 임금 등 700만 원 + 최종 3년간 퇴직급여 700만 원, 합산 1,000만 원이 상한입니다.</p></div>';
+    h += '<div class="sum-grid">';
+    h += tile('임금 등 체불', LWB.fmtNumber(wageClaim) + '원');
+    h += tile('임금 등 한도 적용', LWB.fmtNumber(wageCov) + '원');
+    h += tile('퇴직금 체불', LWB.fmtNumber(m.severance) + '원');
+    h += tile('퇴직금 한도 적용', LWB.fmtNumber(sevCov) + '원');
+    h += '</div>';
+    h += '<ul class="calc-list">';
+    h += row('임금 등 (미지급 급여 + 연차수당 + 해고예고수당)', LWB.fmtNumber(wageClaim) + '원');
+    h += row('→ 상한 700만 원 적용', LWB.fmtNumber(wageCov) + '원');
+    h += row('퇴직금 (최종 3년간)', LWB.fmtNumber(m.severance) + '원');
+    h += row('→ 상한 700만 원 적용', LWB.fmtNumber(sevCov) + '원');
+    h += '<li class="big"><span class="k">합계 (총 상한 1,000만 원)</span><span class="v">' + LWB.fmtNumber(totalCov) + '원</span></li>';
+    h += '</ul>';
+    h += '<p class="note">최종 3개월분 임금 등 실제 요건, 사업장 가동기간(6개월 이상), 진정·청구 기한을 충족한다는 전제의 상한 참고액입니다. 연차수당·해고예고수당의 포함 여부는 근로복지공단 심사에 따라 달라질 수 있습니다. 재직자는 임금 등 700만 원 한도이며 최저임금 110% 미만이어야 합니다.</p>';
+    return h;
+  }
+
+  function linkSummaryHTML(m) {
+    var h = '<ul class="calc-list">';
+    h += row('미지급 급여', LWB.fmtNumber(m.unpaid) + '원');
+    h += row('법정 퇴직금', LWB.fmtNumber(m.severance) + '원');
+    h += row('미사용 연차수당', LWB.fmtNumber(m.annualLeavePay) + '원');
+    h += row('해고예고수당', LWB.fmtNumber(m.dismissalPay) + '원');
+    h += row('총 체불액', LWB.fmtNumber(m.totalDue) + '원');
+    h += '<li class="big"><span class="k">지연이자 포함 합계</span><span class="v">' + LWB.fmtNumber(m.grandTotal) + '원</span></li>';
+    h += '</ul>';
+    h += '<button type="button" class="road-act calc-cta" data-act="calc">계산기 탭에서 수정 →</button>';
+    h += '<p class="note">총 체불액 ' + LWB.fmtNumber(m.totalDue) + '원(지연이자 별도)이 진정서에 자동으로 반영됩니다.</p>';
+    return h;
+  }
+
+  function updateAmountWords() {
+    var el = $('amount-words');
+    if (!el) return;
+    var w = LWB.amountWords(fieldValue('unpaidWage'));
+    if (w) { el.textContent = w; el.classList.remove('is-empty'); }
+    else { el.textContent = '미지급 급여액을 입력하면 한글 금액이 자동으로 표시됩니다.'; el.classList.add('is-empty'); }
+  }
+
+  function updateLeaveHint(m) {
+    var el = $('leave-hint');
+    if (!el) return;
+    if (!m.hasPeriod) { el.textContent = '재직기간을 입력하면 법정 연차 발생일수를 참고로 보여 드립니다.'; return; }
+    if (!m.large) { el.textContent = '상시 5인 미만 사업장은 연차유급휴가 규정이 적용되지 않습니다.'; return; }
+    if (!m.over15) { el.textContent = '1주 소정근로시간 15시간 미만은 연차유급휴가가 적용되지 않습니다.'; return; }
+    if (m.workDays < 365) { el.textContent = '1년 미만 근무: 1개월 개근마다 1일(최대 11일) — 참고로 약 ' + m.statutoryLeave + '일이 발생합니다.'; return; }
+    el.textContent = '법정 연차 참고: ' + m.statutoryLeave + '일 (1년 이상 15일 + 3년부터 2년마다 1일 가산, 최대 25일)';
+  }
+
+  function renderCalc() {
+    var m = LWB.buildCalc(collectInput());
+    var sb = $('calc-summary'); if (sb) sb.innerHTML = summaryBodyHTML(m);
+    var sv = $('calc-severance'); if (sv) sv.innerHTML = severanceBodyHTML(m);
+    var al = $('calc-allowance'); if (al) al.innerHTML = allowanceBodyHTML(m);
+    var fb = $('fund-body'); if (fb) fb.innerHTML = fundBodyHTML(m);
+    var cs = $('complaint-link-summary'); if (cs) cs.innerHTML = linkSummaryHTML(m);
+    updateAmountWords();
+    updateLeaveHint(m);
+    return m;
+  }
+
+  /* ---------- complaint rendering ---------- */
+  var lastTxtUrl = null, lastDocUrl = null;
+  function localStamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function updateDownloads(m) {
+    try {
+      if (lastTxtUrl) { URL.revokeObjectURL(lastTxtUrl); lastTxtUrl = null; }
+      var a = $('btn-txt');
+      if (a) {
+        lastTxtUrl = URL.createObjectURL(new Blob([LWB.buildText(m)], { type: 'text/plain;charset=utf-8' }));
+        a.href = lastTxtUrl;
+        a.download = '임금체불_진정서_' + localStamp() + '.txt';
+      }
+      if (lastDocUrl) { URL.revokeObjectURL(lastDocUrl); lastDocUrl = null; }
+      var b = $('btn-doc');
+      if (b) {
+        lastDocUrl = URL.createObjectURL(new Blob(['\ufeff' + LWB.buildWordHTML(m)], { type: 'application/msword;charset=utf-8' }));
+        b.href = lastDocUrl;
+        b.download = '임금체불_진정서_' + localStamp() + '.doc';
+      }
+    } catch (e) {}
+  }
+  function setWarnBox(box, list) {
+    if (!box) return;
+    if (list && list.length) {
+      box.innerHTML = list.map(function (w) { return '<p>⚠ ' + escapeHTML(w) + '</p>'; }).join('');
+      box.hidden = false;
+    } else {
+      box.innerHTML = '';
+      box.hidden = true;
+    }
+  }
+  function renderComplaint() {
+    var m = LWB.buildComplaint(collectInput());
+    var view = $('doc-view');
+    if (view) view.innerHTML = LWB.renderPaperHTML(m);
+    var meta = $('doc-meta');
+    if (meta) {
+      var t = m.complete.total, d = m.complete.done;
+      meta.textContent = d === t ? '핵심 항목 ' + t + '/' + t + ' 입력 완료' : '핵심 항목 ' + d + '/' + t + ' 입력됨';
+    }
+    setWarnBox($('doc-warn'), m.warnings);
+    updateDownloads(m);
+    return m;
+  }
+
+  function renderAll() { renderCalc(); renderComplaint(); }
+
+  /* ---------- presets ---------- */
+  function applyPreset(id, opts) {
+    if (!LWB.PRESET_BY_ID[id]) return;
+    state.preset = id;
+    saveLS('preset', id);
+    syncConditionalUI();
+    renderAll();
+    if (!opts || opts.toast !== false) showToast(LWB.PRESET_BY_ID[id].no + ' ' + LWB.PRESET_BY_ID[id].label + ' 프리셋을 적용했습니다');
+  }
+
+  /* ---------- events ---------- */
+  function onFieldEvent(e) {
+    var t = e.target;
+    if (!t || !t.dataset) return;
+    if (t.dataset.link) {
+      var ln = t.dataset.link;
+      var lv = t.value;
+      setField(ln, lv);
+      syncLinked();
+      syncConditionalUI();
+      renderAll();
+      return;
+    }
+    if (t.dataset.field) {
+      var name = t.dataset.field;
+      if (t.type === 'radio') {
+        if (!t.checked) return;
+        saveLS('f_' + name, t.value);
+      } else {
+        var v = t.value;
+        if (name === 'monthlyWage' || name === 'hourlyWage' || name === 'unpaidWage') {
+          var clean = LWB.digitsOnly(v).slice(0, 15);
+          if (clean !== v) { t.value = clean; v = clean; }
+        }
+        saveLS('f_' + name, v);
+      }
+      syncLinked();
+      syncConditionalUI();
+      renderAll();
+      return;
+    }
+    if (t.dataset.check) {
+      saveLS('c_' + t.dataset.check, t.checked ? '1' : '');
+      var ck = t.dataset.check;
+      if (ck.indexOf('guide.') === 0) { updateProgress('guide.', 'guide-progress', '완료'); return; }
+      if (ck.indexOf('ev.') === 0) { updateProgress('ev.', 'ev-progress', '준비'); renderComplaint(); return; }
+      if (ck.indexOf('extra.') === 0) { updateProgress('extra.', 'extra-progress', '준비'); return; }
+      renderAll();
+    }
+  }
+
+  /* ---------- checklist progress ---------- */
+  function updateProgress(prefix, elId, unit) {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-check^="' + prefix + '"]'));
+    var done = 0;
+    boxes.forEach(function (b) { if (b.checked) done += 1; });
+    var el = $(elId);
+    if (!el) return;
+    var all = boxes.length > 0 && done === boxes.length;
+    el.textContent = done + ' / ' + boxes.length + ' ' + unit + (all ? (prefix === 'guide.' ? ' · 접수 준비가 끝났습니다' : ' · 모두 준비되었습니다') : '');
+    el.classList.toggle('done', all);
+  }
+  function updateAllProgress() {
+    updateProgress('guide.', 'guide-progress', '완료');
+    updateProgress('ev.', 'ev-progress', '준비');
+    updateProgress('extra.', 'extra-progress', '준비');
+  }
+
+  /* ---------- sample ---------- */
+  function applySample() {
+    var today = LWB.todayStr();
+    var leave = LWB.addDays(today, -45);
+    var join = LWB.addMonthsClamped(leave, -36);
+    var s = {
+      joinDate: join,
+      leaveDate: leave,
+      bizSize: 'large',
+      weeklyHours: '40',
+      payMode: 'monthly',
+      monthlyWage: '3200000',
+      hourlyWage: '',
+      unpaidWage: '2000000',
+      annualLeaveDays: '8',
+      refDate: today,
+      workerName: '홍길동',
+      workerPhone: '010-0000-0000',
+      workerAddr: '부산광역시 연제구 중앙대로 1000, 101동 1203호',
+      companyName: '주식회사 가나다',
+      ceoName: '김철수',
+      companyAddr: '부산광역시 해운대구 센텀로 200, 3층',
+      companyPhone: '051-000-0000',
+      laborOffice: '부산지방고용노동청',
+      complaintDate: today,
+      reasonExtra: '급여를 지급하지 아니하고 연락이 두절되었습니다.'
+    };
+    Object.keys(s).forEach(function (k) { setField(k, s[k]); });
+    var checks = { noNotice: true, 'ev.contract': true, 'ev.payslip': true, 'ev.bank': true, 'ev.message': true };
+    allChecks().forEach(function (el) {
+      el.checked = !!checks[el.dataset.check];
+      saveLS('c_' + el.dataset.check, el.checked ? '1' : '');
+    });
+    state.preset = 'wage';
+    saveLS('preset', 'wage');
+    syncLinked();
+    syncConditionalUI();
+    renderAll();
+    updateAllProgress();
+    if (!isWide()) {
+      setTab('calc', { scroll: false });
+      setView('doc', { scroll: true });
+      showToast('예시를 채웠습니다. 계산 결과를 확인하세요');
+    } else {
+      showToast('예시를 채웠습니다. 계산 결과를 확인하세요');
+    }
+  }
+
+  /* ---------- reset (two-tap) ---------- */
+  var resetTimer = null;
+  function doReset() {
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PFX) === 0) keys.push(k);
+      }
+      keys.forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) {}
+    var seen = {};
+    allFields().forEach(function (el) {
+      var name = el.dataset.field;
+      if (seen[name]) return;
+      seen[name] = true;
+      if (el.type === 'radio') {
+        fieldEls(name).forEach(function (r) { r.checked = r.defaultChecked; });
+      } else {
+        el.value = '';
+      }
+    });
+    allChecks().forEach(function (el) { el.checked = !!checkDefaults[el.dataset.check]; });
+    state.preset = 'wage';
+    setField('weeklyHours', '40');
+    setField('refDate', LWB.todayStr());
+    setField('complaintDate', LWB.todayStr());
+    syncLinked();
+    syncConditionalUI();
+    renderAll();
+    updateAllProgress();
+    setTab('calc', { scroll: false });
+    setView('form', { scroll: false });
+    if (!isWide() && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+    showToast('입력 내용을 초기화했습니다');
+  }
+
+  /* ---------- toast, copy, print ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  var copyTimer = null;
+  function flashCopied() {
+    var btn = $('btn-copy');
+    if (btn) btn.textContent = '복사 완료';
+    var bottom = $('btn-bottom');
+    if (bottom && state.view === 'doc' && state.tab === 'complaint') bottom.textContent = '복사 완료';
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () {
+      if (btn) btn.textContent = '전문 복사';
+      updateBottomBar();
+    }, 1800);
+  }
+  function copyDocument() {
+    var text = LWB.buildText(LWB.buildComplaint(collectInput()));
+    if (legacyCopy(text)) { flashCopied(); showToast('전문이 복사되었습니다. 문서 프로그램에 붙여 넣어 보세요'); }
+    else showToast('문서를 길게 눌러 복사하거나 텍스트(.txt) 저장을 이용해 주세요');
+  }
+  function copyCalcSummary() {
+    var text = LWB.buildCalcText(LWB.buildCalc(collectInput()));
+    if (legacyCopy(text)) showToast('계산 요약이 복사되었습니다');
+    else showToast('요약을 복사하지 못했습니다. 화면의 내용을 길게 눌러 복사해 주세요');
+  }
+
+  function populatePrintSheet() {
+    var sheet = $('printSheet');
+    if (!sheet) return;
+    sheet.innerHTML = LWB.renderPaperHTML(LWB.buildComplaint(collectInput()));
+  }
+  function printDocument() {
+    populatePrintSheet();
+    showToast("인쇄 창에서 대상을 'PDF로 저장'으로 선택하세요");
+    if (typeof window.print === 'function') window.print();
+  }
+
+  /* ---------- tabs & view ---------- */
+  var TABS = ['calc', 'complaint', 'check'];
+  function goComplaint(presetId) {
+    if (presetId && LWB.PRESET_BY_ID[presetId]) applyPreset(presetId, { toast: false });
+    setTab('complaint', { scroll: true });
+    if (!isWide()) setView('form', { scroll: false });
+    if (presetId && LWB.PRESET_BY_ID[presetId]) {
+      showToast(LWB.PRESET_BY_ID[presetId].no + ' ' + LWB.PRESET_BY_ID[presetId].label + ' 프리셋을 적용했습니다');
+    }
+  }
+  function setTab(tab, opts) {
+    opts = opts || {};
+    state.tab = TABS.indexOf(tab) >= 0 ? tab : 'calc';
+    document.body.classList.remove('tab-calc', 'tab-complaint', 'tab-check');
+    document.body.classList.add('tab-' + state.tab);
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-tab'), function (b) {
+      b.setAttribute('aria-selected', b.dataset.tab === state.tab ? 'true' : 'false');
+    });
+    var pc = $('panel-calc'), pl = $('panel-complaint'), pk = $('panel-check');
+    if (pc) pc.hidden = state.tab !== 'calc';
+    if (pl) pl.hidden = state.tab !== 'complaint';
+    if (pk) pk.hidden = state.tab !== 'check';
+    saveSS('tab', state.tab);
+    if (state.tab === 'check') {
+      updateBottomBar();
+    } else {
+      state.view = loadSS('view_' + state.tab, 'form') === 'doc' ? 'doc' : 'form';
+      applyViewClasses();
+      updateBottomBar();
+    }
+    if (opts.scroll !== false && !isWide() && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }
+
+  function updateBottomBar() {
+    var main = $('btn-bottom'), back = $('btn-bottom-back');
+    if (!main || !back) return;
+    if (state.tab === 'calc') {
+      if (state.view === 'doc') { main.textContent = '진정서 작성하기 →'; back.hidden = false; }
+      else { main.textContent = '계산 결과 보기'; back.hidden = true; }
+    } else if (state.tab === 'complaint') {
+      if (state.view === 'doc') { main.textContent = '전문 복사'; back.hidden = false; }
+      else { main.textContent = '진정서 미리보기'; back.hidden = true; }
+    }
+  }
+
+  function applyViewClasses() {
+    document.body.classList.toggle('view-doc', state.view === 'doc');
+    document.body.classList.toggle('view-form', state.view === 'form');
+    Array.prototype.forEach.call(document.querySelectorAll('.view-btn'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.view === state.view ? 'true' : 'false');
+    });
+  }
+  function setView(view, opts) {
+    opts = opts || {};
+    state.view = view === 'doc' ? 'doc' : 'form';
+    applyViewClasses();
+    if (state.tab !== 'check') saveSS('view_' + state.tab, state.view);
+    updateBottomBar();
+    if (opts.scroll !== false && !isWide() && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    var p = loadLS('preset', 'wage');
+    state.preset = LWB.PRESET_BY_ID[p] ? p : 'wage';
+
+    buildPresetTiles();
+    buildChecklist();
+    allChecks().forEach(function (el) { checkDefaults[el.dataset.check] = !!el.checked; });
+
+    var seen = {};
+    allFields().forEach(function (el) {
+      var name = el.dataset.field;
+      if (seen[name]) return;
+      seen[name] = true;
+      var saved = loadLS('f_' + name, null);
+      if (saved !== null) setFieldDOM(name, saved);
+    });
+    allChecks().forEach(function (el) {
+      var saved = loadLS('c_' + el.dataset.check, null);
+      if (saved !== null) el.checked = saved === '1';
+    });
+    if (!LWB.trimStr(fieldValue('weeklyHours'))) setField('weeklyHours', '40');
+    if (!LWB.trimStr(fieldValue('refDate'))) setField('refDate', LWB.todayStr());
+    if (!LWB.trimStr(fieldValue('complaintDate'))) setField('complaintDate', LWB.todayStr());
+
+    syncLinked();
+    document.addEventListener('input', onFieldEvent);
+    document.addEventListener('change', onFieldEvent);
+
+    var cbox = $('complaint-presets');
+    if (cbox) cbox.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-preset]') : null;
+      if (b) applyPreset(b.dataset.preset);
+    });
+    var hbox = $('hours-chips');
+    if (hbox) hbox.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-hours]') : null;
+      if (!b) return;
+      setField('weeklyHours', b.dataset.hours);
+      syncConditionalUI();
+      renderAll();
+    });
+    var sumBox = $('calc-summary');
+    if (sumBox) sumBox.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!b) return;
+      if (b.dataset.act === 'complaint') goComplaint();
+    });
+    var linkBox = $('complaint-link-summary');
+    if (linkBox) linkBox.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!b) return;
+      if (b.dataset.act === 'calc') setTab('calc', { scroll: true });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-tab'), function (b) {
+      b.addEventListener('click', function () { setTab(b.dataset.tab, { scroll: true }); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.view-btn'), function (b) {
+      b.addEventListener('click', function () { setView(b.dataset.view, { scroll: false }); });
+    });
+
+    var resetBtn = $('btn-reset');
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+      if (resetBtn.dataset.armed === '1') {
+        clearTimeout(resetTimer);
+        resetBtn.dataset.armed = '';
+        resetBtn.textContent = '초기화';
+        resetBtn.classList.remove('armed');
+        doReset();
+      } else {
+        resetBtn.dataset.armed = '1';
+        resetBtn.textContent = '초기화할까요?';
+        resetBtn.classList.add('armed');
+        resetTimer = setTimeout(function () {
+          resetBtn.dataset.armed = '';
+          resetBtn.textContent = '초기화';
+          resetBtn.classList.remove('armed');
+        }, 3200);
+      }
+    });
+
+    var ex = $('btn-example'); if (ex) ex.addEventListener('click', applySample);
+    var cp = $('btn-copy'); if (cp) cp.addEventListener('click', copyDocument);
+    var cpc = $('btn-copy-calc'); if (cpc) cpc.addEventListener('click', copyCalcSummary);
+    var pr = $('btn-print'); if (pr) pr.addEventListener('click', printDocument);
+    var txtBtn = $('btn-txt');
+    if (txtBtn) txtBtn.addEventListener('click', function () { showToast('텍스트(.txt) 파일 저장을 시작했습니다'); });
+    var docBtn = $('btn-doc');
+    if (docBtn) docBtn.addEventListener('click', function () { showToast('Word(.doc) 문서 저장을 시작했습니다'); });
+
+    var bottom = $('btn-bottom');
+    if (bottom) bottom.addEventListener('click', function () {
+      if (state.tab === 'calc') {
+        if (state.view === 'form') setView('doc', { scroll: true });
+        else goComplaint();
+      } else if (state.tab === 'complaint') {
+        if (state.view === 'form') setView('doc', { scroll: true });
+        else copyDocument();
+      }
+    });
+    var backBtn = $('btn-bottom-back');
+    if (backBtn) backBtn.addEventListener('click', function () { setView('form', { scroll: true }); });
+
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeprint', populatePrintSheet);
+    }
+
+    var savedTab = loadSS('tab', 'calc');
+    state.tab = TABS.indexOf(savedTab) >= 0 ? savedTab : 'calc';
+    if (state.tab === 'check') state.view = 'form';
+    else state.view = loadSS('view_' + state.tab, 'form') === 'doc' ? 'doc' : 'form';
+    setTab(state.tab, { scroll: false });
+    syncConditionalUI();
+    renderAll();
+    updateAllProgress();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

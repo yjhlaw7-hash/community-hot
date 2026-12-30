@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>이혼 재산분할·양육비 계산기</title>
+<meta name="description" content="이혼 재산분할·양육비·위자료 모의 계산기. 설치 없이 브라우저에서 바로 계산하고 상담 요약을 복사할 수 있습니다.">
+<meta name="theme-color" content="#F6F7F9">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F2F3F5;
+    --text: #111214;
+    --quiet: #5F656D;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --track: #C9CFD7;
+    --amber: #8A5A00;
+    --red: #B93327;
+    --r-card: 20px;
+    --r-part: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --track: #363A43;
+      --amber: #E7B45C;
+      --red: #F08A7E;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform .12s ease-out;
+  }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+  svg.glyph { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
+
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px 16px 20px; }
+
+  /* ---------- header ---------- */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    margin-bottom: 14px;
+  }
+  .brand { flex: 1 1 210px; min-width: 0; }
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .brand .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
+  .top-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .btn-quiet {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-part);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-quiet.armed { background: var(--key); color: var(--on-key); }
+
+  /* ---------- tabs ---------- */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--card);
+    margin-bottom: 14px;
+    max-width: 520px;
+  }
+  .tab {
+    height: 44px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--quiet);
+  }
+  .tab[aria-selected="true"] { background: var(--key); color: var(--on-key); }
+
+  /* ---------- layout ---------- */
+  .pane-body { display: flex; flex-direction: column; gap: 14px; }
+  .col-result { display: contents; }
+  .hero { order: 1; }
+  .col-input { order: 2; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .breakdown { order: 3; }
+
+  @media (min-width: 940px) {
+    .wrap { padding: 22px 24px 24px; }
+    .brand h1 { font-size: 24px; }
+    .tabs { max-width: 420px; }
+    .pane-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      grid-template-areas: "inputs result";
+      gap: 20px;
+      align-items: start;
+    }
+    .col-result {
+      grid-area: result;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .col-input { grid-area: inputs; }
+    .hero, .breakdown { order: initial; }
+    .hero-num { font-size: 38px; }
+  }
+  @media (min-width: 940px) and (min-height: 840px) {
+    .col-result { position: sticky; top: 16px; }
+  }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+  .card-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+  .card-sub { margin: 3px 0 12px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+  .breakdown .calc-title { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+
+  /* ---------- hero result card ---------- */
+  .hero {
+    background: linear-gradient(135deg, #1E2735 0%, #14181F 52%, #0E1218 100%);
+    color: #FFFFFF;
+    border-radius: var(--r-card);
+    padding: 18px 18px 16px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .hero-eyebrow {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgb(255 255 255 / .76);
+  }
+  .hero-num {
+    margin: 6px 0 0;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.02em;
+  }
+  .hero-num .u { font-size: .62em; font-weight: 700; color: rgb(255 255 255 / .74); margin-left: 3px; letter-spacing: 0; }
+  .hero-sub { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: rgb(255 255 255 / .76); }
+  .hero-bar {
+    height: 10px;
+    margin-top: 16px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .22);
+    overflow: hidden;
+  }
+  .hero-bar > span { display: block; height: 100%; border-radius: 999px; background: #FFFFFF; }
+  .hero-legend { display: grid; gap: 4px; margin-top: 10px; }
+  .lg-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: rgb(255 255 255 / .78);
+  }
+  .lg-name { white-space: nowrap; }
+  .lg-name b { color: #FFFFFF; font-weight: 700; }
+  .lg-val { color: #FFFFFF; font-weight: 600; white-space: nowrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .dot-solid { background: #FFFFFF; }
+  .dot-soft { background: rgb(255 255 255 / .42); }
+
+  /* ---------- breakdown list ---------- */
+  .rows { margin: 0; padding: 0; }
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+  }
+  .row dt { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 500; color: var(--text); }
+  .row dd { flex: 0 0 auto; max-width: 64%; margin: 0; font-size: 14px; font-weight: 700; text-align: right; }
+  .row .cap { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--quiet); line-height: 1.45; }
+  .row.emph dt { font-size: 15px; font-weight: 800; }
+  .row.emph dd { font-size: 17px; font-weight: 800; }
+  .note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
+  .note.warn { color: var(--amber); font-weight: 600; }
+
+  /* ---------- fields ---------- */
+  .fields { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 620px) {
+    .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field + .field { margin-top: 0; }
+  .card > .field { margin-top: 14px; }
+  .field label, .field .field-label { font-size: 13.5px; font-weight: 700; }
+  .field .opt { font-weight: 500; font-size: 12px; color: var(--quiet); }
+  .field-desc { margin: -2px 0 0; font-size: 12px; line-height: 1.4; color: var(--quiet); }
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 48px;
+    padding: 0 12px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+  }
+  .input-wrap:focus-within { box-shadow: 0 0 0 2px var(--key); }
+  .input-wrap input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    text-align: right;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+  .input-wrap input::placeholder { color: var(--faint); font-size: 14px; font-weight: 500; }
+  .input-wrap .unit { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--quiet); }
+  .input-wrap.short { width: 132px; }
+  .quick { display: flex; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+
+  .sum-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .sum-line b { font-size: 15px; font-weight: 800; color: var(--text); text-align: right; }
+  .sum-line.result b { font-size: 16px; }
+
+  .guide {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--quiet);
+  }
+
+  /* ---------- contribution slider ---------- */
+  .contrib-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--quiet); }
+  .contrib-head b { color: var(--text); font-size: 15px; font-weight: 800; }
+  input[type="range"].range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    background: transparent;
+  }
+  input[type="range"].range::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--key) 0%, var(--key) var(--p, 50%), var(--track) var(--p, 50%), var(--track) 100%);
+  }
+  input[type="range"].range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -10px;
+    border-radius: 50%;
+    border: 4px solid var(--card);
+    background: var(--key);
+    box-shadow: 0 0 0 1px var(--track);
+  }
+  input[type="range"].range::-moz-range-track { height: 8px; border-radius: 999px; background: var(--track); }
+  input[type="range"].range::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--key); }
+  input[type="range"].range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 4px solid var(--card); background: var(--key); }
+  input[type="range"].range:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; border-radius: 999px; }
+
+  /* ---------- switch ---------- */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .switch-title { font-size: 14px; font-weight: 700; }
+  .switch-sub { font-size: 12px; line-height: 1.4; color: var(--quiet); }
+  .switch { flex: 0 0 auto; width: 56px; height: 44px; display: flex; align-items: center; justify-content: flex-end; }
+  .sw-track {
+    position: relative;
+    display: block;
+    width: 50px;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--track);
+  }
+  .sw-track::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+    transition: transform .15s ease-out;
+  }
+  .switch[aria-checked="true"] .sw-track { background: var(--key); }
+  .switch[aria-checked="true"] .sw-track::after { transform: translateX(20px); background: var(--on-key); }
+
+  /* ---------- segmented ---------- */
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--fill);
+  }
+  .seg button {
+    height: 44px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .seg button[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+
+  /* ---------- children ---------- */
+  .children { display: flex; flex-direction: column; gap: 8px; }
+  .child-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .child-label { font-size: 14px; font-weight: 700; min-width: 46px; }
+  .select-wrap { position: relative; min-width: 0; }
+  .select-wrap select {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    border: 0;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    padding: 0 34px 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    outline: none;
+  }
+  .select-wrap select:focus-visible { box-shadow: 0 0 0 2px var(--key); }
+  .select-chevron { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; pointer-events: none; color: var(--quiet); }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    color: var(--quiet);
+    display: grid;
+    place-items: center;
+  }
+  .icon-btn .glyph { width: 18px; height: 18px; }
+  .btn-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 46px;
+    margin-top: 10px;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .btn-add:disabled { opacity: .45; }
+
+  /* ---------- reference table ---------- */
+  details.table-ref { padding: 0; }
+  details.table-ref > summary {
+    list-style: none;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  details.table-ref > summary::-webkit-details-marker { display: none; }
+  details.table-ref > summary .chev { color: var(--quiet); transition: transform .15s ease-out; }
+  details.table-ref[open] > summary .chev { transform: rotate(180deg); }
+  .ref-body { padding: 0 16px 16px; }
+  .ref-body .card-sub { margin-top: 0; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; }
+  table.ref-table { border-collapse: separate; border-spacing: 2px; font-size: 12px; min-width: max-content; }
+  table.ref-table th, table.ref-table td { padding: 7px 8px; border-radius: 8px; text-align: right; vertical-align: top; white-space: nowrap; font-weight: 500; }
+  table.ref-table thead th { font-size: 11.5px; font-weight: 700; color: var(--quiet); text-align: right; }
+  table.ref-table thead th:first-child { text-align: left; }
+  table.ref-table tbody th { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; font-weight: 700; padding-right: 12px; }
+  table.ref-table .t-avg { display: block; font-weight: 700; font-size: 12.5px; }
+  table.ref-table .t-range { display: block; font-size: 11px; color: var(--quiet); }
+  table.ref-table .cur { background: var(--key); color: var(--on-key); }
+  table.ref-table thead th.cur { color: var(--on-key); font-weight: 800; }
+  table.ref-table .cur .t-range { color: var(--on-key); opacity: .78; }
+
+  /* ---------- footer ---------- */
+  .foot { margin: 18px 4px 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
+
+  /* ---------- bottom action bar ---------- */
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: center;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--ground);
+  }
+  .btn-primary {
+    width: 100%;
+    max-width: 520px;
+    height: 50px;
+    border-radius: 14px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    z-index: 50;
+    max-width: calc(100% - 32px);
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    pointer-events: none;
+    transition: opacity .18s ease-out, transform .18s ease-out;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- fallback sheet ---------- */
+  .sheet-back {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    background: rgb(0 0 0 / .5);
+  }
+  .sheet {
+    width: 100%;
+    max-width: 560px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--r-card);
+    background: var(--card);
+    box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+  }
+  .sheet h2 { margin: 0; font-size: 16px; font-weight: 800; }
+  .sheet-sub { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--quiet); }
+  .sheet textarea {
+    width: 100%;
+    min-height: 240px;
+    flex: 1 1 auto;
+    padding: 12px;
+    border: 0;
+    border-radius: var(--r-part);
+    background: var(--fill);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.55;
+    resize: none;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .sheet textarea:focus-visible { box-shadow: 0 0 0 2px var(--key); }
+  .sheet-actions { display: flex; gap: 8px; }
+  .sheet-actions .btn-quiet { flex: 0 0 auto; height: 50px; padding: 0 18px; }
+  .sheet-actions .btn-primary { flex: 1 1 auto; max-width: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>이혼 재산분할·양육비 계산기</h1>
+      <p class="sub">재산분할·양육비·위자료 모의 계산</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-quiet" id="btn-example">예시 불러오기</button>
+      <button type="button" class="btn-quiet" id="btn-reset">입력 초기화</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="계산기 종류">
+    <button type="button" class="tab" role="tab" id="tab-property" data-tab="property" aria-selected="true" aria-controls="panel-property">재산분할</button>
+    <button type="button" class="tab" role="tab" id="tab-support" data-tab="support" aria-selected="false" aria-controls="panel-support" tabindex="-1">양육비</button>
+  </div>
+
+  <!-- ============ TAB 1 : 재산분할 ============ -->
+  <section id="panel-property" class="pane" role="tabpanel" aria-labelledby="tab-property">
+    <div class="pane-body">
+      <div class="col-result">
+        <section class="hero" aria-label="재산분할 결과">
+          <p class="hero-eyebrow" id="p-eyebrow">의뢰인 → 상대방 · 지급 예상</p>
+          <p class="hero-num" id="p-num">1억 1,000만<span class="u">원</span></p>
+          <p class="hero-sub" id="p-sub">분할 대상 순재산 3억 8,000만 원</p>
+          <div id="p-barwrap">
+            <div class="hero-bar" aria-hidden="true"><span id="p-bar-fill" style="width:50%"></span></div>
+            <div class="hero-legend">
+              <div class="lg-row"><span class="lg-name"><i class="dot dot-solid"></i>의뢰인 <b id="p-me-pct">50%</b></span><span class="lg-val" id="p-me-val">1억 9,000만 원</span></div>
+              <div class="lg-row"><span class="lg-name"><i class="dot dot-soft"></i>상대방 <b id="p-other-pct">50%</b></span><span class="lg-val" id="p-other-val">1억 9,000만 원</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card breakdown" aria-label="재산분할 산출 내역">
+          <h2 class="calc-title">산출 내역</h2>
+          <dl class="rows">
+            <div class="row"><dt>적극재산 합계<span class="cap" id="p-cap-assets"></span></dt><dd id="p-out-assets">5억 8,000만 원</dd></div>
+            <div class="row"><dt>− 총 채무</dt><dd id="p-out-debt">2억 원</dd></div>
+            <div class="row"><dt>− 특유재산 제외액</dt><dd id="p-out-unique">0원</dd></div>
+            <div class="row emph"><dt>= 분할 대상 순재산</dt><dd id="p-out-net">3억 8,000만 원</dd></div>
+            <div class="row"><dt>의뢰인 예상 몫<span class="cap" id="p-cap-me">기여도 50%</span></dt><dd id="p-out-me">1억 9,000만 원</dd></div>
+            <div class="row"><dt>상대방 예상 몫</dt><dd id="p-out-other">1억 9,000만 원</dd></div>
+            <div class="row"><dt>의뢰인 명의 순재산</dt><dd id="p-out-clientnet">3억 원</dd></div>
+            <div class="row emph"><dt>= 정산금</dt><dd id="p-out-settle">1억 1,000만 원 지급</dd></div>
+            <div class="row" id="p-row-alimony" hidden><dt>위자료 참고 합산<span class="cap">일반 혼인파탄 실무 1,000만~3,000만 원 참고</span></dt><dd id="p-out-alimony"></dd></div>
+          </dl>
+          <p class="note warn" id="p-warn" hidden></p>
+        </section>
+      </div>
+
+      <div class="col-input">
+        <section class="card">
+          <h2 class="card-title">적극재산</h2>
+          <p class="card-sub">만원 단위로 입력하세요. 금액은 자동으로 합산됩니다.</p>
+          <div class="fields">
+            <div class="field">
+              <label for="in-realestate">부동산 시세</label>
+              <div class="input-wrap"><input id="in-realestate" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="realestate" placeholder="0"><span class="unit">만원</span></div>
+              <div class="quick">
+                <button type="button" class="chip" data-add="realestate" data-amt="1000">+1,000만</button>
+                <button type="button" class="chip" data-add="realestate" data-amt="5000">+5,000만</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="in-finance">예금·금융자산</label>
+              <div class="input-wrap"><input id="in-finance" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="finance" placeholder="0"><span class="unit">만원</span></div>
+              <div class="quick">
+                <button type="button" class="chip" data-add="finance" data-amt="1000">+1,000만</button>
+                <button type="button" class="chip" data-add="finance" data-amt="5000">+5,000만</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="in-other">기타 재산</label>
+              <p class="field-desc">차량·퇴직금·보험 해지환급금 등</p>
+              <div class="input-wrap"><input id="in-other" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="other" placeholder="0"><span class="unit">만원</span></div>
+              <div class="quick">
+                <button type="button" class="chip" data-add="other" data-amt="1000">+1,000만</button>
+                <button type="button" class="chip" data-add="other" data-amt="5000">+5,000만</button>
+              </div>
+            </div>
+          </div>
+          <div class="sum-line"><span>적극재산 합계</span><b id="p-sum-assets">5억 8,000만 원</b></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">소극재산 · 특유재산</h2>
+          <p class="card-sub">분할 대상에서 공제할 채무와 특유재산을 입력하세요.</p>
+          <div class="fields">
+            <div class="field">
+              <label for="in-debt">총 채무</label>
+              <p class="field-desc">담보대출·전세보증금 반환채무·신용대출 등</p>
+              <div class="input-wrap"><input id="in-debt" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="debt" placeholder="0"><span class="unit">만원</span></div>
+            </div>
+            <div class="field">
+              <label for="in-unique">특유재산 제외액</label>
+              <p class="field-desc">혼인 전 취득·상속·증여받은 재산</p>
+              <div class="input-wrap"><input id="in-unique" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="unique" placeholder="0"><span class="unit">만원</span></div>
+            </div>
+          </div>
+          <div class="sum-line"><span>분할 대상 순재산</span><b id="p-sum-net">3억 8,000만 원</b></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">명의 현황 · 기여도</h2>
+          <p class="card-sub">의뢰인 명의 순재산을 입력하면 정산금까지 자동 산출됩니다.</p>
+          <div class="field">
+            <label for="in-clientnet">의뢰인 명의 순재산 <span class="opt">(선택)</span></label>
+            <p class="field-desc">의뢰인 명의 재산 − 명의 채무 (예: 아파트 5억 − 주담대 2억 = 3억)</p>
+            <div class="input-wrap"><input id="in-clientnet" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="clientnet" placeholder="명의 순재산 입력"><span class="unit">만원</span></div>
+          </div>
+          <div class="field">
+            <label for="in-years">혼인 기간</label>
+            <div class="input-wrap short"><input id="in-years" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"><span class="unit">년</span></div>
+            <p class="guide" id="p-guide"></p>
+          </div>
+          <div class="field">
+            <label for="in-contrib">기여도 비율</label>
+            <div class="contrib-head"><span>의뢰인 <b id="p-contrib-me">50%</b></span><span>상대방 <b id="p-contrib-other">50%</b></span></div>
+            <input type="range" class="range" id="in-contrib" min="0" max="100" step="1" value="50" aria-label="의뢰인 기여도 비율">
+            <div class="chips">
+              <button type="button" class="chip" data-contrib="50" aria-pressed="true">50:50 장기혼</button>
+              <button type="button" class="chip" data-contrib="60" aria-pressed="false">60:40</button>
+              <button type="button" class="chip" data-contrib="70" aria-pressed="false">70:30</button>
+            </div>
+          </div>
+          <div class="switch-row">
+            <div class="switch-text">
+              <span class="switch-title">위자료 참고 합산</span>
+              <span class="switch-sub">일반 혼인파탄 실무 구간 1,000만~3,000만 원</span>
+            </div>
+            <button type="button" class="switch" id="sw-alimony" role="switch" aria-checked="false" aria-label="위자료 참고 합산"><span class="sw-track"></span></button>
+          </div>
+          <div class="chips" id="alimony-opts" hidden style="margin-top:10px">
+            <button type="button" class="chip" data-alimony="1000" aria-pressed="false">1,000만</button>
+            <button type="button" class="chip" data-alimony="2000" aria-pressed="true">2,000만</button>
+            <button type="button" class="chip" data-alimony="3000" aria-pressed="false">3,000만</button>
+          </div>
+          <p class="note" id="p-alimony-note" hidden>위자료는 혼인파탄 책임·과실 정도에 따라 지급 방향과 금액이 달라지므로, 정산금과 같은 방향으로 단순 합산한 참고용 금액입니다.</p>
+          <div class="sum-line result"><span>정산금</span><b id="p-sum-settle">1억 1,000만 원 지급 예상</b></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 2 : 양육비 ============ -->
+  <section id="panel-support" class="pane" role="tabpanel" aria-labelledby="tab-support" hidden>
+    <div class="pane-body">
+      <div class="col-result">
+        <section class="hero" aria-label="양육비 결과">
+          <p class="hero-eyebrow" id="s-eyebrow">비양육자 월 부담 예상액 · 평균 기준</p>
+          <p class="hero-num" id="s-num">1,105,014<span class="u">원</span></p>
+          <p class="hero-sub" id="s-sub">구간 1,059,143원 ~ 1,185,801원 · 총 양육비 월 1,718,910원</p>
+          <div id="s-barwrap">
+            <div class="hero-bar" aria-hidden="true"><span id="s-bar-fill" style="width:64.29%"></span></div>
+            <div class="hero-legend">
+              <div class="lg-row"><span class="lg-name"><i class="dot dot-solid"></i>비양육자 <b id="s-payer-pct">64.3%</b></span><span class="lg-val" id="s-payer-val">450만 원</span></div>
+              <div class="lg-row"><span class="lg-name"><i class="dot dot-soft"></i>양육자 <b id="s-cust-pct">35.7%</b></span><span class="lg-val" id="s-cust-val">250만 원</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card breakdown" aria-label="양육비 산출 내역">
+          <h2 class="calc-title">산출 내역</h2>
+          <dl class="rows">
+            <div class="row"><dt>부모 합산 월 세전소득<span class="cap" id="s-cap-income"></span></dt><dd id="s-out-income">700만 원</dd></div>
+            <div class="row"><dt>부모 합산소득 구간</dt><dd id="s-out-bracket">700~799만 원 구간</dd></div>
+            <div class="row"><dt>소득 분담비율<span class="cap" id="s-cap-ratio"></span></dt><dd id="s-out-ratio">비양육자 64.3%</dd></div>
+            <div id="s-child-rows"></div>
+            <div class="row"><dt>추가 월 치료·교육비</dt><dd id="s-out-extra">0원</dd></div>
+            <div class="row emph"><dt><span id="s-total-label">총 양육비 (월)</span></dt><dd id="s-out-total">1,718,910원</dd></div>
+            <div class="row emph"><dt>비양육자 월 부담 예상 (평균)</dt><dd id="s-out-pay">1,105,014원</dd></div>
+            <div class="row"><dt>비양육자 부담 구간</dt><dd id="s-out-payrange">1,059,143원 ~ 1,185,801원</dd></div>
+            <div class="row"><dt>만 19세까지 남은 개월<span class="cap" id="s-cap-months"></span></dt><dd id="s-out-months">144개월</dd></div>
+            <div class="row"><dt>누적 참고 총액 (평균)<span class="cap" id="s-cap-cum"></span></dt><dd id="s-out-cum">159,121,954원</dd></div>
+          </dl>
+          <p class="note" id="s-note" hidden></p>
+          <p class="note">표는 자녀 2인 가구 기준 자녀 1인당 월 금액입니다. 부모의 재산상황, 고액 치료·교육비, 비양육자의 회생절차 등 다른 가감 요소는 법관의 재량으로 반영됩니다.</p>
+        </section>
+      </div>
+
+      <div class="col-input">
+        <section class="card">
+          <h2 class="card-title">부모 소득</h2>
+          <p class="card-sub">세전 월 소득, 만원 단위 (근로·사업·임대·연금 등 포함)</p>
+          <div class="fields">
+            <div class="field">
+              <label for="in-cust">양육자 월 세전소득</label>
+              <div class="input-wrap"><input id="in-cust" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="cust" placeholder="0"><span class="unit">만원</span></div>
+            </div>
+            <div class="field">
+              <label for="in-payer">비양육자 월 세전소득</label>
+              <div class="input-wrap"><input id="in-payer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="payer" placeholder="0"><span class="unit">만원</span></div>
+            </div>
+          </div>
+          <div class="sum-line"><span>합산소득</span><b id="s-sum-income">700만 원 · 700~799만 원 구간</b></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">자녀</h2>
+          <p class="card-sub">만 나이 기준 · 최대 4명</p>
+          <div id="children" class="children"></div>
+          <button type="button" class="btn-add" id="btn-add-child"><svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>자녀 추가</button>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">가감 요소</h2>
+          <p class="card-sub">산정기준표 표준양육비에 적용하는 보정입니다.</p>
+          <div class="switch-row" style="margin-top:0">
+            <div class="switch-text">
+              <span class="switch-title">자녀 수 보정</span>
+              <span class="switch-sub">표는 2인 기준 · 1명 ×1.065 / 2명 ×1.0 / 3명 이상 ×0.783</span>
+            </div>
+            <button type="button" class="switch" id="sw-childfactor" role="switch" aria-checked="true" aria-label="자녀 수 보정"><span class="sw-track"></span></button>
+          </div>
+          <div class="field">
+            <span class="field-label" id="lbl-region">거주지역 보정</span>
+            <div class="seg" role="group" aria-labelledby="lbl-region">
+              <button type="button" data-region="none" aria-pressed="true">미적용</button>
+              <button type="button" data-region="urban" aria-pressed="false">도시 ×1.079</button>
+              <button type="button" data-region="rural" aria-pressed="false">농어촌 ×0.835</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="in-extra">추가 월 치료·교육비</label>
+            <p class="field-desc">고액 치료비·교육비 등 별도 추가 비용 (전체 자녀 합산)</p>
+            <div class="input-wrap"><input id="in-extra" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-money="extra" placeholder="0"><span class="unit">만원</span></div>
+          </div>
+          <div class="sum-line result"><span>총 양육비 (월)</span><b id="s-sum-total">1,718,910원</b></div>
+        </section>
+
+        <details class="card table-ref">
+          <summary>
+            <span>2021년 양육비 산정기준표 보기</span>
+            <svg class="glyph chev" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>
+          </summary>
+          <div class="ref-body">
+            <p class="card-sub">서울가정법원 2021년 양육비 산정기준표 (2022. 3. 1. 시행) · 부모 합산 월 세전소득(만 원) × 자녀 만 나이 · 자녀 2인 가구 기준 자녀 1인당 월 금액 (위: 평균, 아래: 구간)</p>
+            <div class="table-scroll"><table class="ref-table" id="ref-table"></table></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>참고용 모의 계산입니다 (서울가정법원 2021년 양육비 산정기준표 기반이며, 법적 구속력이 없는 참고자료입니다.)</p>
+  </footer>
+</div>
+
+<div class="bottom-bar">
+  <button type="button" class="btn-primary" id="btn-copy">상담 요약 복사</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet-back" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title">상담 요약</h2>
+    <p class="sheet-sub">아래 요약을 길게 눌러 전체 선택한 뒤 복사해 주세요. 아래 ‘전체 선택’을 누르면 내용이 모두 선택됩니다.</p>
+    <textarea id="sheet-text" readonly aria-label="상담 요약 내용"></textarea>
+    <div class="sheet-actions">
+      <button type="button" class="btn-quiet" id="sheet-select">전체 선택</button>
+      <button type="button" class="btn-primary" id="sheet-close">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================================================
+     서울가정법원 2021년 양육비 산정기준표 (2022. 3. 1. 시행)
+     자녀 1인당 월 금액 · 단위: 원 · [구간 하한 ~ 상한]
+     ====================================================== */
+  var SUPPORT_TABLE = [
+    { label: '0~2세', avg: [621000, 752000, 945000, 1098000, 1245000, 1401000, 1582000, 1789000, 1997000, 2095000, 2207000], min: [264000, 687000, 849000, 1022000, 1172000, 1324000, 1492000, 1686000, 1894000, 2047000, 2152000], max: [686000, 848000, 1021000, 1171000, 1323000, 1491000, 1685000, 1893000, 2046000, 2151000, null] },
+    { label: '3~5세', avg: [631000, 759000, 949000, 1113000, 1266000, 1422000, 1598000, 1807000, 2017000, 2116000, 2245000], min: [268000, 696000, 855000, 1032000, 1190000, 1345000, 1511000, 1703000, 1913000, 2067000, 2181000], max: [695000, 854000, 1031000, 1189000, 1344000, 1510000, 1702000, 1912000, 2066000, 2180000, null] },
+    { label: '6~8세', avg: [648000, 767000, 959000, 1140000, 1292000, 1479000, 1614000, 1850000, 2065000, 2137000, 2312000], min: [272000, 708000, 864000, 1050000, 1217000, 1386000, 1547000, 1733000, 1958000, 2102000, 2225000], max: [707000, 863000, 1049000, 1216000, 1385000, 1546000, 1732000, 1957000, 2101000, 2224000, null] },
+    { label: '9~11세', avg: [667000, 782000, 988000, 1163000, 1318000, 1494000, 1630000, 1887000, 2137000, 2180000, 2405000], min: [281000, 725000, 886000, 1076000, 1241000, 1407000, 1563000, 1759000, 2013000, 2159000, 2293000], max: [724000, 885000, 1075000, 1240000, 1406000, 1562000, 1758000, 2012000, 2158000, 2292000, null] },
+    { label: '12~14세', avg: [679000, 790000, 998000, 1280000, 1423000, 1598000, 1711000, 1984000, 2159000, 2223000, 2476000], min: [295000, 735000, 895000, 1140000, 1352000, 1511000, 1655000, 1848000, 2072000, 2192000, 2350000], max: [734000, 894000, 1139000, 1351000, 1510000, 1654000, 1847000, 2071000, 2191000, 2349000, null] },
+    { label: '15~18세', avg: [703000, 957000, 1227000, 1402000, 1604000, 1794000, 1964000, 2163000, 2246000, 2540000, 2883000], min: [319000, 831000, 1093000, 1315000, 1504000, 1700000, 1880000, 2064000, 2205000, 2394000, 2712000], max: [830000, 1092000, 1314000, 1503000, 1699000, 1879000, 2063000, 2204000, 2393000, 2711000, null] }
+  ];
+  var BRACKETS = ['0~199만 원', '200~299만 원', '300~399만 원', '400~499만 원', '500~599만 원', '600~699만 원', '700~799만 원', '800~899만 원', '900~999만 원', '1,000~1,199만 원', '1,200만 원 이상'];
+  var BRACKET_SHORT = ['0~199', '200~299', '300~399', '400~499', '500~599', '600~699', '700~799', '800~899', '900~999', '1,000~1,199', '1,200~'];
+
+  /* ======================================================
+     saved state
+     ====================================================== */
+  var PREFIX = 'divcalc.';
+  var TAB_KEY = 'divcalc.tab';
+
+  var EXAMPLE = {
+    p_realestate: '50000', p_finance: '8000', p_other: '0',
+    p_debt: '20000', p_unique: '0', p_clientnet: '30000',
+    p_years: '8', p_contrib: '50', p_alimony_on: '0', p_alimony_amt: '2000',
+    s_cust: '250', s_payer: '450',
+    s_child_count: '1', s_child_age_0: '7', s_child_age_1: '5', s_child_age_2: '5', s_child_age_3: '5',
+    s_childfactor: '1', s_region: 'none', s_extra: '0'
+  };
+  var RESET = {
+    p_realestate: '', p_finance: '', p_other: '',
+    p_debt: '', p_unique: '', p_clientnet: '',
+    p_years: '', p_contrib: '50', p_alimony_on: '0', p_alimony_amt: '2000',
+    s_cust: '', s_payer: '',
+    s_child_count: '1', s_child_age_0: '7', s_child_age_1: '5', s_child_age_2: '5', s_child_age_3: '5',
+    s_childfactor: '1', s_region: 'none', s_extra: ''
+  };
+  var STATE_KEYS = Object.keys(EXAMPLE);
+
+  /* data-money name -> [input id, state key] */
+  var MONEY = {
+    realestate: ['in-realestate', 'p_realestate'],
+    finance: ['in-finance', 'p_finance'],
+    other: ['in-other', 'p_other'],
+    debt: ['in-debt', 'p_debt'],
+    unique: ['in-unique', 'p_unique'],
+    clientnet: ['in-clientnet', 'p_clientnet'],
+    cust: ['in-cust', 's_cust'],
+    payer: ['in-payer', 's_payer'],
+    extra: ['in-extra', 's_extra']
+  };
+
+  var state = {};
+
+  /* ======================================================
+     helpers
+     ====================================================== */
+  function $(id) { return document.getElementById(id); }
+  function digits(v) { return String(v == null ? '' : v).replace(/[^\d]/g, ''); }
+  function num(v) { var n = parseInt(digits(v), 10); return isFinite(n) ? n : 0; }
+  function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+  function ageClamp(v) { return clamp(num(v), 0, 18); }
+  function safeSet(key, val) { try { localStorage.setItem(PREFIX + key, String(val)); } catch (e) {} }
+  function readSaved(key, def) {
+    try { var v = localStorage.getItem(PREFIX + key); return v === null ? def : v; } catch (e) { return def; }
+  }
+  function put(key, val) { state[key] = String(val); safeSet(key, val); }
+
+  function fmtMan(man) {
+    man = Math.round(Number(man) || 0);
+    if (man === 0) return '0원';
+    var sign = man < 0 ? '-' : '';
+    var a = Math.abs(man);
+    var jo = Math.floor(a / 100000000); a -= jo * 100000000;
+    var eok = Math.floor(a / 10000); a -= eok * 10000;
+    var m = a;
+    var parts = [];
+    if (jo) parts.push(jo.toLocaleString('ko-KR') + '조');
+    if (eok) parts.push(eok.toLocaleString('ko-KR') + '억');
+    if (m) parts.push(m.toLocaleString('ko-KR') + '만');
+    if (!parts.length) return '0원';
+    return sign + parts.join('\u00A0') + '\u00A0원';
+  }
+  function won(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원'; }
+  function heroWon(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR') + '<span class="u">원</span>'; }
+  function heroMan(n) {
+    var s = fmtMan(n);
+    if (s.slice(-2) === '\u00A0원') return s.slice(0, -2) + '<span class="u">원</span>';
+    if (s.slice(-1) === '원') return s.slice(0, -1) + '<span class="u">원</span>';
+    return s;
+  }
+  function compactRange(lo, hi) {
+    if (hi == null) return won(lo) + '\u00A0이상';
+    return Math.round(lo).toLocaleString('ko-KR') + '~' + won(hi);
+  }
+  function rangeWon(lo, hi) {
+    if (hi == null) return won(lo) + '\u00A0이상';
+    return won(lo) + '\u00A0~\u00A0' + won(hi);
+  }
+  function rangeManwon(lo, hi) {
+    function f(v) { return (v / 10000).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+    return hi == null ? f(lo) + '만~' : f(lo) + '~' + f(hi) + '만';
+  }
+  function fmtPct(r) {
+    var v = r * 100;
+    return (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)) + '%';
+  }
+  function trimNum(n) { return String(n); }
+
+  function ageGroup(age) {
+    if (age <= 2) return 0;
+    if (age <= 5) return 1;
+    if (age <= 8) return 2;
+    if (age <= 11) return 3;
+    if (age <= 14) return 4;
+    return 5;
+  }
+  function bracketIndex(c) {
+    if (c <= 199) return 0;
+    if (c <= 299) return 1;
+    if (c <= 399) return 2;
+    if (c <= 499) return 3;
+    if (c <= 599) return 4;
+    if (c <= 699) return 5;
+    if (c <= 799) return 6;
+    if (c <= 899) return 7;
+    if (c <= 999) return 8;
+    if (c <= 1199) return 9;
+    return 10;
+  }
+
+  function marriageGuide(raw) {
+    var s = digits(raw);
+    if (s === '') return '혼인 기간을 입력하면 실무 참고 기준을 안내합니다.';
+    var y = Number(s);
+    var msg;
+    if (y < 3) msg = '단기혼(3년 미만) — 기여도는 통상 30~40%대에서 형성됩니다.';
+    else if (y < 5) msg = '3~5년 — 통상 35~45%대에서 형성됩니다.';
+    else if (y < 10) msg = '5~10년 — 통상 40~50%대에서 형성됩니다.';
+    else if (y < 20) msg = '10년 이상 장기혼 — 가사·육아 기여 시 통상 40~50%대, 최근 실무는 50%를 기본으로 보는 흐름입니다.';
+    else msg = '20년 이상 장기혼 — 통상 50% 전후(가사·육아 기여에 따라 가산)로 형성됩니다.';
+    return '혼인 ' + y + '년 · ' + msg + ' 구체적 비율은 재산 형성 경위와 기여도에 따라 달라집니다.';
+  }
+
+  /* ======================================================
+     compute: 재산분할
+     ====================================================== */
+  function computeProperty() {
+    var re = num(state.p_realestate), fin = num(state.p_finance), oth = num(state.p_other);
+    var assets = re + fin + oth;
+    var debt = num(state.p_debt), uniq = num(state.p_unique);
+    var netRaw = assets - debt - uniq;
+    var net = Math.max(0, netRaw);
+    var contrib = clamp(num(state.p_contrib), 0, 100);
+    var meShare = Math.round(net * contrib / 100);
+    var otherShare = net - meShare;
+    var cnStr = digits(state.p_clientnet);
+    var hasCn = cnStr !== '';
+    var cn = hasCn ? Number(cnStr) : 0;
+    var settle = hasCn ? meShare - cn : null;
+    var alimOn = state.p_alimony_on === '1';
+    var alimAmt = num(state.p_alimony_amt);
+    return {
+      re: re, fin: fin, oth: oth, assets: assets, debt: debt, uniq: uniq,
+      netRaw: netRaw, net: net, contrib: contrib, meShare: meShare, otherShare: otherShare,
+      hasCn: hasCn, cn: cn, settle: settle, alimOn: alimOn, alimAmt: alimAmt
+    };
+  }
+
+  /* ======================================================
+     compute: 양육비
+     ====================================================== */
+  function computeSupport() {
+    var cust = num(state.s_cust), payer = num(state.s_payer);
+    var combined = cust + payer;
+    var bIdx = bracketIndex(combined);
+    var n = clamp(num(state.s_child_count) || 1, 1, 4);
+    var ages = [];
+    for (var i = 0; i < n; i++) ages.push(ageClamp(state['s_child_age_' + i]));
+    var cfOn = state.s_childfactor === '1';
+    var cfVal = n === 1 ? 1.065 : n === 2 ? 1 : 0.783;
+    var cf = cfOn ? cfVal : 1;
+    var region = (state.s_region === 'urban' || state.s_region === 'rural') ? state.s_region : 'none';
+    var rf = region === 'urban' ? 1.079 : region === 'rural' ? 0.835 : 1;
+    var factor = cf * rf;
+    var extraWon = num(state.s_extra) * 10000;
+    var bothZero = combined === 0;
+    var payRatio = bothZero ? null : payer / combined;
+    var custRatio = bothZero ? null : cust / combined;
+
+    var children = ages.map(function (age) {
+      var g = ageGroup(age);
+      var t = SUPPORT_TABLE[g];
+      var base = t.avg[bIdx], lo = t.min[bIdx], hi = t.max[bIdx];
+      return {
+        age: age, g: g, label: t.label,
+        base: base, lo: lo, hi: hi,
+        adj: Math.round(base * factor),
+        adjLo: Math.round(lo * factor),
+        adjHi: hi == null ? null : Math.round(hi * factor),
+        months: (19 - age) * 12
+      };
+    });
+
+    var sumAdj = 0, sumLo = 0, anyNoHi = false, sumHi = 0, totalMonths = 0;
+    children.forEach(function (c) {
+      sumAdj += c.adj; sumLo += c.adjLo; totalMonths += c.months;
+      if (c.adjHi == null) anyNoHi = true; else sumHi += c.adjHi;
+    });
+    var sumHiVal = anyNoHi ? null : sumHi;
+    var totalAvg = sumAdj + extraWon;
+    var totalLo = sumLo + extraWon;
+    var totalHi = sumHiVal == null ? null : sumHiVal + extraWon;
+
+    var payAvg = bothZero ? null : totalAvg * payRatio;
+    var payLo = bothZero ? null : totalLo * payRatio;
+    var payHi = bothZero ? null : (totalHi == null ? null : totalHi * payRatio);
+
+    var extraPerChild = extraWon / n;
+    function cumOf(key) {
+      if (children.some(function (c) { return c[key] == null; })) return null;
+      var v = 0;
+      children.forEach(function (c) { v += ((c[key] + extraPerChild) * payRatio) * c.months; });
+      return Math.round(v);
+    }
+    var cumAvg = bothZero ? null : cumOf('adj');
+    var cumLo = bothZero ? null : cumOf('adjLo');
+    var cumHi = bothZero ? null : cumOf('adjHi');
+    var cumMin = Math.round(children.reduce(function (a, c) { return a + (c.adjLo + extraPerChild) * c.months; }, 0));
+
+    var adjParts = [];
+    if (cfOn) adjParts.push('자녀 수 보정 ×' + trimNum(cfVal));
+    if (region === 'urban') adjParts.push('도시 ×1.079');
+    if (region === 'rural') adjParts.push('농어촌 ×0.835');
+
+    return {
+      cust: cust, payer: payer, combined: combined, bIdx: bIdx, n: n,
+      cfOn: cfOn, cfVal: cfVal, region: region, rf: rf, factor: factor,
+      extraWon: extraWon, bothZero: bothZero, payRatio: payRatio, custRatio: custRatio,
+      children: children, totalMonths: totalMonths,
+      totalAvg: totalAvg, totalLo: totalLo, totalHi: totalHi,
+      payAvg: payAvg, payLo: payLo, payHi: payHi,
+      cumAvg: cumAvg, cumLo: cumLo, cumHi: cumHi, cumMin: cumMin,
+      adjParts: adjParts
+    };
+  }
+
+  /* ======================================================
+     render: 재산분할
+     ====================================================== */
+  function renderProperty() {
+    var p = computeProperty();
+
+    var eyebrow, numHtml, sub;
+    var alimNote = '';
+    if (p.alimOn && p.net > 0 && p.settle !== null) {
+      var alimTotal = Math.abs(p.settle) + p.alimAmt;
+      alimNote = ' · 위자료 ' + fmtMan(p.alimAmt) + ' 합산 시 ' + fmtMan(alimTotal) + (p.settle > 0 ? ' 수령' : p.settle < 0 ? ' 지급' : '');
+    }
+
+    if (p.netRaw <= 0) {
+      eyebrow = '분할 대상 순재산 없음';
+      numHtml = heroMan(0);
+      sub = p.assets === 0
+        ? '적극재산을 입력하면 결과가 계산됩니다.'
+        : '적극재산에서 채무·특유재산을 공제한 순재산이 없습니다.';
+    } else if (p.settle === null) {
+      eyebrow = '의뢰인 예상 몫 · 기여도 ' + p.contrib + '%';
+      numHtml = heroMan(p.meShare);
+      sub = '분할 대상 순재산 ' + fmtMan(p.net) + ' · 명의 순재산을 입력하면 정산금을 계산합니다' + alimNote;
+    } else if (p.settle > 0) {
+      eyebrow = '상대방 → 의뢰인 · 수령 예상';
+      numHtml = heroMan(p.settle);
+      sub = '분할 대상 순재산 ' + fmtMan(p.net) + ' · 의뢰인 예상 몫 ' + fmtMan(p.meShare) + alimNote;
+    } else if (p.settle < 0) {
+      eyebrow = '의뢰인 → 상대방 · 지급 예상';
+      numHtml = heroMan(-p.settle);
+      sub = '분할 대상 순재산 ' + fmtMan(p.net) + ' · 의뢰인 예상 몫 ' + fmtMan(p.meShare) + alimNote;
+    } else {
+      eyebrow = '정산금 없음';
+      numHtml = heroMan(0);
+      sub = '예상 몫과 의뢰인 명의 순재산이 같아 정산할 금액이 없습니다' + alimNote;
+    }
+    $('p-eyebrow').textContent = eyebrow;
+    $('p-num').innerHTML = numHtml;
+    $('p-sub').textContent = sub;
+
+    if (p.net <= 0) {
+      $('p-barwrap').hidden = true;
+    } else {
+      $('p-barwrap').hidden = false;
+      $('p-bar-fill').style.width = p.contrib + '%';
+      $('p-me-pct').textContent = p.contrib + '%';
+      $('p-other-pct').textContent = (100 - p.contrib) + '%';
+      $('p-me-val').textContent = fmtMan(p.meShare);
+      $('p-other-val').textContent = fmtMan(p.otherShare);
+    }
+
+    $('p-cap-assets').textContent = '부동산 ' + fmtMan(p.re) + ' · 예금·금융 ' + fmtMan(p.fin) + ' · 기타 ' + fmtMan(p.oth);
+    $('p-out-assets').textContent = fmtMan(p.assets);
+    $('p-out-debt').textContent = fmtMan(p.debt);
+    $('p-out-unique').textContent = fmtMan(p.uniq);
+    $('p-out-net').textContent = fmtMan(p.net);
+    $('p-cap-me').textContent = '기여도 ' + p.contrib + '%';
+    $('p-out-me').textContent = fmtMan(p.meShare);
+    $('p-out-other').textContent = fmtMan(p.otherShare);
+    $('p-out-clientnet').textContent = p.hasCn ? fmtMan(p.cn) : '미입력';
+    if (p.settle === null) $('p-out-settle').textContent = '미입력';
+    else if (p.net <= 0) $('p-out-settle').textContent = '없음';
+    else if (p.settle > 0) $('p-out-settle').textContent = fmtMan(p.settle) + ' 수령';
+    else if (p.settle < 0) $('p-out-settle').textContent = fmtMan(-p.settle) + ' 지급';
+    else $('p-out-settle').textContent = '없음';
+
+    var arow = $('p-row-alimony');
+    if (p.alimOn) {
+      arow.hidden = false;
+      var aTxt = fmtMan(p.alimAmt) + ' (참고)';
+      if (p.net > 0 && p.settle !== null) {
+        var tot = Math.abs(p.settle) + p.alimAmt;
+        var dir = p.settle > 0 ? ' 수령' : p.settle < 0 ? ' 지급' : '';
+        aTxt = fmtMan(p.alimAmt) + ' → 합산 참고 ' + fmtMan(tot) + dir;
+      }
+      $('p-out-alimony').textContent = aTxt;
+    } else {
+      arow.hidden = true;
+    }
+
+    var warns = [];
+    if (p.netRaw < 0) warns.push('채무·특유재산 제외액이 적극재산보다 커서 분할 대상 순재산을 0원으로 처리했습니다.');
+    if (p.hasCn && p.net > 0 && p.cn > p.net) warns.push('의뢰인 명의 순재산이 분할 대상 순재산보다 큽니다. 입력값을 확인하세요.');
+    $('p-warn').hidden = warns.length === 0;
+    $('p-warn').textContent = warns.join(' ');
+
+    $('p-sum-assets').textContent = fmtMan(p.assets);
+    $('p-sum-net').textContent = fmtMan(p.net);
+    if (p.net <= 0) $('p-sum-settle').textContent = '—';
+    else if (p.settle === null) $('p-sum-settle').textContent = '명의 순재산 입력 시 산출';
+    else if (p.settle > 0) $('p-sum-settle').textContent = fmtMan(p.settle) + ' 수령 예상';
+    else if (p.settle < 0) $('p-sum-settle').textContent = fmtMan(-p.settle) + ' 지급 예상';
+    else $('p-sum-settle').textContent = '정산금 없음';
+
+    $('p-guide').textContent = marriageGuide(state.p_years);
+
+    var rangeEl = $('in-contrib');
+    rangeEl.value = String(p.contrib);
+    rangeEl.style.setProperty('--p', p.contrib + '%');
+    $('p-contrib-me').textContent = p.contrib + '%';
+    $('p-contrib-other').textContent = (100 - p.contrib) + '%';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-contrib]'), function (b) {
+      b.setAttribute('aria-pressed', Number(b.dataset.contrib) === p.contrib ? 'true' : 'false');
+    });
+    $('sw-alimony').setAttribute('aria-checked', p.alimOn ? 'true' : 'false');
+    $('alimony-opts').hidden = !p.alimOn;
+    $('p-alimony-note').hidden = !p.alimOn;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-alimony]'), function (b) {
+      b.setAttribute('aria-pressed', Number(b.dataset.alimony) === p.alimAmt ? 'true' : 'false');
+    });
+  }
+
+  /* ======================================================
+     render: 양육비
+     ====================================================== */
+  function renderSupport() {
+    var s = computeSupport();
+
+    if (s.bothZero) {
+      $('s-eyebrow').textContent = '양측 소득 0원 · 최저양육비 기준';
+      $('s-num').innerHTML = heroWon(s.totalLo);
+      $('s-sub').textContent = '최저양육비 기준 월 합계 · 소득이 모두 0원이라 분담비율은 산정하지 않습니다.';
+      $('s-barwrap').hidden = true;
+    } else {
+      $('s-eyebrow').textContent = '비양육자 월 부담 예상액 · 평균 기준';
+      $('s-num').innerHTML = heroWon(s.payAvg);
+      $('s-sub').textContent = '구간 ' + rangeWon(s.payLo, s.payHi) + ' · 총 양육비 월 ' + won(s.totalAvg);
+      $('s-barwrap').hidden = false;
+      $('s-bar-fill').style.width = (s.payRatio * 100).toFixed(2) + '%';
+      $('s-payer-pct').textContent = fmtPct(s.payRatio);
+      $('s-cust-pct').textContent = fmtPct(s.custRatio);
+      $('s-payer-val').textContent = fmtMan(s.payer);
+      $('s-cust-val').textContent = fmtMan(s.cust);
+    }
+
+    $('s-cap-income').textContent = '양육자 ' + fmtMan(s.cust) + ' + 비양육자 ' + fmtMan(s.payer);
+    $('s-out-income').textContent = fmtMan(s.combined);
+    $('s-out-bracket').textContent = BRACKETS[s.bIdx] + ' 구간';
+
+    if (s.bothZero) {
+      $('s-cap-ratio').textContent = '양측 소득 0원 — 산정 불가';
+      $('s-out-ratio').textContent = '—';
+    } else {
+      $('s-cap-ratio').textContent = '양육자 ' + fmtPct(s.custRatio) + ' : 비양육자 ' + fmtPct(s.payRatio);
+      $('s-out-ratio').textContent = '비양육자 ' + fmtPct(s.payRatio);
+    }
+
+    var adjDesc = s.adjParts.length ? s.adjParts.join(' · ') : '';
+    var rowsHtml = '';
+    s.children.forEach(function (c, i) {
+      var capTxt, valTxt;
+      if (s.bothZero) {
+        capTxt = '최저양육비 ' + won(c.lo) + (adjDesc ? ' · ' + adjDesc : ' · 가감 요소 미적용');
+        valTxt = won(c.adjLo);
+      } else {
+        capTxt = '표 ' + won(c.base) + ' [' + compactRange(c.lo, c.hi) + ']' + (adjDesc ? ' · ' + adjDesc : ' · 가감 요소 미적용');
+        valTxt = won(c.adj);
+      }
+      rowsHtml += '<div class="row"><dt>자녀 ' + (i + 1) + ' · 만 ' + c.age + '세 (' + c.label + ')<span class="cap">' + capTxt + '</span></dt><dd>' + valTxt + '</dd></div>';
+    });
+    $('s-child-rows').innerHTML = rowsHtml;
+
+    $('s-out-extra').textContent = won(s.extraWon);
+    $('s-total-label').textContent = s.bothZero ? '최저양육비 합계 (월)' : '총 양육비 (월)';
+    $('s-out-total').textContent = won(s.bothZero ? s.totalLo : s.totalAvg);
+    $('s-out-pay').textContent = s.bothZero ? '—' : won(s.payAvg);
+    $('s-out-payrange').textContent = s.bothZero ? '—' : rangeWon(s.payLo, s.payHi);
+
+    $('s-out-months').textContent = s.totalMonths + '개월';
+    $('s-cap-months').textContent = s.children.length > 1
+      ? s.children.map(function (c) { return c.months; }).join(' + ') + ' = ' + s.totalMonths + '개월'
+      : '만 ' + s.children[0].age + '세 → ' + (19 - s.children[0].age) + '년';
+
+    if (s.bothZero) {
+      $('s-out-cum').textContent = won(s.cumMin);
+      $('s-cap-cum').textContent = '최저양육비 기준';
+    } else {
+      $('s-out-cum').textContent = s.cumAvg == null ? '—' : won(s.cumAvg);
+      $('s-cap-cum').textContent = s.cumAvg == null ? '' : '구간 ' + rangeWon(s.cumLo, s.cumHi);
+    }
+
+    var note = '';
+    if (s.bothZero) {
+      note = '양측 소득이 모두 0원이면 소득 비율로 분담비율을 정할 수 없습니다. 해설서는 부모가 소득·재산이 없더라도 최저양육비(각 나이 구간의 0~199만 원 칸 양육비 구간 하한)를 기초로 최소한의 양육비를 부담해야 한다고 봅니다.';
+    } else if (s.cust === 0 || s.payer === 0) {
+      note = '한쪽 소득이 0원입니다. 해설서상 특별한 사정(질병·장애·자녀 양육으로 인한 경력단절 등)이 있으면 소득이 없는 쪽도 최저양육비의 1/2을 부담하는 방식을 고려할 수 있습니다.';
+    }
+    $('s-note').textContent = note;
+    $('s-note').hidden = !note;
+
+    $('s-sum-income').textContent = fmtMan(s.combined) + ' · ' + BRACKETS[s.bIdx] + ' 구간';
+    $('s-sum-total').textContent = won(s.bothZero ? s.totalLo : s.totalAvg);
+
+    $('sw-childfactor').setAttribute('aria-checked', s.cfOn ? 'true' : 'false');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-region]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.region === s.region ? 'true' : 'false');
+    });
+
+    /* highlight the table cells used */
+    Array.prototype.forEach.call(document.querySelectorAll('#ref-table .cur'), function (el) { el.classList.remove('cur'); });
+    s.children.forEach(function (c) {
+      Array.prototype.forEach.call(document.querySelectorAll('#ref-table td[data-g="' + c.g + '"][data-b="' + s.bIdx + '"]'), function (td) { td.classList.add('cur'); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#ref-table thead th[data-b="' + s.bIdx + '"]'), function (th) { th.classList.add('cur'); });
+  }
+
+  function renderAll() {
+    renderProperty();
+    renderSupport();
+  }
+
+  /* ======================================================
+     reference table
+     ====================================================== */
+  function buildRefTable() {
+    var table = $('ref-table');
+    var html = '<thead><tr><th class="ref-corner"></th>';
+    BRACKET_SHORT.forEach(function (b, i) {
+      html += '<th scope="col" data-b="' + i + '">' + b + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+    SUPPORT_TABLE.forEach(function (row, gi) {
+      html += '<tr><th scope="row">' + row.label + '</th>';
+      row.avg.forEach(function (avg, bi) {
+        html += '<td data-g="' + gi + '" data-b="' + bi + '">' +
+          '<span class="t-avg">' + avg.toLocaleString('ko-KR') + '</span>' +
+          '<span class="t-range">' + rangeManwon(row.min[bi], row.max[bi]) + '</span></td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+  }
+
+  /* ======================================================
+     children list
+     ====================================================== */
+  function buildChildren() {
+    var n = clamp(num(state.s_child_count) || 1, 1, 4);
+    state.s_child_count = String(n);
+    var box = $('children');
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      var age = ageClamp(state['s_child_age_' + i]);
+      state['s_child_age_' + i] = String(age);
+      var opts = '';
+      for (var a = 0; a <= 18; a++) {
+        opts += '<option value="' + a + '"' + (a === age ? ' selected' : '') + '>만 ' + a + '세</option>';
+      }
+      html += '<div class="child-row">' +
+        '<span class="child-label">자녀 ' + (i + 1) + '</span>' +
+        '<div class="select-wrap">' +
+        '<select data-child="' + i + '" aria-label="자녀 ' + (i + 1) + ' 만 나이">' + opts + '</select>' +
+        '<svg class="glyph select-chevron" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>' +
+        '</div>' +
+        '<button type="button" class="icon-btn" data-remove="' + i + '" aria-label="자녀 ' + (i + 1) + ' 삭제"' + (n <= 1 ? ' hidden' : '') + '>' +
+        '<svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>' +
+        '</div>';
+    }
+    box.innerHTML = html;
+    $('btn-add-child').disabled = n >= 4;
+  }
+
+  /* ======================================================
+     summary text
+     ====================================================== */
+  function buildSummary() {
+    var p = computeProperty();
+    var s = computeSupport();
+    var L = [];
+    var d = new Date();
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    L.push('[이혼 재산분할·양육비 모의 계산 요약]');
+    L.push('작성일: ' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
+    L.push('');
+    L.push('■ 재산분할');
+    L.push('· 혼인 기간: ' + (digits(state.p_years) === '' ? '미입력' : digits(state.p_years) + '년'));
+    L.push('· 적극재산: ' + fmtMan(p.assets) + ' (부동산 ' + fmtMan(p.re) + ', 예금·금융 ' + fmtMan(p.fin) + ', 기타 ' + fmtMan(p.oth) + ')');
+    L.push('· 총 채무: ' + fmtMan(p.debt) + ' / 특유재산 제외액: ' + fmtMan(p.uniq));
+    L.push('· 분할 대상 순재산: ' + fmtMan(p.net));
+    L.push('· 기여도: 의뢰인 ' + p.contrib + '% : 상대방 ' + (100 - p.contrib) + '%');
+    L.push('· 예상 몫: 의뢰인 ' + fmtMan(p.meShare) + ' / 상대방 ' + fmtMan(p.otherShare));
+    if (p.hasCn) {
+      L.push('· 의뢰인 명의 순재산: ' + fmtMan(p.cn));
+      if (p.net <= 0) L.push('· 정산금: 분할 대상 순재산 없음');
+      else if (p.settle > 0) L.push('· 정산금: 상대방에게서 ' + fmtMan(p.settle) + ' 수령 예상');
+      else if (p.settle < 0) L.push('· 정산금: 상대방에게 ' + fmtMan(-p.settle) + ' 지급 예상');
+      else L.push('· 정산금: 없음');
+    } else {
+      L.push('· 의뢰인 명의 순재산: 미입력 (정산금 미산출)');
+    }
+    if (p.alimOn) {
+      var line = '· 위자료 참고: ' + fmtMan(p.alimAmt) + ' (일반 혼인파탄 실무 1,000만~3,000만 원 참고)';
+      if (p.hasCn && p.net > 0) {
+        line += ' → 정산금 합산 참고 ' + fmtMan(Math.abs(p.settle) + p.alimAmt) + (p.settle > 0 ? ' 수령' : p.settle < 0 ? ' 지급' : '');
+      }
+      L.push(line);
+    }
+    L.push('');
+    L.push('■ 양육비 (서울가정법원 2021년 양육비 산정기준표)');
+    L.push('· 부모 합산 월 세전소득: ' + fmtMan(s.combined) + ' (양육자 ' + fmtMan(s.cust) + ', 비양육자 ' + fmtMan(s.payer) + ') → ' + BRACKETS[s.bIdx] + ' 구간');
+    if (s.bothZero) {
+      L.push('· 분담비율: 양측 소득 0원으로 산정 불가 (최저양육비 기준 안내)');
+      L.push('· 자녀: ' + s.children.map(function (c) { return '만 ' + c.age + '세(' + c.label + ')'; }).join(', ') + ' — 최저양육비 합계 월 ' + won(s.totalLo));
+      L.push('· 만 19세까지 ' + s.totalMonths + '개월 누적 최저양육비 참고: ' + won(s.cumMin));
+    } else {
+      L.push('· 소득 분담비율: 양육자 ' + fmtPct(s.custRatio) + ' : 비양육자 ' + fmtPct(s.payRatio));
+      s.children.forEach(function (c, i) {
+        L.push('· 자녀 ' + (i + 1) + ': 만 ' + c.age + '세 (' + c.label + ') — 표준양육비 ' + won(c.base) + ' [' + compactRange(c.lo, c.hi) + '] → 보정 후 ' + won(c.adj));
+      });
+      L.push('· 보정: ' + (s.adjParts.length ? s.adjParts.join(', ') : '가감 요소 미적용') + ' / 추가 월 치료·교육비 ' + won(s.extraWon));
+      L.push('· 총 양육비(월): ' + won(s.totalAvg));
+      L.push('· 비양육자 월 부담 예상: ' + won(s.payAvg) + ' (구간 ' + rangeWon(s.payLo, s.payHi) + ')');
+      L.push('· 만 19세까지 ' + s.totalMonths + '개월 누적 참고: ' + won(s.cumAvg) + ' (구간 ' + rangeWon(s.cumLo, s.cumHi) + ')');
+    }
+    L.push('');
+    L.push('※ 참고용 모의 계산입니다 (서울가정법원 2021년 양육비 산정기준표 기반이며, 법적 구속력이 없는 참고자료입니다.)');
+    return L.join('\n').replace(/\u00A0/g, ' ');
+  }
+
+  /* ======================================================
+     clipboard + toast + sheet
+     ====================================================== */
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  function copyText(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function selectSheetText() {
+    var ta = $('sheet-text');
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+  }
+  function openSheet(text) {
+    $('sheet-text').value = text;
+    $('sheet').hidden = false;
+    setTimeout(selectSheetText, 40);
+  }
+  function closeSheet() { $('sheet').hidden = true; }
+
+  /* ======================================================
+     tabs
+     ====================================================== */
+  var tabButtons = [ $('tab-property'), $('tab-support') ];
+  function setTab(name, save, focus) {
+    tabButtons.forEach(function (t) {
+      var on = t.dataset.tab === name;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
+    $('panel-property').hidden = name !== 'property';
+    $('panel-support').hidden = name !== 'support';
+    if (save) { try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {} }
+  }
+  tabButtons.forEach(function (t) {
+    t.addEventListener('click', function () { setTab(t.dataset.tab, true, false); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      var next = t.dataset.tab === 'property' ? 'support' : 'property';
+      setTab(next, true, true);
+    });
+  });
+
+  /* ======================================================
+     state sync + presets
+     ====================================================== */
+  function loadState() {
+    STATE_KEYS.forEach(function (k) { state[k] = readSaved(k, EXAMPLE[k]); });
+    Object.keys(MONEY).forEach(function (name) {
+      var key = MONEY[name][1];
+      state[key] = digits(state[key]).slice(0, 10);
+    });
+    state.p_years = digits(state.p_years).slice(0, 2);
+    state.p_contrib = String(clamp(num(state.p_contrib), 0, 100));
+    state.p_alimony_on = state.p_alimony_on === '1' ? '1' : '0';
+    if (['1000', '2000', '3000'].indexOf(String(state.p_alimony_amt)) < 0) state.p_alimony_amt = '2000';
+    state.s_child_count = String(clamp(num(state.s_child_count) || 1, 1, 4));
+    for (var i = 0; i < 4; i++) state['s_child_age_' + i] = String(ageClamp(state['s_child_age_' + i]));
+    state.s_childfactor = state.s_childfactor === '1' ? '1' : '0';
+    if (state.s_region !== 'urban' && state.s_region !== 'rural') state.s_region = 'none';
+  }
+
+  function syncInputsToState() {
+    Object.keys(MONEY).forEach(function (name) {
+      var id = MONEY[name][0], key = MONEY[name][1];
+      var d = digits(state[key]);
+      $(id).value = d === '' ? '' : Number(d).toLocaleString('ko-KR');
+    });
+    $('in-years').value = digits(state.p_years);
+  }
+
+  function applyPreset(obj, msg) {
+    STATE_KEYS.forEach(function (k) { put(k, obj[k]); });
+    syncInputsToState();
+    buildChildren();
+    renderAll();
+    if (msg) showToast(msg);
+  }
+
+  /* ======================================================
+     wiring: inputs
+     ====================================================== */
+  Object.keys(MONEY).forEach(function (name) {
+    var id = MONEY[name][0], key = MONEY[name][1];
+    var el = $(id);
+    el.addEventListener('focus', function () {
+      el.value = digits(state[key]);
+    });
+    el.addEventListener('input', function () {
+      var d = digits(el.value).slice(0, 10);
+      if (el.value !== d) el.value = d;
+      put(key, d);
+      renderAll();
+    });
+    el.addEventListener('blur', function () {
+      var d = digits(state[key]);
+      el.value = d === '' ? '' : Number(d).toLocaleString('ko-KR');
+    });
+  });
+
+  var yearsEl = $('in-years');
+  yearsEl.addEventListener('input', function () {
+    var d = digits(yearsEl.value).slice(0, 2);
+    if (yearsEl.value !== d) yearsEl.value = d;
+    put('p_years', d);
+    renderAll();
+  });
+
+  var contribEl = $('in-contrib');
+  contribEl.addEventListener('input', function () {
+    put('p_contrib', String(clamp(Number(contribEl.value) || 0, 0, 100)));
+    renderAll();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-contrib]'), function (b) {
+    b.addEventListener('click', function () {
+      put('p_contrib', b.dataset.contrib);
+      renderAll();
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'), function (b) {
+    b.addEventListener('click', function () {
+      var name = b.dataset.add;
+      var id = MONEY[name][0], key = MONEY[name][1];
+      var el = $(id);
+      var next = String(num(state[key]) + Number(b.dataset.amt));
+      put(key, next);
+      el.value = document.activeElement === el ? next : Number(next).toLocaleString('ko-KR');
+      renderAll();
+    });
+  });
+
+  $('sw-alimony').addEventListener('click', function () {
+    put('p_alimony_on', state.p_alimony_on === '1' ? '0' : '1');
+    renderAll();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-alimony]'), function (b) {
+    b.addEventListener('click', function () {
+      put('p_alimony_amt', b.dataset.alimony);
+      renderAll();
+    });
+  });
+
+  $('sw-childfactor').addEventListener('click', function () {
+    put('s_childfactor', state.s_childfactor === '1' ? '0' : '1');
+    renderAll();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-region]'), function (b) {
+    b.addEventListener('click', function () {
+      put('s_region', b.dataset.region);
+      renderAll();
+    });
+  });
+
+  /* children */
+  $('children').addEventListener('change', function (e) {
+    var sel = e.target.closest ? e.target.closest('select[data-child]') : null;
+    if (!sel) return;
+    var i = Number(sel.dataset.child);
+    put('s_child_age_' + i, String(ageClamp(sel.value)));
+    renderAll();
+  });
+  $('children').addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button[data-remove]') : null;
+    if (!btn) return;
+    var i = Number(btn.dataset.remove);
+    var n = clamp(num(state.s_child_count) || 1, 1, 4);
+    if (n <= 1) return;
+    for (var k = i; k < n - 1; k++) put('s_child_age_' + k, state['s_child_age_' + (k + 1)]);
+    put('s_child_age_' + (n - 1), '5');
+    put('s_child_count', String(n - 1));
+    buildChildren();
+    renderAll();
+  });
+  $('btn-add-child').addEventListener('click', function () {
+    var n = clamp(num(state.s_child_count) || 1, 1, 4);
+    if (n >= 4) return;
+    if (digits(state['s_child_age_' + n]) === '') state['s_child_age_' + n] = '5';
+    put('s_child_age_' + n, state['s_child_age_' + n]);
+    put('s_child_count', String(n + 1));
+    buildChildren();
+    renderAll();
+  });
+
+  /* header actions */
+  $('btn-example').addEventListener('click', function () {
+    applyPreset(EXAMPLE, '예시 값을 불러왔습니다');
+  });
+
+  var resetTimer = null;
+  $('btn-reset').addEventListener('click', function () {
+    var b = $('btn-reset');
+    if (b.dataset.armed === '1') {
+      clearTimeout(resetTimer);
+      b.dataset.armed = '';
+      b.textContent = '입력 초기화';
+      b.classList.remove('armed');
+      applyPreset(RESET, '입력을 초기화했습니다');
+    } else {
+      b.dataset.armed = '1';
+      b.textContent = '한 번 더 누르면 초기화';
+      b.classList.add('armed');
+      resetTimer = setTimeout(function () {
+        b.dataset.armed = '';
+        b.textContent = '입력 초기화';
+        b.classList.remove('armed');
+      }, 3000);
+    }
+  });
+
+  /* open the reference table at the highlighted cell */
+  var tableDetails = document.querySelector('details.table-ref');
+  tableDetails.addEventListener('toggle', function () {
+    if (!tableDetails.open) return;
+    var scroller = tableDetails.querySelector('.table-scroll');
+    var cell = tableDetails.querySelector('#ref-table td.cur');
+    if (!scroller || !cell) return;
+    var sr = scroller.getBoundingClientRect();
+    var cr = cell.getBoundingClientRect();
+    scroller.scrollLeft += (cr.left - sr.left) - (scroller.clientWidth - cr.width) / 2;
+  });
+
+  /* copy summary */
+  $('btn-copy').addEventListener('click', function () {
+    var text = buildSummary();
+    if (copyText(text)) {
+      showToast('상담 요약을 복사했습니다');
+    } else {
+      openSheet(text);
+    }
+  });
+  $('sheet-select').addEventListener('click', selectSheetText);
+  $('sheet-close').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', function (e) {
+    if (e.target === $('sheet')) closeSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('sheet').hidden) closeSheet();
+  });
+
+  /* ======================================================
+     init
+     ====================================================== */
+  function init() {
+    loadState();
+    buildRefTable();
+    buildChildren();
+    syncInputsToState();
+    var tabName = 'property';
+    try {
+      var t = sessionStorage.getItem(TAB_KEY);
+      if (t === 'support' || t === 'property') tabName = t;
+    } catch (e) {}
+    setTab(tabName, false, false);
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

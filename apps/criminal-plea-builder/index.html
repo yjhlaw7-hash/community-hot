@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>반성문·탄원서 자동 작성기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --track: #C9CFD7;
+    --amber: #8A5A00;
+    --warn-bg: #FFF4DC;
+    --red: #B93327;
+    --rule: #E4E7EC;
+    --r-card: 20px;
+    --r-part: 12px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --track: #363A43;
+      --amber: #E7B45C;
+      --warn-bg: #3A2E16;
+      --red: #F08A7E;
+      --rule: rgb(255 255 255 / .13);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out, opacity .15s ease-out;
+  }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { cursor: default; }
+  button:focus-visible, a:focus-visible, .seg-opt input:focus-visible + span, .chip-opt input:focus-visible + span { outline: 2px solid var(--key); outline-offset: 2px; }
+  a { color: inherit; }
+
+  .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 16px 16px 20px; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; margin-bottom: 12px; }
+  .brand { flex: 1 1 190px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; text-wrap: balance; }
+  .brand .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
+  .top-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .btn-quiet { height: 44px; padding: 0 14px; border-radius: var(--r-part); background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .btn-quiet.armed { background: var(--key); color: var(--on-key); }
+  .btn-key-sm { height: 44px; padding: 0 14px; border-radius: var(--r-part); background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+  /* ---------- top tabs ---------- */
+  .doc-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); margin-bottom: 10px; max-width: 620px; }
+  .doc-tab { height: 46px; min-width: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12.5px; font-weight: 800; color: var(--quiet); white-space: nowrap; letter-spacing: -.02em; }
+  .doc-tab[aria-selected="true"] { background: var(--key); color: var(--on-key); }
+  .doc-tab-ico { font-size: 14px; line-height: 1; }
+  @media (min-width: 440px) {
+    .doc-tab { font-size: 14px; gap: 6px; }
+    .doc-tab-ico { font-size: 15px; }
+  }
+
+  /* ---------- mobile view toggle ---------- */
+  .view-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); margin-bottom: 12px; max-width: 620px; }
+  .view-btn { height: 44px; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: var(--quiet); }
+  .view-btn[aria-pressed="true"] { background: var(--fill); color: var(--text); }
+
+  /* ---------- layout ---------- */
+  .layout { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .col-form, .col-doc { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .doc-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  @media (max-width: 999px) {
+    body.view-form .col-doc { display: none; }
+    body.view-doc .col-form { display: none; }
+  }
+  @media (min-width: 1000px) {
+    body { padding-bottom: 24px; }
+    .wrap { padding: 22px 24px 24px; }
+    .brand h1 { font-size: 24px; }
+    .doc-tabs { max-width: 560px; }
+    .doc-tab { font-size: 15px; cursor: pointer; }
+    .view-toggle { display: none; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 440px); gap: 20px; align-items: start; }
+    .col-doc { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 2px; }
+  }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; text-wrap: balance; }
+  .card-sub { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+  .card-sub.small { margin: 2px 0 8px; }
+  .card-title .opt { font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .opt { font-weight: 600; font-size: 12px; color: var(--quiet); }
+  .note { margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+
+  /* ---------- preset tiles ---------- */
+  .preset-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 560px) {
+    .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .preset-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 64px; padding: 11px 14px; border-radius: var(--r-part); background: var(--fill); text-align: left; }
+  .preset-tile[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+  .preset-name { font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
+  .preset-desc { font-size: 12px; line-height: 1.4; font-weight: 500; color: var(--quiet); }
+  .preset-tile[aria-pressed="true"] .preset-desc { color: var(--on-key); opacity: .78; }
+
+  /* ---------- guide ---------- */
+  .guide-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .guide-list li { position: relative; padding-left: 11px; font-size: 13px; line-height: 1.55; }
+  .guide-list li::before { content: ''; position: absolute; left: 1px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--quiet); }
+
+  /* ---------- checklist ---------- */
+  .checklist { display: flex; flex-direction: column; gap: 2px; }
+  .check-grid { display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 520px) {
+    .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
+  }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 9px 2px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .12s ease-out; }
+  .check-item:active { transform: scale(.985); }
+  .check-item input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .check-box { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; border: 1.5px solid var(--quiet); display: grid; place-items: center; transition: background .15s ease-out, border-color .15s ease-out; }
+  .check-box::after { content: ''; width: 11px; height: 6px; margin-top: -3px; border-left: 2px solid var(--on-key); border-bottom: 2px solid var(--on-key); transform: rotate(-45deg) scale(0); transition: transform .15s ease-out; }
+  .check-item input:checked + .check-box { background: var(--key); border-color: var(--key); }
+  .check-item input:checked + .check-box::after { transform: rotate(-45deg) scale(1); }
+  .check-item input:focus-visible + .check-box { outline: 2px solid var(--key); outline-offset: 2px; }
+  .check-text { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.5; }
+  .check-desc { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; font-weight: 500; color: var(--quiet); }
+
+  /* ---------- fields ---------- */
+  .fields { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .fields.tight { gap: 10px; }
+  @media (min-width: 620px) {
+    .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field label, .field .field-label { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; font-size: 12.5px; font-weight: 700; color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .control { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--r-part); background: var(--fill); color: var(--text); font-size: 15px; font-weight: 500; line-height: 1.45; outline: none; -webkit-appearance: none; appearance: none; }
+  .control::placeholder { color: var(--faint); font-weight: 400; }
+  .control:focus { box-shadow: 0 0 0 2px var(--key); }
+  textarea.control { resize: vertical; min-height: 72px; padding: 12px; font-size: 14.5px; line-height: 1.65; }
+  input[type="date"].control { height: 48px; padding: 0 12px; line-height: 1.2; }
+
+  /* ---------- chips & chip options ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 700; color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+  .chip-options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-opt { position: relative; display: block; cursor: pointer; }
+  .chip-opt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .chip-opt span { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 15px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 700; color: var(--text); transition: background .15s ease-out, color .15s ease-out, transform .12s ease-out; }
+  .chip-opt:active span { transform: scale(.97); }
+  .chip-opt input:checked + span { background: var(--key); color: var(--on-key); }
+
+  .subblock { margin-top: 16px; }
+
+  .warn-box { margin: 10px 0 0; padding: 11px 12px; border-radius: var(--r-part); background: var(--warn-bg); color: var(--amber); font-size: 13px; font-weight: 600; line-height: 1.55; }
+  .warn-box p { margin: 0; }
+  .warn-box p + p { margin-top: 4px; }
+
+  /* ---------- document & actions ---------- */
+  .btn-primary { width: 100%; max-width: 560px; height: 50px; border-radius: 14px; background: var(--key); color: var(--on-key); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-doc { height: 46px; border-radius: var(--r-part); font-size: 13.5px; font-weight: 800; }
+  .btn-primary.btn-doc { max-width: none; }
+  .btn-secondary { display: flex; align-items: center; justify-content: center; height: 46px; padding: 0 12px; border-radius: var(--r-part); background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 700; text-decoration: none; text-align: center; transition: transform .12s ease-out, background .15s ease-out; }
+  .btn-secondary:active, a.btn-primary:active { transform: scale(.97); }
+  .doc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .print-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
+  .doc-meta { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--quiet); }
+
+  .doc { font-size: 13.5px; line-height: 1.78; color: var(--text); border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 18px; }
+  .doc-title { margin: 0 0 16px; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: .32em; padding-left: .32em; }
+  .doc-metablock { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--fill); font-size: 12.5px; line-height: 1.7; }
+  .doc-metablock p { margin: 0; }
+  .doc-metarole { display: inline-block; min-width: 4.4em; font-weight: 800; }
+  .doc-parties { margin: 0 0 14px; }
+  .doc-party { margin: 0 0 9px; }
+  .doc-party p { margin: 0; }
+  .doc-role { font-weight: 800; margin-right: 8px; }
+  .doc-pname { font-weight: 700; }
+  .doc-pdetail { font-size: 12.5px; line-height: 1.6; padding-left: 0; }
+  .doc-salute { margin: 16px 0 14px; font-weight: 700; }
+  .doc-sec { margin: 0 0 14px; }
+  .doc-h { margin: 0 0 5px; font-size: 14px; font-weight: 800; letter-spacing: -.01em; line-height: 1.45; }
+  .doc-line { margin: 0 0 5px; }
+  .doc-line.sub { padding-left: 12px; }
+  .doc-closing { margin: 16px 0 14px; font-weight: 500; }
+  .doc-date { margin: 18px 0 12px; text-align: center; letter-spacing: .04em; }
+  .doc-sign { margin: 0 0 6px; text-align: center; }
+  .doc-seal { color: var(--quiet); font-weight: 500; font-size: 12.5px; }
+  .doc-to { margin: 16px 0 0; text-align: center; font-weight: 800; }
+
+  /* ---------- footer ---------- */
+  .foot { margin: 18px 4px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+  .foot p { margin: 0; }
+
+  /* ---------- bottom bar & toast ---------- */
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ground); }
+  .bottom-bar .btn-primary { flex: 1 1 auto; }
+  .btn-bottom-back { flex: 0 0 auto; height: 50px; padding: 0 16px; border-radius: 14px; font-size: 14px; font-weight: 800; }
+  .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 50; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 999px; background: var(--key); color: var(--on-key); font-size: 14px; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .18s ease-out, transform .18s ease-out; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (min-width: 1000px) {
+    .bottom-bar { display: none; }
+    .toast { bottom: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .001ms !important; }
+  }
+
+  /* ---------- print sheet (PDF 저장 / 인쇄) ---------- */
+  .print-sheet { display: none; }
+
+  @page { size: A4; margin: 18mm 18mm 16mm 18mm; }
+
+  @media print {
+    html { color-scheme: light !important; }
+    html, body { background: #FFFFFF !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      padding-bottom: 0 !important;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    body > *:not(#printSheet) { display: none !important; }
+    #printSheet {
+      display: block !important;
+      font-family: "Batang", "바탕", "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", serif;
+      font-size: 11pt;
+      font-weight: 400;
+      line-height: 1.72;
+      color: #000000;
+      text-align: left;
+    }
+    #printSheet .doc-title { margin: 0 0 8mm; text-align: center; font-size: 22pt; font-weight: 700; letter-spacing: .45em; padding-left: .45em; line-height: 1.3; }
+    #printSheet .doc-metablock { margin: 0 0 4mm; padding: 0; border-radius: 0; background: none; font-size: 10.5pt; line-height: 1.55; }
+    #printSheet .doc-metablock p { margin: 0 0 1mm; }
+    #printSheet .doc-metarole { display: inline-block; min-width: 22mm; font-weight: 700; }
+    #printSheet .doc-parties { margin: 0 0 4mm; font-size: 11pt; }
+    #printSheet .doc-party { margin: 0 0 2mm; }
+    #printSheet .doc-party p { margin: 0; }
+    #printSheet .doc-role { font-weight: 700; margin-right: 2.5mm; }
+    #printSheet .doc-pname { font-weight: 700; }
+    #printSheet .doc-pdetail { font-size: 10pt; line-height: 1.5; }
+    #printSheet .doc-salute { margin: 0 0 4mm; font-weight: 700; }
+    #printSheet .doc-sec { margin: 0 0 3.2mm; break-inside: avoid; page-break-inside: avoid; }
+    #printSheet .doc-h { margin: 0 0 1.2mm; font-size: 12pt; font-weight: 700; line-height: 1.5; break-after: avoid; page-break-after: avoid; }
+    #printSheet .doc-line { margin: 0 0 1.3mm; text-align: justify; }
+    #printSheet .doc-line.sub { padding-left: 5mm; }
+    #printSheet .doc-closing { margin: 4mm 0 3mm; }
+    #printSheet .doc-date { margin: 5mm 0 4mm; text-align: center; letter-spacing: .05em; }
+    #printSheet .doc-signs { break-inside: avoid; page-break-inside: avoid; }
+    #printSheet .doc-sign { margin: 0 0 2mm; text-align: center; }
+    #printSheet .doc-seal { font-size: 10pt; color: #000000; }
+    #printSheet .doc-to { margin: 6mm 0 0; text-align: center; font-size: 12pt; font-weight: 700; break-before: avoid; page-break-before: avoid; }
+  }
+</style>
+</head>
+<body class="view-form">
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>반성문·탄원서 자동 작성기</h1>
+      <p class="sub">반성문 · 선처 탄원서 · 엄벌탄원서, 세 가지 양형서류를 질문에 답하듯 작성</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-key-sm" id="btn-example">예시 자동 채우기</button>
+      <button type="button" class="btn-quiet" id="btn-reset">초기화</button>
+    </div>
+  </header>
+
+  <nav class="doc-tabs" role="tablist" aria-label="문서 종류 선택">
+    <button type="button" class="doc-tab" role="tab" id="tab-r" data-doc="r" aria-selected="true" aria-controls="form-r"><span class="doc-tab-ico" aria-hidden="true">✍️</span>반성문</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-t" data-doc="t" aria-selected="false" aria-controls="form-t"><span class="doc-tab-ico" aria-hidden="true">🤝</span>선처 탄원서</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-e" data-doc="e" aria-selected="false" aria-controls="form-e"><span class="doc-tab-ico" aria-hidden="true">⚖️</span>엄벌 탄원서</button>
+  </nav>
+
+  <div class="view-toggle" role="group" aria-label="입력 화면과 미리보기 전환">
+    <button type="button" class="view-btn" data-view="form" aria-pressed="true">입력</button>
+    <button type="button" class="view-btn" data-view="doc" aria-pressed="false">미리보기</button>
+  </div>
+
+  <div class="layout">
+    <div class="col-form">
+
+      <!-- ===================== 1. 반성문 ===================== -->
+      <div class="doc-form" data-doc="r" id="form-r" role="tabpanel" aria-labelledby="tab-r">
+
+        <section class="card">
+          <h2 class="card-title">어떤 사건인가요?</h2>
+          <p class="card-sub">사건 유형을 고르면 경위·반성 문구와 재발방지 항목이 사건에 맞게 채워집니다. 문구는 자유롭게 고쳐 쓸 수 있습니다.</p>
+          <div class="preset-grid" id="preset-r" role="group" aria-label="반성문 사건 유형"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">어느 기관에 내나요?</h2>
+          <p class="card-sub">제출하는 단계에 맞는 기관을 고르세요. 첫인사와 끝부분의 ‘귀중’ 문구가 함께 바뀝니다.</p>
+          <div class="chip-options" role="radiogroup" aria-label="제출처 구분">
+            <label class="chip-opt"><input type="radio" name="r.docType" data-field="r.docType" value="police" checked><span>경찰서</span></label>
+            <label class="chip-opt"><input type="radio" name="r.docType" data-field="r.docType" value="prosec"><span>검찰청</span></label>
+            <label class="chip-opt"><input type="radio" name="r.docType" data-field="r.docType" value="court"><span>법원</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field span-2">
+              <label for="f-r-org">제출처 기관명</label>
+              <input class="control" id="f-r-org" data-field="r.org" type="text" autocomplete="off" placeholder="예: 부산연제경찰서">
+            </div>
+            <div class="field">
+              <label for="f-r-caseNo">사건번호 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-caseNo" data-field="r.caseNo" type="text" autocomplete="off" placeholder="예: 2026-형제-12345">
+            </div>
+            <div class="field">
+              <label for="f-r-charge">죄명 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-charge" data-field="r.charge" type="text" autocomplete="off" placeholder="예: 도로교통법위반(음주운전)">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">작성자 <span class="opt">(피의자 · 피고인)</span></h2>
+          <p class="card-sub">반성문을 쓰는 사람의 정보입니다. 생년월일·주민등록번호·연락처·직업은 비워 두면 문서에 표시되지 않습니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-r-name">성명</label>
+              <input class="control" id="f-r-name" data-field="r.name" type="text" autocomplete="off" placeholder="예: 홍길동">
+            </div>
+            <div class="field">
+              <label for="f-r-birth">생년월일 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-birth" data-field="r.birth" type="date">
+            </div>
+            <div class="field">
+              <label for="f-r-regno">주민등록번호 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-regno" data-field="r.regno" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 800101-1234567">
+            </div>
+            <div class="field">
+              <label for="f-r-phone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-phone" data-field="r.phone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 010-0000-0000">
+            </div>
+            <div class="field">
+              <label for="f-r-job">직업 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-job" data-field="r.job" type="text" autocomplete="off" placeholder="예: 회사원">
+            </div>
+            <div class="field span-2">
+              <label for="f-r-addr">주소</label>
+              <input class="control" id="f-r-addr" data-field="r.addr" type="text" autocomplete="off" placeholder="예: 부산광역시 연제구 중앙대로 1000, 101동 1203호">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">사건 경위와 반성</h2>
+          <p class="card-sub">날짜와 한 줄 경위를 넣으면 사건 유형에 맞는 표준 문구가 만들어집니다. 칸을 직접 고치면 그때부터는 자동으로 덮어쓰지 않습니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-r-occDate">사건 발생일 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-occDate" data-field="r.occDate" type="date">
+            </div>
+            <div class="field">
+              <label for="f-r-extra2" id="lbl-r-extra2">혈중알코올농도 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-extra2" data-field="r.extra2" type="text" autocomplete="off" placeholder="예: 0.092%">
+            </div>
+            <div class="field span-2">
+              <label for="f-r-extra">사건 경위 한 줄 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-r-extra" data-field="r.extra" type="text" autocomplete="off" placeholder="예: 술을 마신 뒤 대리운전을 부르지 않고 차량을 운전하여 단속에 적발되었습니다">
+            </div>
+          </div>
+          <div class="field" style="margin-top: 14px;">
+            <div class="field-head">
+              <label for="f-r-facts">사건 경위 문구</label>
+              <button type="button" class="link-btn" data-refill="r.facts">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-r-facts" data-field="r.facts" rows="7" placeholder="사건 유형을 고르면 경위 문구가 자동으로 채워집니다."></textarea>
+          </div>
+          <div class="field" style="margin-top: 14px;">
+            <div class="field-head">
+              <label for="f-r-reflect">반성 문구</label>
+              <button type="button" class="link-btn" data-refill="r.reflect">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-r-reflect" data-field="r.reflect" rows="9" placeholder="사건 유형을 고르면 반성 문구가 자동으로 채워집니다."></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">재발방지를 위한 노력</h2>
+          <p class="card-sub">실제로 지킬 수 있는 항목을 체크하세요. 체크한 순서대로 문서에 번호를 붙여 정리됩니다.</p>
+          <div class="checklist check-grid" id="prevent-r"></div>
+          <div class="field" style="margin-top: 12px;">
+            <label for="f-r-preventExtra">그 밖에 추가로 약속할 내용 <span class="opt">(선택)</span></label>
+            <textarea class="control" id="f-r-preventExtra" data-field="r.preventExtra" rows="2" placeholder="예: 가족과 매주 통화하며 음주 여부를 점검받겠습니다"></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">피해 회복을 위한 노력</h2>
+          <p class="card-sub">현재 어느 단계까지 진행되었나요? 하나를 고르면 문서에 그에 맞는 문구가 들어갑니다.</p>
+          <div class="chip-options" role="radiogroup" aria-label="피해 회복 노력">
+            <label class="chip-opt"><input type="radio" name="r.recovery" data-field="r.recovery" value="done"><span>합의 완료</span></label>
+            <label class="chip-opt"><input type="radio" name="r.recovery" data-field="r.recovery" value="trying" checked><span>합의 시도 중</span></label>
+            <label class="chip-opt"><input type="radio" name="r.recovery" data-field="r.recovery" value="deposit"><span>형사공탁 예정</span></label>
+            <label class="chip-opt"><input type="radio" name="r.recovery" data-field="r.recovery" value="paid"><span>피해 변제 완료</span></label>
+            <label class="chip-opt"><input type="radio" name="r.recovery" data-field="r.recovery" value="none"><span>아직 노력 중</span></label>
+          </div>
+          <div class="field" style="margin-top: 12px;">
+            <label for="f-r-recoveryDetail">피해 회복 내용 <span class="opt">(선택)</span></label>
+            <input class="control" id="f-r-recoveryDetail" data-field="r.recoveryDetail" type="text" autocomplete="off" placeholder="예: 합의금 300만 원을 지급하고 합의서를 작성하였습니다">
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">부양가족 · 건강 사정 <span class="opt">(선택)</span></h2>
+          <p class="card-sub">양형에 참작을 구하는 사정은 변명이 아니라 사실 그대로 담담하게 적습니다. 없으면 비워 두세요.</p>
+          <div class="field">
+            <label for="f-r-family">가족 · 건강 사정</label>
+            <textarea class="control" id="f-r-family" data-field="r.family" rows="3" placeholder="예: 홀로 계신 어머니를 부양하고 있으며, 저는 지병으로 꾸준히 약을 복용하고 있습니다"></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">작성일</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-r-date">문서 작성일</label>
+              <input class="control" id="f-r-date" data-field="r.date" type="date">
+            </div>
+          </div>
+          <p class="note">비워 두면 문서에 ‘○○○○년 ○○월 ○○일’로 표시됩니다.</p>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">반성문 작성 안내</h2>
+          <ul class="guide-list">
+            <li>사실관계는 변명 없이 시간 순서대로 적고, 자신의 잘못은 분명하게 인정합니다.</li>
+            <li>피해자와 사회에 어떤 피해를 입혔는지 구체적으로 적고, 그에 대한 사죄의 마음을 담습니다.</li>
+            <li>재발방지 노력은 실제로 지킬 수 있는 것만 적습니다. 빈말은 오히려 신뢰를 떨어뜨립니다.</li>
+            <li>출력하거나 직접 쓴 뒤 서명·날인하여 수사기관이나 재판부에 제출합니다.</li>
+          </ul>
+        </section>
+
+      </div>
+
+      <!-- ===================== 2. 선처 탄원서 ===================== -->
+      <div class="doc-form" data-doc="t" id="form-t" role="tabpanel" aria-labelledby="tab-t" hidden>
+
+        <section class="card">
+          <h2 class="card-title">탄원하는 분과 어떤 사이인가요?</h2>
+          <p class="card-sub">관계를 고르면 대상자의 평소 성품과 재발방지 서약 문구가 관계에 맞게 채워집니다.</p>
+          <div class="preset-grid" id="preset-t" role="group" aria-label="탄원인 관계"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">어느 기관에 내나요?</h2>
+          <p class="card-sub">제출하는 단계에 맞는 기관을 고르세요. 첫인사와 끝부분의 ‘귀중’ 문구가 함께 바뀝니다.</p>
+          <div class="chip-options" role="radiogroup" aria-label="제출처 구분">
+            <label class="chip-opt"><input type="radio" name="t.docType" data-field="t.docType" value="police" checked><span>경찰서</span></label>
+            <label class="chip-opt"><input type="radio" name="t.docType" data-field="t.docType" value="prosec"><span>검찰청</span></label>
+            <label class="chip-opt"><input type="radio" name="t.docType" data-field="t.docType" value="court"><span>법원</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field span-2">
+              <label for="f-t-org">제출처 기관명</label>
+              <input class="control" id="f-t-org" data-field="t.org" type="text" autocomplete="off" placeholder="예: 부산연제경찰서">
+            </div>
+            <div class="field">
+              <label for="f-t-caseNo">사건번호 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-caseNo" data-field="t.caseNo" type="text" autocomplete="off" placeholder="예: 2026-형제-12345">
+            </div>
+            <div class="field">
+              <label for="f-t-charge">죄명 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-charge" data-field="t.charge" type="text" autocomplete="off" placeholder="예: 폭행·상해">
+            </div>
+            <div class="field span-2">
+              <label for="f-t-targetName">선처를 구하는 대상자 성명 <span class="opt">(피의자 · 피고인)</span></label>
+              <input class="control" id="f-t-targetName" data-field="t.targetName" type="text" autocomplete="off" placeholder="예: 홍길동">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">탄원인 <span class="opt">(이 글을 쓰는 사람)</span></h2>
+          <p class="card-sub">생년월일·직업·연락처는 비워 두면 문서에 표시되지 않습니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-t-name">탄원인 성명</label>
+              <input class="control" id="f-t-name" data-field="t.name" type="text" autocomplete="off" placeholder="예: 김영희">
+            </div>
+            <div class="field">
+              <label for="f-t-relation">대상자와의 관계</label>
+              <input class="control" id="f-t-relation" data-field="t.relation" type="text" autocomplete="off" placeholder="예: 부(父)">
+            </div>
+            <div class="field">
+              <label for="f-t-birth">생년월일 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-birth" data-field="t.birth" type="date">
+            </div>
+            <div class="field">
+              <label for="f-t-job">직업 · 소속 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-job" data-field="t.job" type="text" autocomplete="off" placeholder="예: 주부, ○○회사 대리">
+            </div>
+            <div class="field">
+              <label for="f-t-phone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-phone" data-field="t.phone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 010-0000-0000">
+            </div>
+            <div class="field span-2">
+              <label for="f-t-addr">주소</label>
+              <input class="control" id="f-t-addr" data-field="t.addr" type="text" autocomplete="off" placeholder="예: 부산광역시 해운대구 센텀로 200, 202동 504호">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">평소 성품과 성실성</h2>
+          <p class="card-sub">함께 지내며 지켜본 대상자의 평소 모습을 적어 주세요. 관계를 고르면 표준 문구가 채워지고, 직접 고쳐 쓸 수 있습니다.</p>
+          <div class="field">
+            <div class="field-head">
+              <label for="f-t-character">평소 성품 · 성실성 문구</label>
+              <button type="button" class="link-btn" data-refill="t.character">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-t-character" data-field="t.character" rows="6" placeholder="관계를 고르면 표준 문구가 자동으로 채워집니다."></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">선처를 탄원하는 사정</h2>
+          <p class="card-sub">대상자에게 해당하는 사정을 체크하세요. 체크한 내용이 문서에 차례로 정리됩니다.</p>
+          <div class="checklist check-grid" id="circum-t"></div>
+          <div class="field" style="margin-top: 12px;">
+            <label for="f-t-circumDetail">그 밖의 사정 <span class="opt">(선택)</span></label>
+            <textarea class="control" id="f-t-circumDetail" data-field="t.circumDetail" rows="2" placeholder="예: 이번 일로 대상자가 직장을 잃고 가정 형편이 어려워졌습니다"></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">재발방지 서약</h2>
+          <p class="card-sub">탄원인이 대상자와 같은 잘못이 반복되지 않도록 어떻게 돕고 감독할지 적습니다. 관계에 맞는 문구가 채워집니다.</p>
+          <div class="field">
+            <div class="field-head">
+              <label for="f-t-pledge">탄원인의 감독 · 재발방지 서약</label>
+              <button type="button" class="link-btn" data-refill="t.pledge">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-t-pledge" data-field="t.pledge" rows="6" placeholder="관계를 고르면 서약 문구가 자동으로 채워집니다."></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">작성일</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-t-date">문서 작성일</label>
+              <input class="control" id="f-t-date" data-field="t.date" type="date">
+            </div>
+          </div>
+          <p class="note">비워 두면 문서에 ‘○○○○년 ○○월 ○○일’로 표시됩니다.</p>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">탄원서 작성 안내</h2>
+          <ul class="guide-list">
+            <li>탄원인은 대상자를 실제로 잘 아는 사람이어야 하며, 이름·관계·연락처를 정확히 적습니다.</li>
+            <li>추상적인 칭찬보다 함께 지낸 구체적인 경험과 평소 태도를 적을 때 설득력이 있습니다.</li>
+            <li>대상자의 반성과 피해 회복 노력, 탄원인이 앞으로 감독하겠다는 약속을 분명히 밝힙니다.</li>
+            <li>탄원인의 서명 또는 날인이 필요하며, 신분증 사본을 함께 내는 경우가 많습니다.</li>
+          </ul>
+        </section>
+
+      </div>
+
+      <!-- ===================== 3. 엄벌 탄원서 ===================== -->
+      <div class="doc-form" data-doc="e" id="form-e" role="tabpanel" aria-labelledby="tab-e" hidden>
+
+        <section class="card">
+          <h2 class="card-title">어떤 피해를 입었나요?</h2>
+          <p class="card-sub">피해 유형을 고르면 피해 사실과 고통, 엄벌을 탄원하는 문구가 유형에 맞게 채워집니다. 문구는 자유롭게 고쳐 쓸 수 있습니다.</p>
+          <div class="preset-grid" id="preset-e" role="group" aria-label="피해 유형"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">어느 기관에 내나요?</h2>
+          <p class="card-sub">제출하는 단계에 맞는 기관을 고르세요. 첫인사와 끝부분의 ‘귀중’ 문구가 함께 바뀝니다.</p>
+          <div class="chip-options" role="radiogroup" aria-label="제출처 구분">
+            <label class="chip-opt"><input type="radio" name="e.docType" data-field="e.docType" value="police" checked><span>경찰서</span></label>
+            <label class="chip-opt"><input type="radio" name="e.docType" data-field="e.docType" value="prosec"><span>검찰청</span></label>
+            <label class="chip-opt"><input type="radio" name="e.docType" data-field="e.docType" value="court"><span>법원</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field span-2">
+              <label for="f-e-org">제출처 기관명</label>
+              <input class="control" id="f-e-org" data-field="e.org" type="text" autocomplete="off" placeholder="예: 부산연제경찰서">
+            </div>
+            <div class="field">
+              <label for="f-e-caseNo">사건번호 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-caseNo" data-field="e.caseNo" type="text" autocomplete="off" placeholder="예: 2026-형제-12345">
+            </div>
+            <div class="field">
+              <label for="f-e-charge">죄명 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-charge" data-field="e.charge" type="text" autocomplete="off" placeholder="예: 사기">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">피해자 <span class="opt">(이 글을 쓰는 사람)</span></h2>
+          <p class="card-sub">피해자 본인이 쓰는 경우와 가족·유족이 쓰는 경우에 따라 표시가 달라집니다.</p>
+          <div class="chip-options" role="radiogroup" aria-label="작성자 구분">
+            <label class="chip-opt"><input type="radio" name="e.who" data-field="e.who" value="victim" checked><span>피해자 본인</span></label>
+            <label class="chip-opt"><input type="radio" name="e.who" data-field="e.who" value="family"><span>가족 · 유족</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field">
+              <label for="f-e-name" id="lbl-e-name">피해자 성명</label>
+              <input class="control" id="f-e-name" data-field="e.name" type="text" autocomplete="off" placeholder="예: 이영희">
+            </div>
+            <div class="field" id="e-victimName-field" hidden>
+              <label for="f-e-victimName">피해자 성명</label>
+              <input class="control" id="f-e-victimName" data-field="e.victimName" type="text" autocomplete="off" placeholder="예: 이영희">
+            </div>
+            <div class="field" id="e-relation-field" hidden>
+              <label for="f-e-relation">피해자와의 관계</label>
+              <input class="control" id="f-e-relation" data-field="e.relation" type="text" autocomplete="off" placeholder="예: 모(母), 배우자, 자녀">
+            </div>
+            <div class="field">
+              <label for="f-e-birth">생년월일 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-birth" data-field="e.birth" type="date">
+            </div>
+            <div class="field">
+              <label for="f-e-phone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-phone" data-field="e.phone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 010-0000-0000">
+            </div>
+            <div class="field span-2">
+              <label for="f-e-addr">주소</label>
+              <input class="control" id="f-e-addr" data-field="e.addr" type="text" autocomplete="off" placeholder="예: 부산광역시 수영구 광안해변로 100, 303동 402호">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">가해자 정보 <span class="opt">(선택)</span></h2>
+          <p class="card-sub">성명을 모르면 비워 두어도 됩니다. 아는 범위에서 적어 주세요.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-e-offender">가해자 성명 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-offender" data-field="e.offender" type="text" autocomplete="off" placeholder="예: 김철수">
+            </div>
+            <div class="field">
+              <label for="f-e-offRelation">가해자와의 관계 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-offRelation" data-field="e.offRelation" type="text" autocomplete="off" placeholder="예: 이웃, 직장 상사, 알지 못하는 사람">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">피해 사실과 고통</h2>
+          <p class="card-sub">날짜와 한 줄 경위, 피해 규모를 넣으면 피해 유형에 맞는 문구가 만들어집니다. 칸을 직접 고치면 그때부터는 자동으로 덮어쓰지 않습니다.</p>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-e-occDate">피해 발생일 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-occDate" data-field="e.occDate" type="date">
+            </div>
+            <div class="field">
+              <label for="f-e-harm" id="lbl-e-harm">피해 정도</label>
+              <input class="control" id="f-e-harm" data-field="e.harm" type="text" autocomplete="off" placeholder="예: 전치 6주의 상해">
+            </div>
+            <div class="field span-2">
+              <label for="f-e-circum">피해 경위 한 줄 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-e-circum" data-field="e.circum" type="text" autocomplete="off" placeholder="예: 길을 걷다가 일면식도 없는 가해자에게 이유 없이 폭행당했습니다">
+            </div>
+          </div>
+          <div class="field" style="margin-top: 14px;">
+            <div class="field-head">
+              <label for="f-e-facts">피해 사실 및 경위 문구</label>
+              <button type="button" class="link-btn" data-refill="e.facts">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-e-facts" data-field="e.facts" rows="7" placeholder="피해 유형을 고르면 문구가 자동으로 채워집니다."></textarea>
+          </div>
+          <div class="field" style="margin-top: 14px;">
+            <div class="field-head">
+              <label for="f-e-pain">정신적 · 경제적 고통 문구</label>
+              <button type="button" class="link-btn" data-refill="e.pain">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-e-pain" data-field="e.pain" rows="7" placeholder="피해 유형을 고르면 문구가 자동으로 채워집니다."></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">가해자의 태도</h2>
+          <p class="card-sub">사건 이후 가해자가 보인 태도를 체크하세요. 실제로 있었던 일만 체크하는 것이 좋습니다.</p>
+          <div class="checklist check-grid" id="attitude-e"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">엄벌을 탄원하는 이유</h2>
+          <div class="field">
+            <div class="field-head">
+              <label for="f-e-reason">엄벌 탄원 문구</label>
+              <button type="button" class="link-btn" data-refill="e.reason">현재 입력값으로 다시 채우기</button>
+            </div>
+            <textarea class="control" id="f-e-reason" data-field="e.reason" rows="6" placeholder="피해 유형을 고르면 문구가 자동으로 채워집니다."></textarea>
+          </div>
+          <div class="field" style="margin-top: 14px;">
+            <label for="f-e-extra">그 밖에 꼭 전하고 싶은 말 <span class="opt">(선택)</span></label>
+            <textarea class="control" id="f-e-extra" data-field="e.extra" rows="3" placeholder="예: 사건 이후 치료를 받고 있으나 후유증이 계속되고 있습니다"></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">작성일</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="f-e-date">문서 작성일</label>
+              <input class="control" id="f-e-date" data-field="e.date" type="date">
+            </div>
+          </div>
+          <p class="note">비워 두면 문서에 ‘○○○○년 ○○월 ○○일’로 표시됩니다.</p>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">엄벌탄원서 작성 안내</h2>
+          <ul class="guide-list">
+            <li>사실관계는 감정적 표현보다 시간·장소·행위·결과를 중심으로 담담하게 적습니다.</li>
+            <li>정신적·경제적 고통은 치료비, 일상의 변화처럼 구체적인 내용으로 적습니다.</li>
+            <li>가해자의 태도는 실제로 있었던 일만 체크합니다. 과장된 내용은 오히려 신빙성을 떨어뜨립니다.</li>
+            <li>엄벌탄원서는 수사기관과 법원 모두에 제출할 수 있으며, 작성자가 서명·날인하여 제출합니다.</li>
+          </ul>
+        </section>
+
+      </div>
+
+    </div>
+
+    <div class="col-doc">
+      <div class="pane">
+        <section class="card doc-card" id="sec-doc">
+          <h2 class="card-title">완성본 미리보기</h2>
+          <p class="card-sub">입력 내용이 바뀌면 실시간으로 갱신됩니다. 빈 항목은 ○○○으로 표시됩니다.</p>
+          <div class="doc-actions">
+            <button type="button" class="btn-primary btn-doc" id="btn-copy">전문 복사</button>
+            <a class="btn-secondary btn-doc" id="btn-txt" download>텍스트(.txt)</a>
+            <a class="btn-secondary btn-doc" id="btn-doc" download>Word(.doc)</a>
+            <button type="button" class="btn-secondary btn-doc btn-print" id="btn-print">🖨️ PDF 저장·인쇄</button>
+          </div>
+          <p class="print-hint">‘PDF 저장·인쇄’를 누르고 인쇄 창에서 대상을 ‘PDF로 저장’으로 선택하면 A4 PDF 파일이 됩니다.</p>
+          <div class="warn-box" id="doc-warn" role="alert" hidden></div>
+          <p class="doc-meta" id="doc-meta">핵심 항목 0/8 입력됨</p>
+          <article class="doc" id="doc-view" aria-label="생성된 문서"></article>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <p>본 도구는 입력된 내용을 표준 반성문·탄원서 형식으로 정리해 주는 문서 작성 도구이며, 개별 사건에 대한 법률 자문이나 결과를 보장하지 않습니다.</p>
+    <p>문서의 사실관계와 표현은 실제 있었던 일과 다르지 않게 본인이 확인하고 수정하여 제출하시기 바랍니다.</p>
+    <p>입력한 정보는 이 기기(브라우저)에만 저장되며 외부로 전송되지 않습니다.</p>
+  </footer>
+</div>
+
+<div class="bottom-bar">
+  <button type="button" class="btn-secondary btn-bottom-back" id="btn-bottom-back" hidden>← 입력</button>
+  <button type="button" class="btn-primary" id="btn-bottom">완성본 미리보기</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="print-sheet" id="printSheet" aria-hidden="true"></div>
+
+<script>
+/* ======================================================
+   Core : presets, document models, text/render builders
+   ====================================================== */
+(function () {
+  'use strict';
+
+  function escapeHTML(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function trimStr(x) { return String(x == null ? '' : x).replace(/^\s+|\s+$/g, ''); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function isoOf(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function parseISO(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimStr(iso));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  }
+  function addDays(iso, days) {
+    var d = parseISO(iso);
+    if (!d) return '';
+    d.setDate(d.getDate() + days);
+    return isoOf(d);
+  }
+  function dateKo(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimStr(iso));
+    if (!m) return '';
+    return m[1] + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일';
+  }
+  function dateKoOr(iso) {
+    return dateKo(iso) || '○○○○년 ○○월 ○○일';
+  }
+  function ensurePeriod(s) {
+    var t = trimStr(s);
+    if (!t) return '';
+    return /[.!?。]$/.test(t) ? t : t + '.';
+  }
+  function splitLines(s) {
+    var t = String(s == null ? '' : s).replace(/\r/g, '');
+    if (!trimStr(t)) return [];
+    var out = [];
+    t.split('\n').forEach(function (x) {
+      var y = trimStr(x);
+      if (y) out.push(y);
+    });
+    return out;
+  }
+  function josa(word, withB, withoutB) {
+    var w = trimStr(word);
+    if (!w) return withoutB;
+    var ch = w.charCodeAt(w.length - 1);
+    if (ch < 0xAC00 || ch > 0xD7A3) return withoutB;
+    return ((ch - 0xAC00) % 28) ? withB : withoutB;
+  }
+  function isDirty(dirty, name) { return !!(dirty && dirty[name]); }
+
+  /* ---------- 제출처 ---------- */
+  var DOC_TYPES = {
+    police: { label: '경찰서', orgPh: '○○경찰서', orgEx: '예: 부산연제경찰서', salute: '존경하는 수사관님께.', authority: '수사기관', targetRole: '피의자',
+      addressee: function (org) { return org + '장 귀중'; } },
+    prosec: { label: '검찰청', orgPh: '○○지방검찰청', orgEx: '예: 부산지방검찰청', salute: '존경하는 검사님께.', authority: '수사기관', targetRole: '피의자',
+      addressee: function (org) { return org + ' 귀중'; } },
+    court: { label: '법원', orgPh: '○○법원', orgEx: '예: 부산지방법원', salute: '존경하는 재판장님께.', authority: '재판부', targetRole: '피고인',
+      addressee: function (org) { return org + ' 귀중'; } }
+  };
+  function normDocType(x) { return DOC_TYPES[x] ? x : 'police'; }
+
+  /* ======================================================
+     1. 반성문
+     ====================================================== */
+  var R_PREVENTIONS = [
+    { id: 'noDrink', label: '금주 서약', sentence: '술을 완전히 끊겠다는 금주 서약을 하고, 가족과 주변 사람들에게도 감시와 도움을 부탁하였습니다.' },
+    { id: 'alcohol', label: '알코올치료 · 상담', sentence: '알코올 전문 치료기관(또는 상담센터)에서 상담과 치료를 받고, 제 음주 습관을 근본적으로 고치겠습니다.' },
+    { id: 'sellCar', label: '차량 매각 · 운전 포기', sentence: '차량을 매각하고(또는 처분을 추진하고), 당분간 운전대를 잡지 않겠습니다.' },
+    { id: 'transit', label: '대중교통 · 대리운전 이용', sentence: '술을 마시는 자리에는 차량을 가지고 가지 않고, 대중교통과 대리운전만 이용하겠습니다.' },
+    { id: 'anger', label: '분노조절 · 폭력예방교육', sentence: '분노조절 및 폭력예방 교육을 이수하고, 감정이 격해지는 순간에는 자리를 떠나 스스로를 진정시키는 방법을 배우겠습니다.' },
+    { id: 'counseling', label: '심리상담', sentence: '전문 심리상담을 꾸준히 받으며 제 문제의 근본 원인을 돌아보고 고쳐 나가겠습니다.' },
+    { id: 'volunteer', label: '사회봉사활동', sentence: '사회봉사활동에 참여하여 나눔의 가치를 배우고, 지역사회에 도움이 되는 사람으로 살겠습니다.' },
+    { id: 'job', label: '성실한 직장생활 · 재취업', sentence: '하루빨리 안정된 일자리를 구해(또는 현재 직장에 복귀해) 성실하게 일하며 사회에 기여하겠습니다.' },
+    { id: 'debt', label: '채무상환계획 수립', sentence: '구체적인 채무 상환계획을 세우고, 피해 변제를 위해 최선을 다하겠습니다.' },
+    { id: 'finance', label: '금융 · 법률교육', sentence: '금융 및 법률교육을 이수하여 죄의식 없이 범죄에 가담하지 않도록 경각심을 갖겠습니다.' },
+    { id: 'sexEd', label: '성인식개선 · 치료프로그램', sentence: '성인식개선 교육과 성폭력 치료프로그램을 성실히 이수하여 상대방의 자기결정권과 존엄을 존중하겠습니다.' },
+    { id: 'device', label: '기기 · 매체 사용 관리', sentence: '휴대전화와 저장매체를 스스로 점검하고, 불법 촬영물·음란물에 접근하지 않도록 기기 사용을 철저히 관리하겠습니다.' },
+    { id: 'vow', label: '재발방지 서약', sentence: '이번 사건을 평생의 교훈으로 삼고, 같은 잘못을 절대 반복하지 않겠다고 굳게 다짐하겠습니다.' },
+    { id: 'jobTrain', label: '직업교육 · 자립 노력', sentence: '직업교육을 받고 안정적인 일자리를 구해 자립하는 모습을 보여 드리겠습니다.' }
+  ];
+
+  var R_PRESETS = [
+    {
+      id: 'dui', label: '음주운전 · 교통범죄', desc: '음주운전 · 뺑소니 · 무면허 · 교통사고',
+      charge: '도로교통법위반(음주운전)',
+      extra2Label: '혈중알코올농도', extra2Ph: '예: 0.092%',
+      extraPh: '예: 술을 마신 뒤 대리운전을 부르지 않고 차량을 운전하다가 단속에 적발되었습니다',
+      defaultExtra: '술을 마신 뒤 대리운전을 부르지 않고 차량을 운전하다가 단속에 적발되었습니다',
+      prevent: ['noDrink', 'alcohol', 'sellCar', 'transit'],
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.extra || this.defaultExtra) +
+          '\n\n' + (x.extra2 ? '당시 저의 혈중알코올농도는 ' + x.extra2 + '였습니다. ' : '') +
+          '술을 마신 뒤에는 운전대를 절대 잡지 않아야 한다는 것을 알면서도 순간적으로 판단을 그르쳐 이 사건을 일으켰습니다.' +
+          '\n\n이 사건으로 단속과 조사에 많은 분들의 시간과 수고를 들게 하였고, 도로 위의 다른 운전자와 보행자에게도 큰 불안을 드렸습니다.';
+      },
+      reflect: function () {
+        return '음주운전은 단 한 번의 방심으로도 소중한 생명을 앗아갈 수 있는 중대한 범죄입니다. 그 위험성을 충분히 알고 있었음에도 제 안일한 판단으로 운전대를 잡은 것은 어떤 변명으로도 용서받을 수 없는 잘못입니다.' +
+          '\n\n이 사건으로 도로 위의 모든 사람과 그 가족에게 큰 위험과 불안을 드렸습니다. 제가 지은 잘못을 가볍게 여기지 않으며, 이번 처벌을 겸허히 받아들이겠습니다.' +
+          '\n\n저는 이번 일을 뼈아픈 교훈으로 삼아 술을 마신 날에는 운전대를 절대 잡지 않겠다고 다짐하였습니다. 다시는 음주운전으로 사회와 가족에게 실망을 드리는 일이 없도록 살아가겠습니다.';
+      }
+    },
+    {
+      id: 'assault', label: '폭행 · 상해 · 모욕', desc: '폭행 · 상해 · 협박 · 모욕',
+      charge: '폭행·상해',
+      extra2Label: '피해 정도', extra2Ph: '예: 전치 2주의 상해',
+      extraPh: '예: 술에 취해 시비가 붙는 바람에 화를 참지 못하고 피해자를 때렸습니다',
+      defaultExtra: '사소한 시비 끝에 순간적으로 화를 참지 못하고 피해자에게 욕설과 폭력을 가했습니다',
+      prevent: ['anger', 'counseling', 'volunteer', 'vow'],
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.extra || this.defaultExtra) +
+          '\n\n' + (x.extra2 ? '그 결과 피해자는 ' + x.extra2 + josa(x.extra2, '을', '를') + ' 입었고, 저의 행동으로 큰 공포와 상처를 받았습니다.' : '저의 행동으로 피해자는 큰 공포와 상처를 받았습니다.') +
+          '\n\n제가 가한 폭력은 피해자의 신체와 인격을 침해하는 행위로, 어떤 이유로도 용납될 수 없다고 생각합니다.';
+      },
+      reflect: function () {
+        return '저는 순간적인 감정에 휩쓸려 피해자에게 말과 행동으로 폭력을 행사하였습니다. 상대방의 존엄과 신체의 안전을 해치는 폭력은 그 어떤 이유로도 용납될 수 없으며, 제가 저지른 일은 가벼운 다툼이 아니라 명백한 범죄입니다.' +
+          '\n\n피해자는 그 순간의 공포와 상처로 인해 일상에 큰 어려움을 겪고 있을 것이라고 생각합니다. 저의 이기적인 감정 표출이 한 사람의 삶에 깊은 상처를 남겼다는 사실을 생각하면 참담하고 부끄러울 뿐입니다.' +
+          '\n\n저는 감정 조절에 서툰 것이 변명이 될 수 없다는 것을 인정합니다. 분노가 치밀어 오를 때 스스로를 돌아보고 한 걸음 물러서는 법을 배워, 다시는 말과 행동으로 누군가에게 상처를 주지 않겠습니다.';
+      }
+    },
+    {
+      id: 'fraud', label: '사기 · 보이스피싱 · 횡령', desc: '사기 · 편취 · 보이스피싱 · 횡령',
+      charge: '사기·횡령',
+      extra2Label: '피해금액 · 내용', extra2Ph: '예: 3,000만 원',
+      extraPh: '예: 생활비가 부족해 지인의 투자금을 받고도 갚지 못했습니다',
+      defaultExtra: '경제적으로 어려운 형편을 벗어나기 위하여 피해자를 속여 금원을 편취(횡령)하였습니다',
+      prevent: ['job', 'debt', 'finance', 'volunteer'],
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.extra || this.defaultExtra) +
+          '\n\n' + (x.extra2 ? '이 사건으로 피해자가 입은 피해는 ' + x.extra2 + '입니다.' : '이 사건으로 피해자는 적지 않은 재산적 피해를 입었습니다.') +
+          '\n\n피해자의 신뢰를 이용하여 개인적인 이익을 취한 것은 어떤 사정으로도 정당화될 수 없는 잘못입니다.';
+      },
+      reflect: function () {
+        return '저는 피해자의 신뢰를 이용하여 금전적 이익을 취하였습니다. 돈이 필요하다는 개인적인 사정이 남에게 손해를 입히고 속여서는 안 된다는 기본적인 도리를 외면한 것입니다.' +
+          '\n\n피해자는 저와의 신뢰가 무너진 것뿐만 아니라, 경제적으로도 큰 어려움을 겪고 있을 수 있습니다. 또한 저의 행동 때문에 다른 사람을 쉽게 믿지 못하게 되었다면 그 책임 역시 제게 있습니다.' +
+          '\n\n저는 피해액을 조금도 가볍게 생각하지 않으며, 누구보다 제 자신이 한심스럽고 부끄럽습니다. 피해를 회복할 때까지 책임을 회피하지 않고 모든 노력을 다하겠습니다.';
+      }
+    },
+    {
+      id: 'sex', label: '성범죄 · 디지털성범죄', desc: '성폭력 · 불법촬영 · 유포 · 강제추행',
+      charge: '성폭력처벌법위반',
+      extra2Label: '관련 행위 · 매체', extra2Ph: '예: 불법 촬영물 소지 · 유포',
+      extraPh: '예: 호기심에 불법 촬영물을 소지하고 유포하였습니다',
+      defaultExtra: '상대방의 동의 없이 성적 자기결정권을 침해하는 행위를 하였습니다',
+      prevent: ['sexEd', 'counseling', 'device', 'volunteer'],
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.extra || this.defaultExtra) +
+          '\n\n' + (x.extra2 ? '관련 행위는 ' + x.extra2 + '입니다. ' : '') +
+          '제가 저지른 일은 상대방의 존엄과 성적 자기결정권을 침해하는 중대한 범죄입니다.' +
+          '\n\n그것이 우발적이었든 호기심에서 비롯되었든, 상대방에게는 평생 지워지지 않을 상처와 공포가 된다는 점에서 결코 가볍게 다뤄질 수 없는 잘못입니다.';
+      },
+      reflect: function () {
+        return '저는 상대방의 동의 없이 상대방의 성적 자기결정권과 존엄을 침해하는 행위를 하였습니다. 호기심이나 순간적인 욕구 때문이었다 하더라도, 상대방에게 평생 지워지지 않을 상처와 공포를 남기는 중대한 범죄라는 점을 외면했습니다.' +
+          '\n\n성범죄는 한 번 발생하면 피해자에게 평생 지워지지 않는 상처를 남기며, 특히 디지털 기기를 통해 이루어지거나 유포될 경우 회복이 불가능한 2차 피해로 이어질 수 있습니다. 저는 그 심각성을 알면서도 경각심을 갖지 못했습니다. 피해자분께 어떤 말로도 다 표현할 수 없는 깊은 사죄의 마음을 전합니다.' +
+          '\n\n저는 상대방의 경계를 존중하고 명확한 동의 없이는 어떤 성적 행위도 하지 않겠다는 원칙을 지키겠습니다. 성폭력의 심각성을 다시 새기고, 같은 잘못을 절대 반복하지 않겠습니다.';
+      }
+    },
+    {
+      id: 'general', label: '일반 형사사건', desc: '그 밖의 형사사건 · 업무상 범죄',
+      charge: '',
+      extra2Label: '관련 내용', extra2Ph: '예: 업무상 횡령금 5,000만 원',
+      extraPh: '예: 업무상 관리하던 금원을 임의로 사용했습니다',
+      defaultExtra: '형사상 처벌을 받을 수 있는 잘못을 저질렀습니다',
+      prevent: ['counseling', 'volunteer', 'vow', 'jobTrain'],
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.extra || this.defaultExtra) +
+          '\n\n' + (x.extra2 ? '이 사건의 주요 내용은 ' + x.extra2 + '입니다.' : '저의 행동으로 인해 주위 사람들에게 큰 실망과 피해를 드렸습니다.');
+      },
+      reflect: function () {
+        return '저는 이번 사건으로 명백한 법적·사회적 잘못을 저질렀습니다. 그동안 법과 사회의 규칙을 가볍게 여기고 제 판단대로 행동한 결과, 주위 사람들에게 큰 실망과 피해를 드렸습니다.' +
+          '\n\n피해자와 사회에 끼친 손해를 돌이켜보며, 제가 얼마나 이기적이고 무책임한 선택을 했는지 뼈저리게 느끼고 있습니다. 어떤 사정이 있었더라도 그것이 잘못을 정당화할 수는 없습니다.' +
+          '\n\n저는 이번 사건을 겸허히 받아들이고, 수사기관의 조사와 재판에 성실히 임하겠습니다. 이번 일을 통해 배운 것을 잊지 않고, 다시는 법의 테두리를 벗어나지 않겠습니다.';
+      }
+    }
+  ];
+  var R_BY_ID = {};
+  R_PRESETS.forEach(function (p) { R_BY_ID[p.id] = p; });
+
+  var RECOVERY_SENTENCE = {
+    done: '저는 이 사건으로 피해자에게 입힌 피해를 회복하기 위하여 피해자와 합의하고 합의금을 지급한 뒤 진심으로 사죄하였습니다.',
+    trying: '저는 이 사건으로 피해자에게 입힌 피해를 회복하기 위하여 피해자에게 진심으로 사죄하고, 합의를 위한 노력을 계속하고 있습니다.',
+    deposit: '저는 피해 회복을 위하여 형사공탁을 준비하고 있습니다. 피해자에게 입힌 손해를 조금이라도 보전하기 위하여 공탁 절차를 진행하겠습니다.',
+    paid: '저는 피해자에게 이 사건으로 인한 피해액을 모두 변제하고 진심으로 사죄하였습니다.',
+    none: '저는 피해 회복을 위하여 노력하고 있으며, 피해자에게 진심으로 사죄하는 마음으로 최선을 다하겠습니다.'
+  };
+  function normRecovery(x) { return RECOVERY_SENTENCE[x] ? x : 'trying'; }
+
+  /* ======================================================
+     2. 가족·지인 선처 탄원서
+     ====================================================== */
+  var T_CIRCUM = [
+    { id: 'first', label: '초범 · 형사처벌 전력 없음', sentence: '대상자는 이번 사건 외에는 형사처벌을 받은 전력이 없는 초범으로, 평소 법을 지키며 성실하게 살아온 사람입니다.' },
+    { id: 'family', label: '부양가족 · 생계 책임', sentence: '대상자는 부양해야 할 가족이 있는 사람으로, 가족의 생계를 책임지고 있습니다. 대상자에게 중한 처벌이 내려지면 그 가족도 생계의 위험에 놓이게 됩니다.' },
+    { id: 'job', label: '성실한 직장 · 사회생활', sentence: '대상자는 직장에서 성실하게 일하며 사회에 기여하고 있고, 주위 사람들의 신뢰도 두터운 사람입니다.' },
+    { id: 'health', label: '건강이 좋지 않음', sentence: '대상자는 건강이 좋지 않아 지속적인 치료와 관리가 필요한 형편입니다.' },
+    { id: 'repent', label: '깊은 반성 · 자백', sentence: '대상자는 이번 사건을 깊이 반성하고 있으며, 수사기관에 사실대로 진술하고 자신의 잘못을 뉘우치고 있습니다.' },
+    { id: 'recover', label: '피해 회복 노력 중', sentence: '대상자는 피해 회복을 위해 최선의 노력을 다하고 있습니다.' }
+  ];
+  var T_DEFAULT_CIRCUM = ['first', 'repent', 'recover'];
+
+  var T_PRESETS = [
+    {
+      id: 'family', label: '가족', desc: '부모 · 배우자 · 형제자매 · 자녀',
+      relDefault: '가족', relPh: '예: 부(父), 모(母), 배우자, 형',
+      relationText: function (x) {
+        return '저는 대상자 ' + x.name + '의 ' + x.rel + '입니다. 오랜 세월 함께 살아오며 대상자의 성장 과정을 곁에서 지켜본 사람으로서, 이번 사건이 있기까지의 평소 모습을 누구보다 잘 알고 있습니다.';
+      },
+      character: '대상자는 어려서부터 효심이 깊고 가족을 먼저 생각하는 사람입니다. 평소 남의 어려움을 그냥 지나치지 못하고 주위 사람들과 원만하게 지내 왔으며, 맡은 일은 묵묵히 해내는 성실한 사람입니다.\n\n가족들 사이에서도 대상자는 책임감이 강해 어려운 일이 생기면 먼저 나서서 감당하는 편이었습니다. 부모 형제를 챙기고 어려운 처지의 사람에게도 따뜻한 마음을 나누는 사람으로, 이번 사건은 제가 알고 있는 대상자의 평소 모습과는 거리가 먼 일시적인 잘못이라고 생각합니다.',
+      pledge: '저를 비롯한 가족 일동은 대상자가 다시는 같은 잘못을 저지르지 않도록 곁에서 지속적으로 지켜보고 감독하겠습니다. 또한 대상자가 상담과 교육에 성실히 참여하고 사회에 기여하며 살아갈 수 있도록 정신적·물질적으로 돕겠습니다.\n\n이번 사건을 가슴에 새기고, 가족 모두가 합심하여 대상자가 바른 길로 나아가도록 최선을 다할 것을 약속드립니다.'
+    },
+    {
+      id: 'colleague', label: '직장동료 · 상사', desc: '함께 일한 동료 · 상사 · 후배',
+      relDefault: '직장 동료', relPh: '예: 같은 회사에서 5년간 함께 일한 동료',
+      relationText: function (x) {
+        return '저는 대상자 ' + x.name + '의 ' + x.rel + '입니다. 함께 일하며 매일 가까이에서 대상자를 지켜본 사람으로서, 평소의 성실함과 책임감을 잘 알고 있습니다.';
+      },
+      character: '대상자는 맡은 업무를 책임감 있게 수행하고, 동료들과도 원만하게 지내 온 사람입니다. 어려운 일이 있어도 불평 없이 묵묵히 해내며, 업무 시간에는 누구보다 성실한 모습을 보여 왔습니다.\n\n함께 일한 시간 동안 대상자에게서 불성실하거나 남에게 해를 끼치는 모습은 한 번도 본 적이 없습니다. 위기 상황에서도 동료들을 먼저 챙기던 사람으로, 이번 일은 평소의 대상자답지 않은 우발적인 잘못이라고 생각합니다.',
+      pledge: '저와 직장 동료들은 대상자가 다시 같은 잘못을 반복하지 않도록 곁에서 지켜보고, 업무에 복귀한 뒤에도 안정적으로 적응할 수 있도록 돕겠습니다.\n\n어려움이 있을 때는 언제든 함께 고민하고 상담에 나서며, 대상자가 사회의 한 구성원으로 제 역할을 다할 수 있도록 최선을 다하겠습니다.'
+    },
+    {
+      id: 'friend', label: '친구 · 지인', desc: '오랜 친구 · 이웃 · 지인',
+      relDefault: '친구', relPh: '예: 고등학교 동창으로 20년간 알고 지낸 친구',
+      relationText: function (x) {
+        return '저는 대상자 ' + x.name + '의 ' + x.rel + '입니다. 오랜 기간 가까이에서 지켜본 사람으로서 대상자의 평소 성품을 잘 알고 있습니다.';
+      },
+      character: '대상자는 의리가 있고 약속을 소중히 여기는 사람입니다. 평소 주위 사람들의 말을 잘 들어주고, 어려운 처지에 놓인 친구를 그냥 지나치지 않는 따뜻한 사람입니다.\n\n오랜 시간 가까이 지내며 대상자가 거짓말이나 남을 해치는 일을 하는 것을 본 적이 없습니다. 성실하게 자기 생활을 꾸려 온 사람으로, 이번 일을 계기로 깊이 반성하고 다시 일어설 수 있을 것이라고 믿습니다.',
+      pledge: '저를 비롯한 주위 친구들은 대상자가 다시는 잘못된 길로 가지 않도록 곁에서 지켜보고, 어려운 일이 생기면 함께 상담하고 도우며 다시 일어설 수 있도록 돕겠습니다.\n\n대상자가 성실하게 일상을 회복하고 사회에 기여할 수 있도록 옆에서 계속 응원하고 감독할 것을 약속드립니다.'
+    },
+    {
+      id: 'teacher', label: '스승 · 교사', desc: '은사 · 지도교수 · 지도자',
+      relDefault: '스승', relPh: '예: 고등학교 담임 선생님',
+      relationText: function (x) {
+        return '저는 대상자 ' + x.name + '의 ' + x.rel + '입니다. 오랜 기간 제자를 지도하며 대상자의 성장과 변화를 곁에서 지켜보았습니다.';
+      },
+      character: '대상자는 지도하는 동안 성실하게 임하고, 주위 사람들과도 잘 어울렸던 제자입니다. 책임감과 예의를 갖추고 자신의 일을 묵묵히 해내는 모습이 인상적이었습니다.\n\n오랜 기간 지켜본 대상자는 기본이 바르고 어려운 사람을 돕는 데 인색하지 않은 사람이었습니다. 이번 사건은 제가 알고 있는 대상자의 평소 모습과는 거리가 먼 잘못이며, 충분히 반성하고 다시 설 수 있는 사람이라고 생각합니다.',
+      pledge: '저는 스승으로서 대상자가 이번 일을 깊이 반성하고 올바른 길로 나아가도록 계속 지도하고 지켜보겠습니다.\n\n대상자가 상담과 교육을 성실히 이수하고 사회에 기여하는 사람으로 성장할 수 있도록 곁에서 돕고 감독할 것을 약속드립니다.'
+    }
+  ];
+  var T_BY_ID = {};
+  T_PRESETS.forEach(function (p) { T_BY_ID[p.id] = p; });
+
+  /* ======================================================
+     3. 피해자 엄벌탄원서
+     ====================================================== */
+  var E_ATTITUDE = [
+    { id: 'noApology', label: '사과 없음', sentence: '가해자는 사건 이후 지금까지 피해자에게 진심 어린 사과를 한 번도 하지 않았습니다.' },
+    { id: 'noAgree', label: '합의 시도 없음', sentence: '가해자 측은 합의를 위한 어떠한 진지한 시도도 하지 않았습니다.' },
+    { id: 'secondHarm', label: '2차 가해', sentence: '가해자는 피해 사실을 주변에 알리거나 피해자를 비난하는 등 2차 가해를 하였습니다.' },
+    { id: 'noRemorse', label: '반성 기미 없음', sentence: '가해자는 자신의 잘못을 인정하거나 반성하는 태도를 전혀 보이지 않고 있습니다.' },
+    { id: 'deny', label: '책임 전가 · 부인', sentence: '가해자는 책임을 피해자에게 돌리거나 범행을 부인하며 진실을 외면하고 있습니다.' },
+    { id: 'threat', label: '보복 · 재차 위협', sentence: '가해자는 피해자에게 보복하겠다는 등 위협적인 언행을 이어 가고 있어, 피해자는 다시 가해질 것을 두려워하고 있습니다.' },
+    { id: 'noRecover', label: '피해 회복 노력 없음', sentence: '가해자는 피해를 회복하기 위한 어떠한 노력도 하지 않고 있습니다.' },
+    { id: 'uncoop', label: '수사 비협조', sentence: '가해자는 수사기관의 조사에 성실히 협조하지 않거나 사건 경위를 축소하고 있습니다.' }
+  ];
+  var E_DEFAULT_ATTITUDE = ['noApology', 'noAgree', 'noRemorse'];
+
+  var E_PRESETS = [
+    {
+      id: 'assault', label: '폭행 · 상해', desc: '구타 · 상해 · 협박',
+      charge: '폭행·상해',
+      harmLabel: '피해 정도', harmPh: '예: 전치 6주의 상해, 갈비뼈 골절',
+      circumPh: '예: 길을 걷다가 일면식도 없는 가해자에게 이유 없이 폭행당했습니다',
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.circum || '가해자로부터 갑작스러운 폭행을 당하였습니다') +
+          ' 그 순간 저는 큰 충격과 공포에 휩싸여 아무런 방어도 하지 못한 채 가해자의 폭력을 그대로 받아야 했습니다.' +
+          '\n\n' + (x.harm ? '이 사건으로 저는 ' + x.harm + josa(x.harm, '을', '를') + ' 입었고, 사건 당시의 공포와 충격은 지금까지도 잊히지 않습니다.' : '이 사건으로 저는 전치 ○주 이상의 상해를 입었고, 사건 당시의 공포와 충격은 지금까지도 잊히지 않습니다.');
+      },
+      pain: function () {
+        return '그날 이후 저는 사람이 많은 곳에 가는 것조차 두렵고, 누군가 뒤에서 다가오기만 해도 가슴이 철렁 내려앉습니다. 잠을 이루지 못하는 밤이 이어지고, 작은 소리에도 놀라 몸이 굳는 등 일상생활을 정상적으로 이어 가기 어려운 상태입니다.' +
+          '\n\n또한 치료비와 통원 교통비, 회복 기간 동안의 일손 상실 등으로 경제적으로도 적지 않은 부담을 떠안게 되었습니다. 몸의 상처는 시간이 지나면 나을지 몰라도, 폭력 앞에서 무력했던 기억과 두려움은 쉽게 사라지지 않고 있습니다.';
+      },
+      reason: function (x) {
+        return '폭력은 어떤 이유로도 정당화될 수 없으며, 다른 사람의 신체를 폭력으로 짓밟는 행위는 결코 가볍게 다뤄질 수 없는 범죄입니다. 가해자의 행위로 저는 신체적 상처뿐만 아니라 일상과 정신 건강까지 잃게 되었습니다.' +
+          '\n\n부디 ' + x.authority + '께서는 이번 사건의 실체와 피해의 심각성을 정확히 살펴보시고, 가해자에 대하여 법이 정한 엄정한 처벌을 내려 주시어 같은 피해가 다시 반복되지 않도록 하여 주시기를 간곡히 탄원합니다.';
+      }
+    },
+    {
+      id: 'fraud', label: '사기 · 재산범죄', desc: '편취 · 횡령 · 보이스피싱',
+      charge: '사기·횡령',
+      harmLabel: '피해금액', harmPh: '예: 5,000만 원',
+      circumPh: '예: 지인으로 믿었던 가해자에게 투자금 명목으로 5,000만 원을 건넸으나 모두 편취당했습니다',
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.circum || '가해자의 거짓말에 속아 금원을 편취당하였습니다') +
+          ' 가해자는 저에게 믿을 수 있는 모습을 보이며 접근하여, 조금도 의심하지 않았던 저의 신뢰를 악용하였습니다.' +
+          '\n\n' + (x.harm ? '이 사건으로 저는 ' + x.harm + josa(x.harm, '을', '를') + ' 잃었고, 그중에는 오랜 기간 모아 온 소중한 재산과 빌린 돈도 포함되어 있었습니다.' : '이 사건으로 저는 거액의 금원을 잃었고, 그중에는 오랜 기간 모아 온 소중한 재산과 빌린 돈도 포함되어 있었습니다.');
+      },
+      pain: function () {
+        return '저는 사람에 대한 신뢰가 무너진 충격으로 며칠을 잠들지 못했고, ‘내가 왜 그 말을 믿었을까’ 하는 자책과 허탈감에 빠져 지내고 있습니다. 가족에게도 피해 사실을 알리고 싶지 않아 혼자 감당해야 했던 시간이 너무 힘들었습니다.' +
+          '\n\n경제적으로도 당장의 생활비와 대출 상환에 어려움을 겪고 있으며, 하루하루 빚 독촉에 시달리며 정상적인 일상생활을 이어 가기 어려운 형편입니다. 모아 둔 돈을 모두 잃은 데다 빚까지 떠안게 되어 가정의 생계 자체가 위태로워졌습니다.';
+      },
+      reason: function (x) {
+        return '가해자는 타인의 신뢰를 이용하여 큰 재산적 피해를 입혔고, 피해자를 다시 일어서기 어렵게 만들었습니다. 이와 같은 재산범죄는 피해자 한 사람의 삶 전체를 무너뜨릴 수 있는 중대한 범죄이며, 그에 합당한 처벌이 이루어지지 않는다면 또 다른 피해자가 생길 수 있습니다.' +
+          '\n\n부디 ' + x.authority + '께서는 가해자에 대하여 엄정한 처벌을 내려 주시고, 피해금이 원만히 회복될 수 있도록 하여 주시기를 간곡히 탄원합니다.';
+      }
+    },
+    {
+      id: 'sex', label: '성범죄 · 디지털성범죄', desc: '성폭력 · 불법촬영 · 유포',
+      charge: '성폭력처벌법위반 등',
+      harmLabel: '관련 행위 · 매체', harmPh: '예: 불법 촬영물 유포',
+      circumPh: '예: 가해자가 몰래 촬영한 영상을 유포하겠다고 협박하며 성적 수치심을 주는 행위를 하였습니다',
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.circum || '가해자로부터 성적 자기결정권을 침해하는 행위를 당하였습니다') +
+          '\n\n' + (x.harm ? '이 사건으로 인한 피해는 ' + x.harm + '입니다. ' : '') +
+          '성범죄의 피해는 그 순간에 끝나지 않고, 평생에 걸쳐 저를 따라다니는 상처가 됩니다.';
+      },
+      pain: function () {
+        return '사건 이후 저는 그 순간이 반복해서 떠오르는 공포와 불면에 시달리고 있습니다. 낯선 사람과의 접촉뿐만 아니라 일상적인 대인관계조차 두렵고 힘들어, 예전처럼 웃거나 사람들과 어울리기 어려워졌습니다.' +
+          '\n\n또한 가해자가 처벌을 받지 않을 수도 있다는 두려움, 주변에 알려질까 봐 느끼는 불안과 수치심 때문에 정신적으로 큰 고통을 겪고 있습니다. 피해 사실을 주변에 알리지 못한 채 혼자 견뎌야 하는 시간이 길어지면서 우울감과 무력감도 깊어지고 있습니다.';
+      },
+      reason: function (x) {
+        return '성범죄는 피해자의 존엄과 자기결정권을 근본적으로 침해하는 중대한 범죄이며, 피해자는 평생 회복하기 어려운 상처를 안게 됩니다. 가해자의 행위가 우발적이었다거나 잘못을 뉘우친다고 하더라도, 그로 인해 피해자가 겪는 고통은 결코 가볍게 여겨질 수 없습니다.' +
+          '\n\n부디 ' + x.authority + '께서는 성범죄의 심각성과 재범 위험성을 엄중히 살펴보시고, 가해자에 대하여 법이 정한 엄정한 처벌을 내려 주시어 다시는 같은 피해가 반복되지 않도록 하여 주시기를 간곡히 탄원합니다.';
+      }
+    },
+    {
+      id: 'stalking', label: '스토킹 · 협박 · 괴롭힘', desc: '스토킹 · 협박 · 지속적 가해',
+      charge: '스토킹처벌법위반·협박',
+      harmLabel: '피해 기간 · 횟수', harmPh: '예: 6개월간 수십 차례 접근',
+      circumPh: '예: 헤어진 뒤에도 가해자가 수개월간 집과 직장으로 찾아와 위협적인 말을 하였습니다',
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.circum || '가해자로부터 지속적인 스토킹과 협박을 당하였습니다') +
+          '\n\n' + (x.harm ? '가해자의 스토킹은 ' + x.harm + '에 이르렀고, 저는 언제 어디서든 누군가 지켜보고 있을 것 같은 두려움 속에 살아왔습니다.' : '가해자는 수개월에 걸쳐 수십 차례나 저의 집과 직장 등 일상 공간에 찾아와 저를 공포에 떨게 하였고, 저는 언제 어디서든 누군가 지켜보고 있을 것 같은 두려움 속에 살아왔습니다.');
+      },
+      pain: function () {
+        return '저는 집에 혼자 있을 때도 문소리에 놀라고, 외출할 때마다 누가 따라오지 않는지 몇 번이고 뒤를 돌아보는 등 항상 불안과 공포에 시달리고 있습니다. 휴대전화 알림 소리만 들려도 가슴이 철렁 내려앉고, 잠을 제대로 이루지 못하고 있습니다.' +
+          '\n\n가해자가 언제 어디서 나타날지 모른다는 두려움 때문에 직장과 일상생활에 지장을 받고 있으며, 정신적으로도 극도의 불안과 무력감을 느끼고 있습니다. 스토킹이 반복될수록 가해자가 더 큰 범죄를 저지를 수도 있다는 공포가 커지고 있습니다.';
+      },
+      reason: function (x) {
+        return '스토킹과 협박은 피해자의 일상과 자유를 빼앗고, 그 자체로 중대한 범죄입니다. 지속적인 접근과 위협은 피해자를 평생 공포 속에 살게 하며, 언제든 더 큰 범죄로 이어질 수 있습니다.' +
+          '\n\n부디 ' + x.authority + '께서는 가해자에 대하여 엄정한 처벌을 내려 주시고, 가해자로부터 저를 확실하게 분리할 수 있는 필요한 조치를 취해 주시기를 간곡히 탄원합니다.';
+      }
+    },
+    {
+      id: 'traffic', label: '교통사고 · 음주운전 피해', desc: '사고 · 뺑소니 · 음주운전',
+      charge: '교통사고처리특례법위반·도로교통법위반',
+      harmLabel: '피해 내용', harmPh: '예: 전치 12주 중상, 차량 전파',
+      circumPh: '예: 가해자의 차량이 신호를 무시하고 돌진하여 제 차량을 들이받았습니다',
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.circum || '가해자의 과실로 인한 교통사고를 당하였습니다') +
+          ' 사고 당시의 충격으로 저는 순간적으로 아무것도 생각할 수 없는 상태였습니다.' +
+          '\n\n' + (x.harm ? '이 사건으로 저는 ' + x.harm + josa(x.harm, '을', '를') + ' 입고 오랜 기간 치료를 받아야 했으며, 지금도 후유증으로 일상생활에 큰 불편을 겪고 있습니다.' : '이 사건으로 저는 전치 ○주 이상의 중상을 입고 오랜 기간 치료를 받아야 했으며, 지금도 후유증으로 일상생활에 큰 불편을 겪고 있습니다.');
+      },
+      pain: function () {
+        return '사고 이후 저는 차량에 타는 것조차 두렵고, 도로를 지날 때마다 사고 순간이 떠올라 가슴이 조여 옵니다. 뜻하지 않은 부상으로 인해 일을 쉬어야 했고, 가족에게도 큰 부담을 지게 되었습니다.' +
+          '\n\n치료비와 소득 상실 등으로 경제적으로도 어려움이 커졌으며, 회복 기간이 길어질수록 불안과 절망감이 커지고 있습니다. 예전처럼 자유롭게 거동하지 못하게 되어 가족들이 돌봐야 하는 처지에 놓이면서 죄책감과 답답함도 함께 커지고 있습니다.';
+      },
+      reason: function (x) {
+        return '교통사고는 한순간의 부주의로 한 사람의 몸과 가정을 무너뜨릴 수 있습니다. 특히 음주운전이나 뺑소니처럼 법을 명백히 위반한 행위라면 더욱 엄정한 책임이 물어져야 합니다.' +
+          '\n\n부디 ' + x.authority + '께서는 이번 사건의 경위와 피해의 정도를 엄중하게 살펴보시고, 가해자에 대하여 법에 따라 엄정하게 처벌하여 주시기를 간곡히 탄원합니다.';
+      }
+    },
+    {
+      id: 'general', label: '일반 형사사건', desc: '그 밖의 형사 피해',
+      charge: '',
+      harmLabel: '피해 내용', harmPh: '예: 입은 피해를 간단히 적어 주세요',
+      circumPh: '예: 가해자의 불법행위로 큰 피해를 입었습니다',
+      facts: function (x) {
+        return '저는 ' + x.occ + ', ' + ensurePeriod(x.circum || '가해자로부터 형사상 피해를 입었습니다') +
+          '\n\n' + (x.harm ? '이 사건으로 인하여 저에게는 ' + x.harm + josa(x.harm, '이', '가') + ' 발생하였습니다.' : '이 사건으로 인하여 저에게는 신체적·정신적·경제적으로 회복하기 어려운 피해가 발생하였습니다.');
+      },
+      pain: function () {
+        return '사건 이후 저는 그 순간이 반복해서 떠오르는 고통과 불안 속에서 일상생활에 큰 어려움을 겪고 있습니다. 잠을 제대로 이루지 못하고, 예전처럼 일상에 집중하기 어려워졌습니다.' +
+          '\n\n또한 치료비와 일손 상실 등으로 경제적으로도 어려움이 커졌으며, 가족들에게까지 걱정을 끼치게 되어 마음의 부담이 큽니다. 시간이 지나도 피해의 기억과 고통은 쉽게 사라지지 않을 것입니다.';
+      },
+      reason: function (x) {
+        return '가해자의 행위는 저의 일상과 존엄을 침해하는 중대한 잘못이며, 그로 인해 저는 회복하기 어려운 피해를 입었습니다. 이러한 행위가 가볍게 다뤄진다면 또 다른 피해자가 생길 수 있습니다.' +
+          '\n\n부디 ' + x.authority + '께서는 이번 사건의 경위와 피해의 정도를 엄중하게 살펴보시고, 가해자에 대하여 법이 정한 엄정한 처벌을 내려 주시기를 간곡히 탄원합니다.';
+      }
+    }
+  ];
+  var E_BY_ID = {};
+  E_PRESETS.forEach(function (p) { E_BY_ID[p.id] = p; });
+
+  /* ======================================================
+     Model builders
+     ====================================================== */
+  function buildR(v, c, presetId, dirty) {
+    var p = R_BY_ID[presetId] || R_PRESETS[0];
+    var dt = normDocType(v['r.docType']);
+    var T = DOC_TYPES[dt];
+    var orgRaw = trimStr(v['r.org']);
+    var org = orgRaw || T.orgPh;
+    var name = trimStr(v['r.name']);
+    var birth = trimStr(v['r.birth']);
+    var regno = trimStr(v['r.regno']);
+    var job = trimStr(v['r.job']);
+    var addr = trimStr(v['r.addr']);
+    var phone = trimStr(v['r.phone']);
+    var charge = trimStr(v['r.charge']) || p.charge;
+    var occ = dateKoOr(v['r.occDate']);
+    var extra = trimStr(v['r.extra']);
+    var extra2 = trimStr(v['r.extra2']);
+    var ctx = { occ: occ, extra: extra, extra2: extra2, charge: charge, dt: dt };
+    var autoFacts = p.facts(ctx);
+    var autoReflect = p.reflect(ctx);
+    var factsText = isDirty(dirty, 'r.facts') ? trimStr(v['r.facts']) : autoFacts;
+    var reflectText = isDirty(dirty, 'r.reflect') ? trimStr(v['r.reflect']) : autoReflect;
+    var factsLines = splitLines(factsText);
+    var reflectLines = splitLines(reflectText);
+
+    var sections = [];
+    var n = 0;
+    sections.push({ heading: (++n) + '. 이 사건의 경위', lines: factsLines.length ? factsLines : ['○○○'] });
+    sections.push({ heading: (++n) + '. 반성의 말씀', lines: reflectLines.length ? reflectLines : ['○○○'] });
+
+    var prevLines = [];
+    R_PREVENTIONS.forEach(function (it) {
+      if (c['r.prev.' + it.id]) prevLines.push((prevLines.length + 1) + ') ' + it.sentence);
+    });
+    var prevExtra = ensurePeriod(trimStr(v['r.preventExtra']));
+    var prevSec = [];
+    if (prevLines.length || prevExtra) prevSec.push('저는 같은 잘못을 반복하지 않기 위하여 다음과 같이 노력하겠습니다.');
+    if (prevLines.length) prevLines.forEach(function (l) { prevSec.push(l); });
+    if (prevExtra) prevSec.push('이와 함께 ' + prevExtra);
+    if (!prevSec.length) prevSec.push('저는 같은 잘못을 반복하지 않기 위하여 관련 교육과 상담을 성실히 받고, 스스로를 돌아보는 노력을 게을리하지 않겠습니다.');
+    sections.push({ heading: (++n) + '. 재발방지를 위한 노력', lines: prevSec });
+
+    var rec = normRecovery(v['r.recovery']);
+    var recDetail = ensurePeriod(trimStr(v['r.recoveryDetail']));
+    sections.push({ heading: (++n) + '. 피해 회복을 위한 노력', lines: [RECOVERY_SENTENCE[rec] + (recDetail ? ' ' + recDetail : '')] });
+
+    var family = ensurePeriod(trimStr(v['r.family']));
+    if (family) {
+      sections.push({ heading: (++n) + '. 그 밖의 사정', lines: ['그 밖의 사정으로 ' + family + ' 이번 사건으로 저와 가족 모두 큰 충격과 고통을 겪고 있으며, 다시는 같은 잘못을 반복하지 않고 가족과 이웃 앞에 떳떳하게 살아가겠다고 다짐하고 있습니다.'] });
+    }
+
+    sections.push({ heading: (++n) + '. 마무리하며', lines: [
+      '저는 이번 사건을 평생의 뼈아픈 교훈으로 삼고, 다시는 법의 테두리를 벗어나는 일이 없도록 살아가겠습니다.',
+      '부족한 저에게 한 번 더 기회를 주신다면, 지금까지의 잘못을 깊이 반성하며 성실하고 책임 있는 사람으로 거듭나겠습니다. 다시 한 번 머리 숙여 사죄드리며, 선처를 간곡히 부탁드립니다.'
+    ] });
+
+    var meta = [{ role: '제출처', value: org }];
+    if (trimStr(v['r.caseNo'])) meta.push({ role: '사건번호', value: trimStr(v['r.caseNo']) });
+    if (charge) meta.push({ role: '죄명', value: charge });
+
+    var details = [];
+    if (birth) details.push('생년월일: ' + dateKo(birth));
+    if (regno) details.push('주민등록번호: ' + regno);
+    if (job) details.push('직업: ' + job);
+    details.push('주소: ' + (addr || '○○○'));
+    if (phone) details.push('연락처: ' + phone);
+
+    var warnings = [];
+    if (!orgRaw) warnings.push('제출처 기관명을 입력해 주세요.');
+    if (!name) warnings.push('작성자 성명을 입력해 주세요.');
+    if (!addr) warnings.push('작성자 주소를 입력해 주세요.');
+    if (!factsLines.length) warnings.push('사건 경위 문구를 입력해 주세요.');
+    if (!reflectLines.length) warnings.push('반성 문구를 입력해 주세요.');
+    if (!prevLines.length && !prevExtra) warnings.push('재발방지 노력을 하나 이상 체크하거나 추가 내용을 적어 주세요.');
+    if (!trimStr(v['r.date'])) warnings.push('작성일을 입력해 주세요.');
+
+    var flags = [!!orgRaw, !!name, !!addr, !!charge, factsLines.length > 0, reflectLines.length > 0, (prevLines.length > 0 || !!prevExtra), !!trimStr(v['r.date'])];
+    var done = 0;
+    flags.forEach(function (x) { if (x) done += 1; });
+
+    return {
+      kind: 'r', docTitle: '반 성 문', fileTag: '반성문',
+      metaLines: meta,
+      partyBlocks: [{ role: '작성자(' + T.targetRole + ')', name: name || '○○○', details: details }],
+      salutation: T.salute,
+      sections: sections,
+      closing: null,
+      dateText: dateKo(v['r.date']) || '○○○○년 ○○월 ○○일',
+      signBlocks: [{ role: '작성자', name: name || '○○○' }],
+      addressee: T.addressee(org),
+      warnings: warnings,
+      complete: { done: done, total: flags.length },
+      autoText: { 'r.facts': autoFacts, 'r.reflect': autoReflect }
+    };
+  }
+
+  function buildT(v, c, presetId, dirty) {
+    var p = T_BY_ID[presetId] || T_PRESETS[0];
+    var dt = normDocType(v['t.docType']);
+    var T = DOC_TYPES[dt];
+    var orgRaw = trimStr(v['t.org']);
+    var org = orgRaw || T.orgPh;
+    var targetName = trimStr(v['t.targetName']);
+    var charge = trimStr(v['t.charge']);
+    var tName = trimStr(v['t.name']);
+    var relation = trimStr(v['t.relation']);
+    var rel = relation || p.relDefault;
+    var addr = trimStr(v['t.addr']);
+    var birth = trimStr(v['t.birth']);
+    var job = trimStr(v['t.job']);
+    var phone = trimStr(v['t.phone']);
+    var ctx = { name: targetName || '○○○', rel: rel };
+    var autoCharacter = p.character;
+    var autoPledge = p.pledge;
+    var characterText = isDirty(dirty, 't.character') ? trimStr(v['t.character']) : autoCharacter;
+    var pledgeText = isDirty(dirty, 't.pledge') ? trimStr(v['t.pledge']) : autoPledge;
+    var charLines = splitLines(characterText);
+    var pledgeLines = splitLines(pledgeText);
+
+    var sections = [];
+    var n = 0;
+    sections.push({ heading: (++n) + '. 탄원의 취지', lines: [
+      '저는 위 사건의 ' + T.targetRole + ' ' + (targetName || '○○○') + '의 ' + rel + '로서, ' + (targetName || '○○○') + '에 대한 선처를 간곡히 탄원하기 위하여 이 탄원서를 제출합니다.'
+    ] });
+    sections.push({ heading: (++n) + '. 탄원인과 대상자의 관계 및 평소 성품', lines: [p.relationText(ctx)].concat(charLines.length ? charLines : ['○○○']) });
+
+    var circLines = [];
+    T_CIRCUM.forEach(function (it) { if (c['t.circ.' + it.id]) circLines.push(it.sentence); });
+    var circCount = circLines.length;
+    var detail = ensurePeriod(trimStr(v['t.circumDetail']));
+    if (detail) circLines.push('그 밖에 ' + detail);
+    if (!circLines.length) circLines.push('대상자는 이번 사건을 깊이 반성하고 있으며, 주위의 도움을 받아 바른 길로 나아가려고 노력하고 있습니다.');
+    sections.push({ heading: (++n) + '. 선처를 탄원하는 사정', lines: circLines });
+    sections.push({ heading: (++n) + '. 재발방지를 위한 탄원인의 다짐', lines: pledgeLines.length ? pledgeLines : ['○○○'] });
+    sections.push({ heading: (++n) + '. 결어', lines: [
+      '이번 사건으로 대상자는 인생에서 가장 힘든 시기를 보내고 있습니다. 그러나 제가 평소 지켜본 대상자는 결코 나쁜 사람이 아니며, 이번 일을 계기로 자신의 잘못을 깊이 반성하고 다시 일어설 수 있는 사람이라고 확신합니다.',
+      '부디 대상자에게 한 번 더 기회를 주시어, 가정과 사회로 돌아와 제 역할을 다할 수 있도록 선처하여 주시기를 간곡히 탄원드립니다. 저를 비롯한 탄원인 일동은 앞으로도 대상자가 바른 길로 나아가도록 곁에서 지켜보고 돕겠습니다.'
+    ] });
+
+    var meta = [{ role: '제출처', value: org }];
+    if (trimStr(v['t.caseNo'])) meta.push({ role: '사건번호', value: trimStr(v['t.caseNo']) });
+    if (charge) meta.push({ role: '죄명', value: charge });
+
+    var tDetails = ['대상자와의 관계: ' + (relation || '○○○')];
+    if (birth) tDetails.push('생년월일: ' + dateKo(birth));
+    if (job) tDetails.push('직업·소속: ' + job);
+    tDetails.push('주소: ' + (addr || '○○○'));
+    if (phone) tDetails.push('연락처: ' + phone);
+
+    var warnings = [];
+    if (!orgRaw) warnings.push('제출처 기관명을 입력해 주세요.');
+    if (!targetName) warnings.push('선처를 구하는 대상자 성명을 입력해 주세요.');
+    if (!tName) warnings.push('탄원인 성명을 입력해 주세요.');
+    if (!relation) warnings.push('대상자와의 관계를 입력해 주세요.');
+    if (!addr) warnings.push('탄원인 주소를 입력해 주세요.');
+    if (!charLines.length) warnings.push('평소 성품·성실성 문구를 입력해 주세요.');
+    if (!circCount && !detail) warnings.push('선처를 탄원하는 사정을 하나 이상 체크하거나 그 밖의 사정을 적어 주세요.');
+    if (!pledgeLines.length) warnings.push('탄원인의 감독·재발방지 서약을 입력해 주세요.');
+    if (!trimStr(v['t.date'])) warnings.push('작성일을 입력해 주세요.');
+
+    var flags = [!!orgRaw, !!targetName, !!tName, !!relation, !!addr, charLines.length > 0, (circCount > 0 || !!detail), pledgeLines.length > 0, !!trimStr(v['t.date'])];
+    var done = 0;
+    flags.forEach(function (x) { if (x) done += 1; });
+
+    return {
+      kind: 't', docTitle: '탄 원 서', fileTag: '선처_탄원서',
+      metaLines: meta,
+      partyBlocks: [
+        { role: '대상자(' + T.targetRole + ')', name: targetName || '○○○', details: [] },
+        { role: '탄원인', name: tName || '○○○', details: tDetails }
+      ],
+      salutation: T.salute,
+      sections: sections,
+      closing: null,
+      dateText: dateKo(v['t.date']) || '○○○○년 ○○월 ○○일',
+      signBlocks: [{ role: '탄원인', name: tName || '○○○' }],
+      addressee: T.addressee(org),
+      warnings: warnings,
+      complete: { done: done, total: flags.length },
+      autoText: { 't.character': autoCharacter, 't.pledge': autoPledge }
+    };
+  }
+
+  function buildE(v, c, presetId, dirty) {
+    var p = E_BY_ID[presetId] || E_PRESETS[0];
+    var dt = normDocType(v['e.docType']);
+    var T = DOC_TYPES[dt];
+    var orgRaw = trimStr(v['e.org']);
+    var org = orgRaw || T.orgPh;
+    var charge = trimStr(v['e.charge']) || p.charge;
+    var who = v['e.who'] === 'family' ? 'family' : 'victim';
+    var eName = trimStr(v['e.name']);
+    var victimNameRaw = trimStr(v['e.victimName']);
+    var relation = trimStr(v['e.relation']);
+    var offender = trimStr(v['e.offender']);
+    var offRelation = trimStr(v['e.offRelation']);
+    var addr = trimStr(v['e.addr']);
+    var birth = trimStr(v['e.birth']);
+    var phone = trimStr(v['e.phone']);
+    var occ = dateKoOr(v['e.occDate']);
+    var circum = trimStr(v['e.circum']);
+    var harm = trimStr(v['e.harm']);
+    var ctx = { occ: occ, circum: circum, harm: harm, authority: T.authority, dt: dt };
+    var autoFacts = p.facts(ctx), autoPain = p.pain(ctx), autoReason = p.reason(ctx);
+    var factsText = isDirty(dirty, 'e.facts') ? trimStr(v['e.facts']) : autoFacts;
+    var painText = isDirty(dirty, 'e.pain') ? trimStr(v['e.pain']) : autoPain;
+    var reasonText = isDirty(dirty, 'e.reason') ? trimStr(v['e.reason']) : autoReason;
+    var factsLines = splitLines(factsText);
+    var painLines = splitLines(painText);
+    var reasonLines = splitLines(reasonText);
+    var attLines = [];
+    E_ATTITUDE.forEach(function (it) { if (c['e.att.' + it.id]) attLines.push(it.sentence); });
+    var extraText = ensurePeriod(trimStr(v['e.extra']));
+
+    var sections = [];
+    var n = 0;
+    sections.push({ heading: (++n) + '. 피해 사실 및 경위', lines: factsLines.length ? factsLines : ['○○○'] });
+    sections.push({ heading: (++n) + '. 정신적 · 경제적 고통', lines: painLines.length ? painLines : ['○○○'] });
+    if (attLines.length) sections.push({ heading: (++n) + '. 가해자의 태도', lines: attLines });
+    sections.push({ heading: (++n) + '. 엄벌을 탄원하는 이유', lines: reasonLines.length ? reasonLines : ['○○○'] });
+    if (extraText) sections.push({ heading: (++n) + '. 그 밖에 전하고 싶은 말', lines: [extraText] });
+    sections.push({ heading: (++n) + '. 마무리하며', lines: [
+      '이 사건은 저의 삶을 송두리째 흔들어 놓았고, 지금도 그 고통 속에서 하루하루를 버티고 있습니다.',
+      '부디 ' + T.authority + '께서는 피해자의 절박한 호소를 헤아리시어, 가해자에게 엄정한 처벌을 내려 주시기를 간곡히 호소드립니다.'
+    ] });
+
+    var meta = [{ role: '제출처', value: org }];
+    if (trimStr(v['e.caseNo'])) meta.push({ role: '사건번호', value: trimStr(v['e.caseNo']) });
+    if (charge) meta.push({ role: '죄명', value: charge });
+
+    var partyBlocks = [];
+    if (who === 'family') {
+      partyBlocks.push({ role: '피해자', name: victimNameRaw || '○○○', details: [] });
+      var famDetails = ['피해자와의 관계: ' + (relation || '가족')];
+      if (birth) famDetails.push('생년월일: ' + dateKo(birth));
+      famDetails.push('주소: ' + (addr || '○○○'));
+      if (phone) famDetails.push('연락처: ' + phone);
+      partyBlocks.push({ role: '작성자(피해자 가족)', name: eName || '○○○', details: famDetails });
+    } else {
+      var vd = [];
+      if (birth) vd.push('생년월일: ' + dateKo(birth));
+      vd.push('주소: ' + (addr || '○○○'));
+      if (phone) vd.push('연락처: ' + phone);
+      partyBlocks.push({ role: '피해자(작성자)', name: eName || '○○○', details: vd });
+    }
+    if (offender) partyBlocks.push({ role: '가해자', name: offender, details: offRelation ? ['피해자와의 관계: ' + offRelation] : [] });
+
+    var warnings = [];
+    if (!orgRaw) warnings.push('제출처 기관명을 입력해 주세요.');
+    if (!eName) warnings.push(who === 'family' ? '작성자(피해자 가족) 성명을 입력해 주세요.' : '피해자 성명을 입력해 주세요.');
+    if (who === 'family' && !victimNameRaw) warnings.push('피해자 성명을 입력해 주세요.');
+    if (!addr) warnings.push('주소를 입력해 주세요.');
+    if (!factsLines.length) warnings.push('피해 사실 및 경위 문구를 입력해 주세요.');
+    if (!painLines.length) warnings.push('정신적·경제적 고통 문구를 입력해 주세요.');
+    if (!reasonLines.length) warnings.push('엄벌을 탄원하는 이유 문구를 입력해 주세요.');
+    if (!attLines.length) warnings.push('가해자의 태도를 하나 이상 체크해 주세요.');
+    if (!trimStr(v['e.date'])) warnings.push('작성일을 입력해 주세요.');
+
+    var flags = [!!orgRaw, !!eName, (who === 'family' ? !!victimNameRaw : true), !!addr, factsLines.length > 0, painLines.length > 0, reasonLines.length > 0, attLines.length > 0, !!trimStr(v['e.date'])];
+    var done = 0;
+    flags.forEach(function (x) { if (x) done += 1; });
+
+    return {
+      kind: 'e', docTitle: '엄 벌 탄 원 서', fileTag: '엄벌탄원서',
+      metaLines: meta,
+      partyBlocks: partyBlocks,
+      salutation: T.salute,
+      sections: sections,
+      closing: null,
+      dateText: dateKo(v['e.date']) || '○○○○년 ○○월 ○○일',
+      signBlocks: [{ role: who === 'family' ? '작성자(피해자 가족)' : '피해자', name: eName || '○○○' }],
+      addressee: T.addressee(org),
+      warnings: warnings,
+      complete: { done: done, total: flags.length },
+      autoText: { 'e.facts': autoFacts, 'e.pain': autoPain, 'e.reason': autoReason }
+    };
+  }
+
+  function buildModel(input) {
+    var doc = input.doc;
+    var v = input.v || {}, c = input.c || {};
+    if (doc === 't') return buildT(v, c, input.preset, input.dirty);
+    if (doc === 'e') return buildE(v, c, input.preset, input.dirty);
+    return buildR(v, c, input.preset, input.dirty);
+  }
+
+  /* ---------- rendering ---------- */
+  function isNumLine(ln) { return /^\d+\)\s/.test(ln); }
+
+  function renderPaperHTML(m) {
+    var h = '';
+    h += '<h1 class="doc-title">' + escapeHTML(m.docTitle) + '</h1>';
+    if (m.metaLines && m.metaLines.length) {
+      h += '<div class="doc-metablock">';
+      m.metaLines.forEach(function (x) {
+        h += '<p><span class="doc-metarole">' + escapeHTML(x.role) + '</span> ' + escapeHTML(x.value) + '</p>';
+      });
+      h += '</div>';
+    }
+    if (m.partyBlocks && m.partyBlocks.length) {
+      h += '<div class="doc-parties">';
+      m.partyBlocks.forEach(function (pb) {
+        h += '<div class="doc-party"><p><span class="doc-role">' + escapeHTML(pb.role) + '</span> <span class="doc-pname">' + escapeHTML(pb.name) + '</span></p>';
+        (pb.details || []).forEach(function (d) { h += '<p class="doc-pdetail">' + escapeHTML(d) + '</p>'; });
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+    if (m.salutation) h += '<p class="doc-salute">' + escapeHTML(m.salutation) + '</p>';
+    (m.sections || []).forEach(function (sec) {
+      h += '<section class="doc-sec"><h3 class="doc-h">' + escapeHTML(sec.heading) + '</h3>';
+      sec.lines.forEach(function (ln) {
+        h += '<p class="doc-line' + (isNumLine(ln) ? ' sub' : '') + '">' + escapeHTML(ln) + '</p>';
+      });
+      h += '</section>';
+    });
+    if (m.closing) h += '<p class="doc-closing">' + escapeHTML(m.closing) + '</p>';
+    h += '<p class="doc-date">' + escapeHTML(m.dateText) + '</p>';
+    h += '<div class="doc-signs">';
+    (m.signBlocks || []).forEach(function (sb) {
+      h += '<p class="doc-sign"><span class="doc-role">' + escapeHTML(sb.role) + '</span> <span class="doc-pname">' + escapeHTML(sb.name) + '</span> <span class="doc-seal">(서명 또는 날인)</span></p>';
+    });
+    h += '</div>';
+    if (m.addressee) h += '<p class="doc-to">' + escapeHTML(m.addressee) + '</p>';
+    return h;
+  }
+
+  function buildText(m) {
+    var L = [];
+    L.push(m.docTitle);
+    L.push('');
+    if (m.metaLines && m.metaLines.length) {
+      m.metaLines.forEach(function (x) { L.push(x.role + ': ' + x.value); });
+      L.push('');
+    }
+    if (m.partyBlocks && m.partyBlocks.length) {
+      m.partyBlocks.forEach(function (pb) {
+        L.push(pb.role + ': ' + pb.name);
+        (pb.details || []).forEach(function (d) { L.push('  ' + d); });
+      });
+      L.push('');
+    }
+    if (m.salutation) { L.push(m.salutation); L.push(''); }
+    (m.sections || []).forEach(function (sec) {
+      L.push(sec.heading);
+      sec.lines.forEach(function (ln) { L.push((isNumLine(ln) ? '  ' : '') + ln); });
+      L.push('');
+    });
+    if (m.closing) { L.push(m.closing); L.push(''); }
+    L.push(m.dateText);
+    L.push('');
+    (m.signBlocks || []).forEach(function (sb) { L.push(sb.role + '  ' + sb.name + '  (서명 또는 날인)'); });
+    L.push('');
+    L.push(m.addressee);
+    return L.join('\n');
+  }
+
+  function buildWordHTML(m) {
+    var body = '';
+    body += '<h1 class="w-title">' + escapeHTML(m.docTitle) + '</h1>';
+    if (m.metaLines && m.metaLines.length) {
+      body += '<div class="w-meta">';
+      m.metaLines.forEach(function (x) { body += '<p class="w-meta-line"><b>' + escapeHTML(x.role) + '</b>&nbsp;&nbsp;' + escapeHTML(x.value) + '</p>'; });
+      body += '</div>';
+    }
+    if (m.partyBlocks && m.partyBlocks.length) {
+      m.partyBlocks.forEach(function (pb) {
+        body += '<p class="w-party"><b>' + escapeHTML(pb.role) + '</b> ' + escapeHTML(pb.name) + '</p>';
+        (pb.details || []).forEach(function (d) { body += '<p class="w-detail">' + escapeHTML(d) + '</p>'; });
+      });
+    }
+    if (m.salutation) body += '<p class="w-salute">' + escapeHTML(m.salutation) + '</p>';
+    (m.sections || []).forEach(function (sec) {
+      body += '<h2 class="w-h">' + escapeHTML(sec.heading) + '</h2>';
+      sec.lines.forEach(function (ln) {
+        body += '<p class="w-line' + (isNumLine(ln) ? ' w-indent' : '') + '">' + escapeHTML(ln) + '</p>';
+      });
+    });
+    if (m.closing) body += '<p class="w-closing">' + escapeHTML(m.closing) + '</p>';
+    body += '<p class="w-date">' + escapeHTML(m.dateText) + '</p>';
+    (m.signBlocks || []).forEach(function (sb) {
+      body += '<p class="w-sign">' + escapeHTML(sb.role) + '  <b>' + escapeHTML(sb.name) + '</b>  (서명 또는 날인)</p>';
+    });
+    if (m.addressee) body += '<p class="w-to">' + escapeHTML(m.addressee) + '</p>';
+    return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + escapeHTML(m.fileTag) + '</title>' +
+      '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->' +
+      '<style>' +
+      '@page WordSection1 { size: 210mm 297mm; margin: 20mm 20mm 20mm 20mm; } div.WordSection1 { page: WordSection1; }' +
+      ' body { font-family: "바탕", Batang, serif; font-size: 11pt; line-height: 185%; color: #000000; }' +
+      ' .w-title { text-align: center; font-size: 22pt; letter-spacing: 12pt; margin: 0 0 16pt 0; font-weight: bold; }' +
+      ' p { margin: 0 0 4pt 0; } .w-meta { margin: 0 0 10pt 0; } .w-meta-line { margin: 0 0 2pt 0; }' +
+      ' .w-detail { margin: 0 0 3pt 0; } .w-party { margin: 0 0 2pt 0; } .w-salute { margin: 12pt 0 8pt 0; font-weight: bold; }' +
+      ' .w-h { font-size: 11.5pt; font-weight: bold; margin: 10pt 0 3pt 0; }' +
+      ' .w-indent { margin-left: 12pt; } .w-closing { margin: 14pt 0 10pt 0; } .w-date { text-align: center; margin: 14pt 0 8pt 0; }' +
+      ' .w-sign { text-align: center; margin: 0 0 4pt 0; } .w-to { text-align: center; font-weight: bold; margin: 12pt 0 0 0; }' +
+      '</style></head><body><div class="WordSection1">' + body + '</div></body></html>';
+  }
+
+  window.CPB = {
+    DOC_TYPES: DOC_TYPES,
+    R_PRESETS: R_PRESETS, R_BY_ID: R_BY_ID, R_PREVENTIONS: R_PREVENTIONS,
+    T_PRESETS: T_PRESETS, T_BY_ID: T_BY_ID, T_CIRCUM: T_CIRCUM, T_DEFAULT_CIRCUM: T_DEFAULT_CIRCUM,
+    E_PRESETS: E_PRESETS, E_BY_ID: E_BY_ID, E_ATTITUDE: E_ATTITUDE, E_DEFAULT_ATTITUDE: E_DEFAULT_ATTITUDE,
+    escapeHTML: escapeHTML,
+    trimStr: trimStr,
+    todayStr: todayStr,
+    addDays: addDays,
+    dateKo: dateKo,
+    normDocType: normDocType,
+    buildModel: buildModel,
+    renderPaperHTML: renderPaperHTML,
+    buildText: buildText,
+    buildWordHTML: buildWordHTML
+  };
+})();
+</script>
+<script>
+/* ======================================================
+   UI : tabs, presets, auto text sync, preview, copy/download/print
+   ====================================================== */
+(function () {
+  'use strict';
+
+  var CPB = window.CPB;
+  if (!CPB) return;
+
+  var PFX = 'cpb_';
+  var DOC_ORDER = ['r', 't', 'e'];
+  var DOC_LABEL = { r: '반성문', t: '선처 탄원서', e: '엄벌탄원서' };
+  var DEFAULT_PRESET = { r: 'dui', t: 'family', e: 'assault' };
+  var AUTO_FIELDS = {
+    r: ['r.facts', 'r.reflect'],
+    t: ['t.character', 't.pledge'],
+    e: ['e.facts', 'e.pain', 'e.reason']
+  };
+  var AUTO_ALL = ['r.facts', 'r.reflect', 't.character', 't.pledge', 'e.facts', 'e.pain', 'e.reason'];
+
+  var state = { doc: 'r', view: 'form', preset: { r: 'dui', t: 'family', e: 'assault' }, dirty: {} };
+  var checkDefaults = {};
+
+  function $(id) { return document.getElementById(id); }
+  function escapeHTML(s) { return CPB.escapeHTML(s); }
+
+  function saveLS(key, val) {
+    try {
+      if (val === '' || val == null) localStorage.removeItem(PFX + key);
+      else localStorage.setItem(PFX + key, String(val));
+    } catch (e) {}
+  }
+  function loadLS(key, def) {
+    try {
+      var v = localStorage.getItem(PFX + key);
+      return v === null ? def : v;
+    } catch (e) { return def; }
+  }
+  function saveSS(key, val) {
+    try {
+      if (val === '' || val == null) sessionStorage.removeItem(PFX + key);
+      else sessionStorage.setItem(PFX + key, String(val));
+    } catch (e) {}
+  }
+  function loadSS(key, def) {
+    try {
+      var v = sessionStorage.getItem(PFX + key);
+      return v === null ? def : v;
+    } catch (e) { return def; }
+  }
+
+  function allFields() { return Array.prototype.slice.call(document.querySelectorAll('[data-field]')); }
+  function allChecks() { return Array.prototype.slice.call(document.querySelectorAll('[data-check]')); }
+  function fieldEls(name) { return Array.prototype.slice.call(document.querySelectorAll('[data-field="' + name + '"]')); }
+  function fieldValue(name) {
+    var els = fieldEls(name);
+    if (!els.length) return '';
+    if (els[0].type === 'radio') {
+      for (var i = 0; i < els.length; i++) if (els[i].checked) return els[i].value;
+      return '';
+    }
+    return els[0].value;
+  }
+  function checkEl(name) { return document.querySelector('[data-check="' + name + '"]'); }
+  function checkValue(name) { var el = checkEl(name); return !!(el && el.checked); }
+
+  function setFieldDOM(name, val) {
+    var els = fieldEls(name);
+    if (!els.length) return;
+    if (els[0].type === 'radio') {
+      els.forEach(function (r) { r.checked = (r.value === val); });
+    } else {
+      els[0].value = val == null ? '' : val;
+    }
+  }
+  function setField(name, val) {
+    var v = val == null ? '' : String(val);
+    setFieldDOM(name, v);
+    saveLS('f_' + name, v);
+  }
+  function setCheck(name, on) {
+    var el = checkEl(name);
+    if (!el) return;
+    el.checked = !!on;
+    saveLS('c_' + name, on ? '1' : '');
+  }
+  function isWide() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 1000px)').matches);
+  }
+
+  /* ---------- dynamic lists ---------- */
+  function buildPresetTiles() {
+    var map = { r: CPB.R_PRESETS, t: CPB.T_PRESETS, e: CPB.E_PRESETS };
+    DOC_ORDER.forEach(function (doc) {
+      var box = $('preset-' + doc);
+      if (!box) return;
+      box.innerHTML = map[doc].map(function (p) {
+        return '<button type="button" class="preset-tile" data-preset="' + p.id + '" aria-pressed="false">' +
+          '<span class="preset-name">' + escapeHTML(p.label) + '</span>' +
+          '<span class="preset-desc">' + escapeHTML(p.desc) + '</span></button>';
+      }).join('');
+    });
+  }
+  function buildPreventList() {
+    var box = $('prevent-r');
+    if (!box) return;
+    var defs = (CPB.R_BY_ID[DEFAULT_PRESET.r] || CPB.R_PRESETS[0]).prevent;
+    box.innerHTML = CPB.R_PREVENTIONS.map(function (it) {
+      var on = defs.indexOf(it.id) >= 0 ? ' checked' : '';
+      return '<label class="check-item"><input type="checkbox" data-check="r.prev.' + it.id + '"' + on + '>' +
+        '<span class="check-box" aria-hidden="true"></span>' +
+        '<span class="check-text">' + escapeHTML(it.label) + '</span></label>';
+    }).join('');
+  }
+  function buildCircumList() {
+    var box = $('circum-t');
+    if (!box) return;
+    box.innerHTML = CPB.T_CIRCUM.map(function (it) {
+      var on = CPB.T_DEFAULT_CIRCUM.indexOf(it.id) >= 0 ? ' checked' : '';
+      return '<label class="check-item"><input type="checkbox" data-check="t.circ.' + it.id + '"' + on + '>' +
+        '<span class="check-box" aria-hidden="true"></span>' +
+        '<span class="check-text">' + escapeHTML(it.label) + '</span></label>';
+    }).join('');
+  }
+  function buildAttitudeList() {
+    var box = $('attitude-e');
+    if (!box) return;
+    box.innerHTML = CPB.E_ATTITUDE.map(function (it) {
+      var on = CPB.E_DEFAULT_ATTITUDE.indexOf(it.id) >= 0 ? ' checked' : '';
+      return '<label class="check-item"><input type="checkbox" data-check="e.att.' + it.id + '"' + on + '>' +
+        '<span class="check-box" aria-hidden="true"></span>' +
+        '<span class="check-text">' + escapeHTML(it.label) + '</span></label>';
+    }).join('');
+  }
+
+  /* ---------- conditional UI ---------- */
+  function syncConditionalUI() {
+    DOC_ORDER.forEach(function (doc) {
+      Array.prototype.forEach.call(document.querySelectorAll('#preset-' + doc + ' [data-preset]'), function (b) {
+        b.setAttribute('aria-pressed', b.dataset.preset === state.preset[doc] ? 'true' : 'false');
+      });
+      var dt = CPB.normDocType(fieldValue(doc + '.docType'));
+      var org = $('f-' + doc + '-org');
+      if (org) org.placeholder = CPB.DOC_TYPES[dt].orgEx;
+      var fc = $('f-' + doc + '-charge');
+      if (doc === 'r') {
+        var p = CPB.R_BY_ID[state.preset.r] || CPB.R_PRESETS[0];
+        var lbl = $('lbl-r-extra2');
+        if (lbl) lbl.innerHTML = escapeHTML(p.extra2Label) + ' <span class="opt">(선택)</span>';
+        var f2 = $('f-r-extra2'); if (f2) f2.placeholder = p.extra2Ph;
+        var fe = $('f-r-extra'); if (fe) fe.placeholder = p.extraPh;
+        if (fc) fc.placeholder = p.charge ? '예: ' + p.charge : '예: 업무상횡령';
+      }
+      if (doc === 't') {
+        var pt = CPB.T_BY_ID[state.preset.t] || CPB.T_PRESETS[0];
+        var fr = $('f-t-relation'); if (fr) fr.placeholder = pt.relPh;
+      }
+      if (doc === 'e') {
+        var pe = CPB.E_BY_ID[state.preset.e] || CPB.E_PRESETS[0];
+        var lh = $('lbl-e-harm');
+        if (lh) lh.innerHTML = escapeHTML(pe.harmLabel) + ' <span class="opt">(선택)</span>';
+        var fh = $('f-e-harm'); if (fh) fh.placeholder = pe.harmPh;
+        var fci = $('f-e-circum'); if (fci) fci.placeholder = pe.circumPh;
+        if (fc) fc.placeholder = pe.charge ? '예: ' + pe.charge : '예: 사기';
+      }
+    });
+    var who = fieldValue('e.who') === 'family' ? 'family' : 'victim';
+    var vf = $('e-victimName-field'), rf = $('e-relation-field');
+    if (vf) vf.hidden = who !== 'family';
+    if (rf) rf.hidden = who !== 'family';
+    var nl = $('lbl-e-name');
+    if (nl) nl.textContent = who === 'family' ? '작성자(피해자 가족) 성명' : '피해자 성명';
+  }
+
+  /* ---------- collect + auto text ---------- */
+  function collectInput(doc) {
+    doc = doc || state.doc;
+    var v = {}, c = {};
+    allFields().forEach(function (el) {
+      if (el.type === 'radio') { if (el.checked) v[el.dataset.field] = el.value; }
+      else v[el.dataset.field] = el.value;
+    });
+    allChecks().forEach(function (el) { c[el.dataset.check] = !!el.checked; });
+    return { doc: doc, v: v, c: c, preset: state.preset[doc], dirty: state.dirty, today: CPB.todayStr() };
+  }
+  function currentModel() { return CPB.buildModel(collectInput(state.doc)); }
+
+  function defaultChargeOf(doc) {
+    if (doc === 'r') { var p = CPB.R_BY_ID[state.preset.r] || CPB.R_PRESETS[0]; return p.charge || ''; }
+    if (doc === 'e') { var q = CPB.E_BY_ID[state.preset.e] || CPB.E_PRESETS[0]; return q.charge || ''; }
+    return '';
+  }
+
+  function syncAutoFields(doc) {
+    var m = CPB.buildModel(collectInput(doc));
+    AUTO_FIELDS[doc].forEach(function (name) {
+      if (state.dirty[name]) return;
+      var txt = m.autoText[name];
+      if (txt == null) return;
+      if (fieldValue(name) === txt) return;
+      setField(name, txt);
+    });
+  }
+
+  var lastTxtUrl = null, lastDocUrl = null;
+  function localStamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function updateDownloads(m) {
+    try {
+      if (lastTxtUrl) { URL.revokeObjectURL(lastTxtUrl); lastTxtUrl = null; }
+      var a = $('btn-txt');
+      if (a) {
+        lastTxtUrl = URL.createObjectURL(new Blob([CPB.buildText(m)], { type: 'text/plain;charset=utf-8' }));
+        a.href = lastTxtUrl;
+        a.download = m.fileTag + '_' + localStamp() + '.txt';
+      }
+      if (lastDocUrl) { URL.revokeObjectURL(lastDocUrl); lastDocUrl = null; }
+      var b = $('btn-doc');
+      if (b) {
+        lastDocUrl = URL.createObjectURL(new Blob(['\ufeff' + CPB.buildWordHTML(m)], { type: 'application/msword;charset=utf-8' }));
+        b.href = lastDocUrl;
+        b.download = m.fileTag + '_' + localStamp() + '.doc';
+      }
+    } catch (e) {}
+  }
+
+  function setWarnBox(box, list) {
+    if (!box) return;
+    if (list && list.length) {
+      box.innerHTML = list.map(function (w) { return '<p>⚠ ' + escapeHTML(w) + '</p>'; }).join('');
+      box.hidden = false;
+    } else {
+      box.innerHTML = '';
+      box.hidden = true;
+    }
+  }
+
+  function renderDoc() {
+    var m = currentModel();
+    var view = $('doc-view');
+    if (view) view.innerHTML = CPB.renderPaperHTML(m);
+    var meta = $('doc-meta');
+    if (meta) {
+      var t = m.complete.total, d = m.complete.done;
+      meta.textContent = d === t ? '핵심 항목 ' + t + '/' + t + ' 입력 완료' : '핵심 항목 ' + d + '/' + t + ' 입력됨';
+    }
+    setWarnBox($('doc-warn'), m.warnings);
+    updateDownloads(m);
+  }
+
+  /* ---------- presets & auto refill ---------- */
+  function presetSpecificField(doc) {
+    return doc === 'r' ? 'r.extra2' : doc === 'e' ? 'e.harm' : null;
+  }
+
+  function applyPreset(doc, id) {
+    var byId = doc === 'r' ? CPB.R_BY_ID : doc === 't' ? CPB.T_BY_ID : CPB.E_BY_ID;
+    var list = doc === 'r' ? CPB.R_PRESETS : doc === 't' ? CPB.T_PRESETS : CPB.E_PRESETS;
+    var p = byId[id];
+    if (!p) return;
+    var oldId = state.preset[doc];
+    var oldP = byId[oldId] || list[0];
+    var pf = presetSpecificField(doc);
+    if (pf) {
+      saveLS('stash_' + pf + '@' + oldId, fieldValue(pf));
+      state.preset[doc] = id;
+      setField(pf, loadLS('stash_' + pf + '@' + id, ''));
+    } else {
+      state.preset[doc] = id;
+    }
+    saveLS('preset_' + doc, id);
+    if (doc === 'r' || doc === 'e') {
+      var curCharge = CPB.trimStr(fieldValue(doc + '.charge'));
+      if (!curCharge || curCharge === (oldP.charge || '')) setField(doc + '.charge', p.charge || '');
+    }
+    if (doc === 'r') {
+      CPB.R_PREVENTIONS.forEach(function (it) {
+        setCheck('r.prev.' + it.id, p.prevent.indexOf(it.id) >= 0);
+      });
+    }
+    AUTO_FIELDS[doc].forEach(function (name) { state.dirty[name] = false; saveLS('dirty_' + name, ''); });
+    syncAutoFields(doc);
+    syncConditionalUI();
+    renderDoc();
+    showToast(p.label + ' 프리셋을 적용했습니다');
+  }
+
+  function refillField(name) {
+    var doc = name.charAt(0);
+    state.dirty[name] = false;
+    saveLS('dirty_' + name, '');
+    syncAutoFields(doc);
+    renderDoc();
+    showToast('현재 입력값으로 다시 채웠습니다');
+  }
+
+  /* ---------- events ---------- */
+  function onFieldEvent(e) {
+    var t = e.target;
+    if (!t || !t.dataset) return;
+    if (t.dataset.field) {
+      var name = t.dataset.field;
+      if (t.type === 'radio') {
+        if (!t.checked) return;
+        saveLS('f_' + name, t.value);
+      } else {
+        saveLS('f_' + name, t.value);
+      }
+      var doc = name.charAt(0);
+      if (AUTO_FIELDS[doc] && AUTO_FIELDS[doc].indexOf(name) >= 0 && e.type === 'input') {
+        state.dirty[name] = true;
+        saveLS('dirty_' + name, '1');
+      }
+      if (AUTO_FIELDS[doc]) syncAutoFields(doc);
+      syncConditionalUI();
+      renderDoc();
+      return;
+    }
+    if (t.dataset.check) {
+      saveLS('c_' + t.dataset.check, t.checked ? '1' : '');
+      syncConditionalUI();
+      renderDoc();
+    }
+  }
+
+  /* ---------- sample ---------- */
+  function sampleFor(doc) {
+    var today = CPB.todayStr();
+    var checks = {};
+    if (doc === 'r') {
+      var rDefs = (CPB.R_BY_ID.dui).prevent;
+      CPB.R_PREVENTIONS.forEach(function (it) { checks['r.prev.' + it.id] = rDefs.indexOf(it.id) >= 0; });
+      return {
+        preset: 'dui',
+        fields: {
+          'r.docType': 'police',
+          'r.org': '부산연제경찰서',
+          'r.caseNo': '2026-형제-12345',
+          'r.charge': '도로교통법위반(음주운전)',
+          'r.name': '홍길동',
+          'r.birth': '1985-03-15',
+          'r.regno': '850315-1234567',
+          'r.phone': '010-0000-0000',
+          'r.job': '회사원',
+          'r.addr': '부산광역시 연제구 중앙대로 1000, 101동 1203호',
+          'r.occDate': CPB.addDays(today, -20),
+          'r.extra2': '0.092%',
+          'r.extra': '친구들과 술을 마신 뒤 대리운전을 부르지 않고 차량을 운전하여 단속에 적발되었습니다',
+          'r.recovery': 'trying',
+          'r.recoveryDetail': '피해자에게 진심으로 사죄드리기 위하여 연락을 취하고 있습니다',
+          'r.family': '홀로 계신 어머니와 어린 아이를 부양하고 있습니다',
+          'r.date': today
+        },
+        checks: checks
+      };
+    }
+    if (doc === 't') {
+      CPB.T_CIRCUM.forEach(function (it) { checks['t.circ.' + it.id] = ['first', 'family', 'repent', 'recover'].indexOf(it.id) >= 0; });
+      return {
+        preset: 'family',
+        fields: {
+          't.docType': 'court',
+          't.org': '부산지방법원',
+          't.caseNo': '2026-고단-12345',
+          't.charge': '폭행·상해',
+          't.targetName': '김철수',
+          't.name': '김영희',
+          't.relation': '모(母)',
+          't.birth': '1962-05-20',
+          't.job': '주부',
+          't.phone': '010-1111-2222',
+          't.addr': '부산광역시 해운대구 센텀로 200, 202동 504호',
+          't.circumDetail': '이번 일로 어머니께서 큰 충격을 받으시고 건강이 나빠지셨습니다',
+          't.date': today
+        },
+        checks: checks
+      };
+    }
+    CPB.E_ATTITUDE.forEach(function (it) { checks['e.att.' + it.id] = CPB.E_DEFAULT_ATTITUDE.indexOf(it.id) >= 0; });
+    return {
+      preset: 'fraud',
+      fields: {
+        'e.docType': 'court',
+        'e.org': '부산지방법원',
+        'e.caseNo': '2026-고단-45678',
+        'e.charge': '사기',
+        'e.who': 'victim',
+        'e.name': '이영희',
+        'e.victimName': '',
+        'e.relation': '',
+        'e.birth': '1990-08-10',
+        'e.phone': '010-3333-4444',
+        'e.addr': '부산광역시 수영구 광안해변로 100, 303동 402호',
+        'e.offender': '박민수',
+        'e.offRelation': '지인',
+        'e.occDate': CPB.addDays(today, -120),
+        'e.harm': '3,000만 원',
+        'e.circum': '지인으로 믿었던 가해자에게 투자금 명목으로 3,000만 원을 건넸으나 모두 편취당했습니다',
+        'e.extra': '사건 이후에도 가해자는 연락을 피하며 피해 회복을 위한 노력을 하지 않고 있습니다',
+        'e.date': today
+      },
+      checks: checks
+    };
+  }
+
+  function applySample() {
+    var doc = state.doc;
+    var s = sampleFor(doc);
+    if (!s) return;
+    state.preset[doc] = s.preset;
+    saveLS('preset_' + doc, s.preset);
+    AUTO_FIELDS[doc].forEach(function (name) { state.dirty[name] = false; saveLS('dirty_' + name, ''); });
+    Object.keys(s.fields).forEach(function (k) { setField(k, s.fields[k]); });
+    Object.keys(s.checks).forEach(function (k) { setCheck(k, !!s.checks[k]); });
+    syncAutoFields(doc);
+    syncConditionalUI();
+    renderDoc();
+    if (!isWide()) {
+      setView('doc', { scroll: true });
+      showToast(DOC_LABEL[doc] + ' 예시를 채웠습니다');
+    } else {
+      showToast(DOC_LABEL[doc] + ' 예시를 채웠습니다. 미리보기를 확인하세요');
+    }
+  }
+
+  /* ---------- reset (two-tap) ---------- */
+  var resetTimer = null;
+  function doReset() {
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PFX) === 0) keys.push(k);
+      }
+      keys.forEach(function (key) { localStorage.removeItem(key); });
+      var skeys = [];
+      for (var j = 0; j < sessionStorage.length; j++) {
+        var sk = sessionStorage.key(j);
+        if (sk && sk.indexOf(PFX) === 0) skeys.push(sk);
+      }
+      skeys.forEach(function (key) { sessionStorage.removeItem(key); });
+    } catch (e) {}
+    var seen = {};
+    allFields().forEach(function (el) {
+      var name = el.dataset.field;
+      if (seen[name]) return;
+      seen[name] = true;
+      if (el.type === 'radio') {
+        fieldEls(name).forEach(function (r) { r.checked = r.defaultChecked; });
+      } else {
+        el.value = '';
+      }
+    });
+    allChecks().forEach(function (el) { el.checked = !!checkDefaults[el.dataset.check]; });
+    state.preset = { r: DEFAULT_PRESET.r, t: DEFAULT_PRESET.t, e: DEFAULT_PRESET.e };
+    state.dirty = {};
+    DOC_ORDER.forEach(function (doc) {
+      if (doc === 'r' || doc === 'e') {
+        var c = defaultChargeOf(doc);
+        if (c) setField(doc + '.charge', c);
+      }
+      setField(doc + '.date', CPB.todayStr());
+      syncAutoFields(doc);
+    });
+    syncConditionalUI();
+    renderDoc();
+    setDoc('r');
+    setView('form', { scroll: false });
+    if (!isWide() && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+    showToast('입력 내용을 초기화했습니다');
+  }
+
+  /* ---------- toast, copy, print ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  var copyTimer = null;
+  function flashCopied() {
+    var btn = $('btn-copy');
+    if (btn) btn.textContent = '복사 완료';
+    var bottom = $('btn-bottom');
+    if (bottom && state.view === 'doc') bottom.textContent = '복사 완료';
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () {
+      if (btn) btn.textContent = '전문 복사';
+      updateBottomBar();
+    }, 1800);
+  }
+  function copyDocument() {
+    var text = CPB.buildText(currentModel());
+    function done() { flashCopied(); showToast('전문이 복사되었습니다. 문서 프로그램에 붙여 넣어 보세요'); }
+    function fail() { showToast('문서를 길게 눌러 복사하거나 텍스트(.txt) 저장을 이용해 주세요'); }
+    if (legacyCopy(text)) done();
+    else fail();
+  }
+
+  function populatePrintSheet() {
+    var sheet = $('printSheet');
+    if (!sheet) return;
+    sheet.innerHTML = CPB.renderPaperHTML(currentModel());
+  }
+  function printDocument() {
+    populatePrintSheet();
+    showToast("인쇄 창에서 대상을 'PDF로 저장'으로 선택하세요");
+    if (typeof window.print === 'function') window.print();
+  }
+
+  /* ---------- tabs & view ---------- */
+  function setDoc(id) {
+    if (DOC_ORDER.indexOf(id) < 0) return;
+    state.doc = id;
+    saveSS('doc', id);
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-tab'), function (b) {
+      b.setAttribute('aria-selected', b.dataset.doc === id ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-form'), function (p) {
+      p.hidden = p.dataset.doc !== id;
+    });
+    syncConditionalUI();
+    renderDoc();
+    updateBottomBar();
+  }
+
+  function updateBottomBar() {
+    var main = $('btn-bottom'), back = $('btn-bottom-back');
+    if (!main) return;
+    if (state.view === 'doc') {
+      main.textContent = '전문 복사';
+      if (back) back.hidden = false;
+    } else {
+      main.textContent = '완성본 미리보기';
+      if (back) back.hidden = true;
+    }
+  }
+
+  function setView(view, opts) {
+    opts = opts || {};
+    state.view = view === 'doc' ? 'doc' : 'form';
+    document.body.classList.toggle('view-doc', state.view === 'doc');
+    document.body.classList.toggle('view-form', state.view === 'form');
+    Array.prototype.forEach.call(document.querySelectorAll('.view-btn'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.view === state.view ? 'true' : 'false');
+    });
+    saveSS('view', state.view);
+    updateBottomBar();
+    if (opts.scroll !== false && !isWide() && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    buildPresetTiles();
+    buildPreventList();
+    buildCircumList();
+    buildAttitudeList();
+
+    var savedDoc = loadSS('doc', 'r');
+    state.doc = DOC_ORDER.indexOf(savedDoc) >= 0 ? savedDoc : 'r';
+    state.view = loadSS('view', 'form') === 'doc' ? 'doc' : 'form';
+    DOC_ORDER.forEach(function (doc) {
+      var sp = loadLS('preset_' + doc, '');
+      var byId = doc === 'r' ? CPB.R_BY_ID : doc === 't' ? CPB.T_BY_ID : CPB.E_BY_ID;
+      state.preset[doc] = byId[sp] ? sp : DEFAULT_PRESET[doc];
+    });
+
+    allChecks().forEach(function (el) { checkDefaults[el.dataset.check] = !!el.checked; });
+
+    var seen = {};
+    allFields().forEach(function (el) {
+      var name = el.dataset.field;
+      if (seen[name]) return;
+      seen[name] = true;
+      var saved = loadLS('f_' + name, null);
+      if (saved !== null) setFieldDOM(name, saved);
+    });
+    allChecks().forEach(function (el) {
+      var saved = loadLS('c_' + el.dataset.check, null);
+      if (saved !== null) el.checked = saved === '1';
+    });
+    AUTO_ALL.forEach(function (name) { state.dirty[name] = loadLS('dirty_' + name, '') === '1'; });
+
+    DOC_ORDER.forEach(function (doc) {
+      var dateName = doc + '.date';
+      if (!CPB.trimStr(fieldValue(dateName))) setField(dateName, CPB.todayStr());
+      if (doc === 'r' || doc === 'e') {
+        var chargeName = doc + '.charge';
+        if (!CPB.trimStr(fieldValue(chargeName))) {
+          var c = defaultChargeOf(doc);
+          if (c) setField(chargeName, c);
+        }
+      }
+      syncAutoFields(doc);
+    });
+
+    document.addEventListener('input', onFieldEvent);
+    document.addEventListener('change', onFieldEvent);
+
+    DOC_ORDER.forEach(function (doc) {
+      var box = $('preset-' + doc);
+      if (!box) return;
+      box.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-preset]') : null;
+        if (b) applyPreset(doc, b.dataset.preset);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-refill]'), function (b) {
+      b.addEventListener('click', function () { refillField(b.dataset.refill); });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-tab'), function (b) {
+      b.addEventListener('click', function () { setDoc(b.dataset.doc); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.view-btn'), function (b) {
+      b.addEventListener('click', function () { setView(b.dataset.view, { scroll: false }); });
+    });
+
+    var resetBtn = $('btn-reset');
+    resetBtn.addEventListener('click', function () {
+      if (resetBtn.dataset.armed === '1') {
+        clearTimeout(resetTimer);
+        resetBtn.dataset.armed = '';
+        resetBtn.textContent = '초기화';
+        resetBtn.classList.remove('armed');
+        doReset();
+      } else {
+        resetBtn.dataset.armed = '1';
+        resetBtn.textContent = '초기화할까요?';
+        resetBtn.classList.add('armed');
+        resetTimer = setTimeout(function () {
+          resetBtn.dataset.armed = '';
+          resetBtn.textContent = '초기화';
+          resetBtn.classList.remove('armed');
+        }, 3200);
+      }
+    });
+
+    $('btn-example').addEventListener('click', applySample);
+    $('btn-copy').addEventListener('click', copyDocument);
+    $('btn-print').addEventListener('click', printDocument);
+    var txtBtn = $('btn-txt');
+    if (txtBtn) txtBtn.addEventListener('click', function () { showToast('텍스트(.txt) 파일 저장을 시작했습니다'); });
+    var docBtn = $('btn-doc');
+    if (docBtn) docBtn.addEventListener('click', function () { showToast('Word(.doc) 문서 저장을 시작했습니다'); });
+
+    $('btn-bottom').addEventListener('click', function () {
+      if (state.view === 'form') setView('doc', { scroll: true });
+      else copyDocument();
+    });
+    $('btn-bottom-back').addEventListener('click', function () { setView('form', { scroll: true }); });
+
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeprint', populatePrintSheet);
+    }
+
+    setDoc(state.doc);
+    setView(state.view, { scroll: false });
+    syncConditionalUI();
+    renderDoc();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

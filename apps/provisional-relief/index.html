@@ -1,0 +1,2960 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>가압류·가처분 신청서 작성기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --track: #C9CFD7;
+    --amber: #8A5A00;
+    --warn-bg: #FFF4DC;
+    --red: #B93327;
+    --green: #1E6B3A;
+    --rule: #E4E7EC;
+    --r-card: 20px;
+    --r-part: 12px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --track: #363A43;
+      --amber: #E7B45C;
+      --warn-bg: #3A2E16;
+      --red: #F08A7E;
+      --green: #7CCB95;
+      --rule: rgb(255 255 255 / .13);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out, opacity .15s ease-out;
+  }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { cursor: default; }
+  button:focus-visible, a:focus-visible, .seg-opt input:focus-visible + span { outline: 2px solid var(--key); outline-offset: 2px; }
+  a { color: inherit; }
+
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px 16px 20px; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; margin-bottom: 12px; }
+  .brand { flex: 1 1 200px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; text-wrap: balance; }
+  .brand .sub { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
+  .top-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .btn-quiet { height: 44px; padding: 0 14px; border-radius: var(--r-part); background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .btn-quiet.armed { background: var(--key); color: var(--on-key); }
+  .btn-key-sm { height: 44px; padding: 0 14px; border-radius: var(--r-part); background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+  /* ---------- top tabs ---------- */
+  .doc-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 24px; background: var(--card); margin-bottom: 14px; max-width: 660px; }
+  .doc-tab { height: 46px; min-width: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; color: var(--quiet); white-space: nowrap; letter-spacing: -.01em; padding: 0 4px; }
+  .doc-tab[aria-selected="true"] { background: var(--key); color: var(--on-key); }
+  @media (min-width: 520px) {
+    .doc-tab { font-size: 14px; }
+  }
+
+  /* ---------- panels ---------- */
+  .tab-panel { min-width: 0; }
+  .panel { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--card); border-radius: var(--r-card); padding: 16px; min-width: 0; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; text-wrap: balance; }
+  .card-sub { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.55; color: var(--quiet); }
+  .card-title .opt { font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .opt { font-weight: 600; font-size: 12px; color: var(--quiet); }
+  .note { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--quiet); }
+
+  /* ---------- type tiles / chips ---------- */
+  .preset-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 560px) {
+    .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 880px) {
+    .preset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .preset-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 64px; padding: 11px 14px; border-radius: var(--r-part); background: var(--fill); text-align: left; }
+  .preset-tile[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+  .preset-name { font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
+  .preset-desc { font-size: 12px; line-height: 1.45; font-weight: 500; color: var(--quiet); }
+  .preset-tile[aria-pressed="true"] .preset-desc { color: var(--on-key); opacity: .78; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 700; color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+
+  /* ---------- checklist ---------- */
+  .checklist { display: flex; flex-direction: column; gap: 2px; }
+  .check-grid { display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 560px) {
+    .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 9px 2px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .12s ease-out; }
+  .check-item:active { transform: scale(.985); }
+  .check-item input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .check-box { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; border: 1.5px solid var(--quiet); display: grid; place-items: center; transition: background .15s ease-out, border-color .15s ease-out; }
+  .check-box::after { content: ''; width: 11px; height: 6px; margin-top: -3px; border-left: 2px solid var(--on-key); border-bottom: 2px solid var(--on-key); transform: rotate(-45deg) scale(0); transition: transform .15s ease-out; }
+  .check-item input:checked + .check-box { background: var(--key); border-color: var(--key); }
+  .check-item input:checked + .check-box::after { transform: rotate(-45deg) scale(1); }
+  .check-item input:focus-visible + .check-box { outline: 2px solid var(--key); outline-offset: 2px; }
+  .check-text { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.5; }
+  .check-desc { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; font-weight: 500; color: var(--quiet); }
+
+  .guide-progress { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--quiet); }
+  .guide-progress.done { color: var(--text); }
+
+  /* ---------- fields ---------- */
+  .fields { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 620px) {
+    .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field label, .field .field-label { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; font-size: 12.5px; font-weight: 700; color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .control { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--r-part); background: var(--fill); color: var(--text); font-size: 15px; font-weight: 500; line-height: 1.45; outline: none; -webkit-appearance: none; appearance: none; }
+  select.control { padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, var(--quiet) 50%), linear-gradient(135deg, var(--quiet) 50%, transparent 50%); background-position: calc(100% - 19px) 21px, calc(100% - 14px) 21px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+  .control::placeholder { color: var(--faint); font-weight: 400; }
+  .control:focus { box-shadow: 0 0 0 2px var(--key); }
+  textarea.control { resize: vertical; min-height: 72px; padding: 12px; font-size: 14.5px; line-height: 1.65; }
+  input[type="date"].control { height: 48px; padding: 0 12px; line-height: 1.2; }
+
+  .amount-words { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--fill); font-size: 13.5px; font-weight: 800; line-height: 1.45; color: var(--text); }
+  .amount-words.is-empty { color: var(--quiet); font-weight: 500; font-size: 12.5px; }
+
+  .needs-preview { margin: 0; padding: 11px 12px; border-radius: var(--r-part); background: var(--fill); font-size: 13px; line-height: 1.65; white-space: pre-line; font-weight: 500; }
+  .needs-preview.is-empty { color: var(--quiet); }
+
+  .subblock { margin-top: 16px; }
+
+  .warn-box { margin: 10px 0 0; padding: 11px 12px; border-radius: var(--r-part); background: var(--warn-bg); color: var(--amber); font-size: 13px; font-weight: 600; line-height: 1.55; }
+  .warn-box p { margin: 0; }
+  .warn-box p + p { margin-top: 5px; }
+
+  /* ---------- segmented ---------- */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-part); background: var(--fill); }
+  .seg-opt { position: relative; display: block; cursor: pointer; }
+  .seg-opt input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .seg-opt span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--quiet); transition: background .15s ease-out, color .15s ease-out; }
+  .seg-opt input:checked + span { background: var(--key); color: var(--on-key); }
+
+  /* ---------- summary tiles & calc list ---------- */
+  .sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .sum-tile { padding: 12px 14px; border-radius: var(--r-part); background: var(--fill); min-width: 0; }
+  .sum-tile.wide { grid-column: 1 / -1; }
+  .sum-tile.accent { background: var(--key); color: var(--on-key); }
+  .sum-label { display: block; font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+  .sum-tile.accent .sum-label { color: var(--on-key); opacity: .82; }
+  .sum-value { display: block; margin-top: 2px; font-size: 19px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; }
+  .sum-sub { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.45; color: var(--quiet); }
+  .sum-tile.accent .sum-sub { color: var(--on-key); opacity: .82; }
+  .calc-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .calc-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; line-height: 1.5; }
+  .calc-list .k { color: var(--quiet); min-width: 0; }
+  .calc-list .v { font-weight: 700; text-align: right; white-space: nowrap; }
+  .calc-list li.big .v { font-size: 15px; }
+
+  /* ---------- preview toolbar & paper ---------- */
+  .doc-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-primary { width: 100%; height: 50px; border-radius: 14px; background: var(--key); color: var(--on-key); font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-doc { height: 46px; border-radius: var(--r-part); font-size: 13.5px; font-weight: 800; }
+  .btn-secondary { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 12px; border-radius: var(--r-part); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 700; text-align: center; transition: transform .12s ease-out, background .15s ease-out; }
+  .btn-secondary:active { transform: scale(.97); }
+  .tst-toggle { margin-top: 4px; padding: 6px 12px; border-radius: var(--r-part); background: var(--card); }
+  .print-hint { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
+  .paper { background: var(--card); border-radius: var(--r-card); padding: 20px 18px; margin-top: 12px; min-width: 0; }
+  @media (min-width: 700px) {
+    .paper { padding: 28px 30px; }
+  }
+
+  /* ---------- document ---------- */
+  .doc { font-size: 13.5px; line-height: 1.75; color: var(--text); }
+  .doc p { margin: 0; }
+  .doc-title { margin: 0 0 14px; text-align: center; font-size: 21px; font-weight: 800; letter-spacing: .28em; padding-left: .28em; line-height: 1.35; }
+  .doc-caseno { margin: 0 0 14px; font-size: 12.5px; color: var(--quiet); }
+  .doc-parties { margin: 0 0 14px; }
+  .doc-party { margin: 0 0 10px; }
+  .doc-role { font-weight: 800; margin-right: 8px; }
+  .doc-pname { font-weight: 700; }
+  .doc-pdetail { font-size: 12.5px; line-height: 1.6; }
+  .doc-sec { margin: 0 0 16px; }
+  .doc-h { margin: 0 0 6px; font-size: 14px; font-weight: 800; letter-spacing: .12em; line-height: 1.45; }
+  .doc-subh { margin: 10px 0 3px; font-size: 13.5px; font-weight: 800; line-height: 1.45; }
+  .doc-line { margin: 0 0 4px; }
+  .doc-line.sub { padding-left: 10px; }
+  .doc-bizhi-h { margin: 2px 0 4px; font-weight: 800; }
+  .doc-date { margin: 18px 0 12px; text-align: center; letter-spacing: .04em; }
+  .doc-sign { margin: 0 0 6px; text-align: center; }
+  .doc-seal { color: var(--quiet); font-weight: 500; font-size: 12.5px; }
+  .doc-to { margin: 16px 0 0; text-align: center; font-weight: 800; }
+
+  .tst-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--quiet); }
+  .legal-note { margin-top: 14px; }
+
+  /* ---------- drafts ---------- */
+  .draft-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; padding: 12px; border-radius: var(--r-part); background: var(--fill); margin-top: 8px; }
+  .draft-main { flex: 1 1 160px; min-width: 0; }
+  .draft-name { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.4; word-break: break-all; }
+  .draft-meta { margin: 2px 0 0; font-size: 12px; color: var(--quiet); line-height: 1.45; }
+  .draft-cur { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--key); color: var(--on-key); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .draft-acts { display: flex; gap: 6px; flex: 0 0 auto; }
+  .btn-mini { min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--card); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .btn-mini.armed { background: var(--key); color: var(--on-key); }
+
+  /* ---------- footer ---------- */
+  .foot { margin: 4px 4px 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 1.55; color: var(--quiet); }
+  .foot p { margin: 0; }
+
+  /* ---------- bottom bar & toast ---------- */
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ground); }
+  .bottom-bar .btn-primary { flex: 1 1 auto; }
+  .btn-bottom-back { flex: 0 0 auto; height: 50px; padding: 0 16px; border-radius: 14px; font-size: 14px; font-weight: 800; background: var(--card); }
+  .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 50; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 999px; background: var(--key); color: var(--on-key); font-size: 14px; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .18s ease-out, transform .18s ease-out; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (min-width: 1000px) {
+    body { padding-bottom: 24px; }
+    .wrap { padding: 22px 24px 24px; }
+    .brand h1 { font-size: 24px; }
+    .doc-tabs { max-width: 640px; }
+    .doc-tab { font-size: 15px; cursor: pointer; }
+    .bottom-bar { display: none; }
+    .toast { bottom: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .001ms !important; }
+  }
+
+  /* ---------- print sheet (PDF 저장 / 인쇄) ---------- */
+  .print-sheet { display: none; }
+
+  @page { size: A4; margin: 18mm 18mm 16mm 18mm; }
+
+  @media print {
+    html { color-scheme: light !important; }
+    html, body { background: #FFFFFF !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      padding-bottom: 0 !important;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    body > *:not(#printSheet) { display: none !important; }
+    #printSheet {
+      display: block !important;
+      font-family: "Batang", "바탕", "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", serif;
+      font-size: 11pt;
+      font-weight: 400;
+      line-height: 1.65;
+      color: #000000;
+      text-align: left;
+    }
+    #printSheet .print-break { break-before: page; page-break-before: always; }
+    #printSheet .doc-title { margin: 0 0 7mm; text-align: center; font-size: 21pt; font-weight: 700; letter-spacing: .45em; padding-left: .45em; line-height: 1.3; }
+    #printSheet .doc-caseno { margin: 0 0 4mm; font-size: 10.5pt; color: #000000; }
+    #printSheet .doc-parties { margin: 0 0 4mm; font-size: 11pt; }
+    #printSheet .doc-party { margin: 0 0 2.5mm; }
+    #printSheet .doc-role { font-weight: 700; margin-right: 2.5mm; }
+    #printSheet .doc-pname { font-weight: 700; }
+    #printSheet .doc-pdetail { display: block; font-size: 10.5pt; }
+    #printSheet .doc-sec { margin: 0 0 3.5mm; }
+    #printSheet .doc-h { margin: 0 0 1.5mm; font-size: 12pt; font-weight: 700; letter-spacing: .12em; line-height: 1.45; break-after: avoid; page-break-after: avoid; }
+    #printSheet .doc-subh { margin: 2.5mm 0 .8mm; font-size: 11pt; font-weight: 700; line-height: 1.45; break-after: avoid; page-break-after: avoid; }
+    #printSheet .doc-line { margin: 0 0 .9mm; text-align: justify; }
+    #printSheet .doc-line.sub { padding-left: 5mm; }
+    #printSheet .doc-bizhi-h { margin: 0 0 1mm; font-weight: 700; }
+    #printSheet .doc-date { margin: 5mm 0 3mm; text-align: center; letter-spacing: .05em; }
+    #printSheet .doc-sign { margin: 0 0 2mm; text-align: center; }
+    #printSheet .doc-seal { font-size: 10pt; color: #000000; }
+    #printSheet .doc-to { margin: 5mm 0 0; text-align: center; font-size: 12pt; font-weight: 700; break-before: avoid; page-break-before: avoid; }
+  }
+</style>
+</head>
+<body class="tab-build">
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1 id="brand-title">가압류·가처분 신청서 작성기</h1>
+      <p class="sub" id="brand-sub">보전처분 신청서 초안 · 비용·담보 계산 · 첨부서류 체크리스트</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-key-sm" id="btn-example">예시 자동 채우기</button>
+      <button type="button" class="btn-quiet" id="btn-reset">초기화</button>
+    </div>
+  </header>
+
+  <nav class="doc-tabs" role="tablist" aria-label="화면 선택">
+    <button type="button" class="doc-tab" role="tab" id="tab-build" data-tab="build" aria-selected="true" aria-controls="panel-build">신청서 작성</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-preview" data-tab="preview" aria-selected="false" aria-controls="panel-preview">미리보기</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-cost" data-tab="cost" aria-selected="false" aria-controls="panel-cost">비용·담보</button>
+    <button type="button" class="doc-tab" role="tab" id="tab-docs" data-tab="docs" aria-selected="false" aria-controls="panel-docs">서류·저장</button>
+  </nav>
+
+  <!-- ===================== 1. 신청서 작성 ===================== -->
+  <div class="tab-panel" id="panel-build" role="tabpanel" aria-labelledby="tab-build">
+    <div class="panel">
+
+      <section class="card">
+        <h2 class="card-title">1. 신청 유형</h2>
+        <p class="card-sub">유형을 고르면 신청취지·신청이유·별지 서식이 자동으로 맞춰집니다. 문구는 언제든 직접 고칠 수 있습니다.</p>
+        <div class="preset-grid" id="type-tiles" role="group" aria-label="보전처분 유형"></div>
+        <div class="subblock" id="subtype-block" hidden>
+          <p class="field-label" id="subtype-label" style="margin: 0 0 8px;">세부 유형</p>
+          <div class="chips" id="subtype-chips" role="group" aria-label="세부 유형"></div>
+        </div>
+        <p class="note" id="type-note"></p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">2. 당사자 정보</h2>
+        <p class="card-sub">채권자는 돈이나 권리를 보전하려는 사람(신청인), 채무자는 그 상대방입니다. 주소는 법원의 결정서가 송달될 실제 주소를 적어 주세요.</p>
+
+        <div class="subblock" style="margin-top: 0;" id="block-c">
+          <p class="field-label" style="margin: 0 0 8px;">채권자 (신청인)</p>
+          <div class="seg" role="radiogroup" aria-label="채권자 구분">
+            <label class="seg-opt"><input type="radio" name="c.type" data-field="c.type" value="person" checked><span>개인</span></label>
+            <label class="seg-opt"><input type="radio" name="c.type" data-field="c.type" value="corp"><span>법인 · 사업자</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field">
+              <label for="f-c-name" id="lbl-c-name">성명</label>
+              <input class="control" id="f-c-name" data-field="c.name" type="text" autocomplete="off" placeholder="예: 홍길동">
+            </div>
+            <div class="field" id="c-rep-field" hidden>
+              <label for="f-c-rep">대표자 성명</label>
+              <input class="control" id="f-c-rep" data-field="c.rep" type="text" autocomplete="off" placeholder="예: 홍길동">
+            </div>
+            <div class="field">
+              <label for="f-c-regno"><span id="lbl-c-regno">주민등록번호</span> <span class="opt">(선택)</span></label>
+              <input class="control" id="f-c-regno" data-field="c.regno" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 800101-1234567">
+            </div>
+            <div class="field">
+              <label for="f-c-phone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-c-phone" data-field="c.phone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 010-0000-0000">
+            </div>
+            <div class="field span-2">
+              <label for="f-c-addr">주소</label>
+              <input class="control" id="f-c-addr" data-field="c.addr" type="text" autocomplete="off" placeholder="예: 부산광역시 해운대구 예시로 100, 101동 1203호">
+            </div>
+          </div>
+        </div>
+
+        <div class="subblock" id="block-d">
+          <p class="field-label" style="margin: 0 0 8px;">채무자 (피신청인)</p>
+          <div class="seg" role="radiogroup" aria-label="채무자 구분">
+            <label class="seg-opt"><input type="radio" name="d.type" data-field="d.type" value="person" checked><span>개인</span></label>
+            <label class="seg-opt"><input type="radio" name="d.type" data-field="d.type" value="corp"><span>법인 · 사업자</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field">
+              <label for="f-d-name" id="lbl-d-name">성명</label>
+              <input class="control" id="f-d-name" data-field="d.name" type="text" autocomplete="off" placeholder="예: 김철수">
+            </div>
+            <div class="field" id="d-rep-field" hidden>
+              <label for="f-d-rep">대표자 성명</label>
+              <input class="control" id="f-d-rep" data-field="d.rep" type="text" autocomplete="off" placeholder="예: 김철수">
+            </div>
+            <div class="field">
+              <label for="f-d-regno"><span id="lbl-d-regno">주민등록번호</span> <span class="opt">(선택)</span></label>
+              <input class="control" id="f-d-regno" data-field="d.regno" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 850505-2345678">
+            </div>
+            <div class="field">
+              <label for="f-d-phone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-d-phone" data-field="d.phone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 010-1111-1111">
+            </div>
+            <div class="field span-2">
+              <label for="f-d-addr">주소</label>
+              <input class="control" id="f-d-addr" data-field="d.addr" type="text" autocomplete="off" placeholder="예: 부산광역시 연제구 샘플길 200, 202동 504호">
+            </div>
+          </div>
+        </div>
+
+        <div class="subblock" id="third-block" hidden>
+          <p class="field-label" style="margin: 0 0 8px;">제3채무자 (채권 가압류 시 — 은행 · 임대인 · 회사 등)</p>
+          <div class="seg" role="radiogroup" aria-label="제3채무자 구분">
+            <label class="seg-opt"><input type="radio" name="t.type" data-field="t.type" value="person"><span>개인</span></label>
+            <label class="seg-opt"><input type="radio" name="t.type" data-field="t.type" value="corp" checked><span>법인 · 사업자</span></label>
+          </div>
+          <div class="fields two" style="margin-top: 12px;">
+            <div class="field">
+              <label for="f-t-name" id="lbl-t-name">상호(법인명)</label>
+              <input class="control" id="f-t-name" data-field="t.name" type="text" autocomplete="off" placeholder="예: 주식회사 예시은행 부산지점">
+            </div>
+            <div class="field" id="t-rep-field">
+              <label for="f-t-rep">대표자 성명</label>
+              <input class="control" id="f-t-rep" data-field="t.rep" type="text" autocomplete="off" placeholder="예: 박영희">
+            </div>
+            <div class="field">
+              <label for="f-t-regno"><span id="lbl-t-regno">법인등록번호</span> <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-regno" data-field="t.regno" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 123456-7890123">
+            </div>
+            <div class="field">
+              <label for="f-t-phone">연락처 <span class="opt">(선택)</span></label>
+              <input class="control" id="f-t-phone" data-field="t.phone" type="text" inputmode="tel" autocomplete="off" placeholder="예: 051-000-0000">
+            </div>
+            <div class="field span-2">
+              <label for="f-t-addr">주소</label>
+              <input class="control" id="f-t-addr" data-field="t.addr" type="text" autocomplete="off" placeholder="예: 부산광역시 중구 예시대로 10">
+            </div>
+          </div>
+        </div>
+        <p class="note">주민등록번호·법인등록번호는 선택 입력입니다. 비워 두면 문서에 자리표시(○○○)로만 표시되며, 전자소송 입력 화면이나 법원의 보정명령에 따라 보완할 수 있습니다.</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">3. 청구금액 · 피보전권리 요지</h2>
+        <p class="card-sub">금액은 인지·담보·등록면허세 계산에도 함께 쓰입니다. 이혼·재산분할·위자료를 피보전권리로 하는 경우에는 아래 빠른 선택 칩을 고르면 요지·보전의 필요성·소명자료가 함께 맞춰집니다.</p>
+        <div class="field">
+          <label for="f-amount" id="lbl-amount">청구채권 금액</label>
+          <input class="control" id="f-amount" data-field="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 30000000">
+          <p class="amount-words is-empty" id="amount-words" aria-live="polite">금액을 입력하면 한글 금액이 자동으로 표시됩니다.</p>
+          <p class="note" id="amount-help" style="margin-top: 0;" hidden></p>
+        </div>
+        <div class="subblock" id="basis-field">
+          <p class="field-label" style="margin: 0 0 8px;">피보전권리 빠른 선택 <span class="opt">(이혼·재산분할·위자료)</span></p>
+          <div class="chips" id="claim-basis-chips" role="group" aria-label="피보전권리 빠른 선택"></div>
+          <p class="note" id="basis-note" style="margin-top: 8px;"></p>
+          <div class="warn-box" id="basis-court-note" hidden></div>
+        </div>
+        <div class="field" style="margin-top: 14px;">
+          <div class="field-head">
+            <label for="f-predicate">피보전권리 요지</label>
+            <button type="button" class="link-btn" id="btn-refill-predicate">기본 문구로 다시 채우기</button>
+          </div>
+          <textarea class="control" id="f-predicate" data-field="predicate" rows="4" placeholder="유형을 고르면 피보전권리 요지 기본 문구가 채워집니다."></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">4. 보전의 필요성 <span class="opt">(체크 시 문구 자동 조합)</span></h2>
+        <p class="card-sub">해당하는 사유를 체크하면 법원 실무 문구가 「신청이유」의 보전의 필요성란에 자동으로 조합됩니다.</p>
+        <div class="checklist" id="needs-list"></div>
+        <div class="subblock">
+          <p class="field-label" style="margin: 0 0 6px;">자동 조합되는 문구</p>
+          <p class="needs-preview is-empty" id="needs-preview" aria-live="polite">체크한 항목이 없으면 기본 문구가 사용됩니다.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">5. 신청취지 · 별지 목록 <span class="opt">(자동 생성 · 수정 가능)</span></h2>
+        <p class="card-sub">유형과 세부 유형에 맞는 표준 문구가 채워집니다. 직접 고치면 그때부터는 자동으로 덮어쓰지 않습니다.</p>
+        <div class="field">
+          <div class="field-head">
+            <label for="f-claimOrder">신청취지</label>
+            <button type="button" class="link-btn" id="btn-refill-order">기본 문구로 다시 채우기</button>
+          </div>
+          <textarea class="control" id="f-claimOrder" data-field="claimOrder" rows="4"></textarea>
+        </div>
+        <div class="field" id="bizhi-field" style="margin-top: 14px;">
+          <div class="field-head">
+            <label for="f-bizhi" id="lbl-bizhi">별지 — 부동산의 표시</label>
+            <button type="button" class="link-btn" id="btn-refill-bizhi">기본 서식으로 채우기</button>
+          </div>
+          <textarea class="control" id="f-bizhi" data-field="bizhi" rows="4"></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">6. 관할 법원 · 작성일</h2>
+        <p class="card-sub">가압류는 가압류할 물건이 있는 곳(부동산 소재지, 채권가압류는 제3채무자의 주소지)을 관할하는 지방법원이나 본안 관할 법원에 냅니다(민사집행법 제278조). 가사 사전처분은 본안이 계속 중인 가정법원(조정기관)에 냅니다(가사소송법 제62조).</p>
+        <div class="fields two">
+          <div class="field">
+            <label for="f-court">관할 법원</label>
+            <select class="control" id="f-court" data-field="court"></select>
+          </div>
+          <div class="field" id="court-custom-field" hidden>
+            <label for="f-courtCustom">법원명 직접 입력</label>
+            <input class="control" id="f-courtCustom" data-field="courtCustom" type="text" autocomplete="off" placeholder="예: 부산지방법원">
+          </div>
+          <div class="field">
+            <label for="f-caseNo">본안 사건번호 <span class="opt">(선택 · 가사 사전처분은 권장)</span></label>
+            <input class="control" id="f-caseNo" data-field="caseNo" type="text" autocomplete="off" placeholder="예: 2026드합00000">
+          </div>
+          <div class="field">
+            <label for="f-date">작성일</label>
+            <input class="control" id="f-date" data-field="date" type="date">
+          </div>
+        </div>
+      </section>
+
+      <div class="foot">
+        <p>입력한 내용은 서버로 전송되지 않으며, 이 미니앱의 저장 공간(localStorage)에만 저장됩니다. 실제 사건의 개인정보를 입력하기 전에 저장·공유 범위를 확인하세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 2. 미리보기 ===================== -->
+  <div class="tab-panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" hidden>
+    <div class="panel">
+      <div class="doc-toolbar">
+        <button type="button" class="btn-secondary" id="btn-copy">전문 복사</button>
+        <button type="button" class="btn-secondary" id="btn-print">인쇄 / PDF 저장</button>
+      </div>
+      <label class="check-item tst-toggle" id="tst-toggle-wrap" hidden>
+        <input type="checkbox" id="chk-tst">
+        <span class="check-box" aria-hidden="true"></span>
+        <span class="check-text">진술최고신청서 함께 보기
+          <span class="check-desc">채권가압류 신청 시 압류명령 발송 전에 함께 제출합니다(민사집행법 제237조).</span>
+        </span>
+      </label>
+      <p class="print-hint">인쇄 창에서 대상을 ‘PDF로 저장’으로 선택하면 A4 법원 제출 서식(바탕체)으로 저장됩니다. 아래 미리보기는 참고용 초안입니다. ‘전문 복사’가 되지 않으면 문서를 길게 눌러 선택해 복사하세요.</p>
+
+      <div class="paper" id="paper-card">
+        <div class="doc" id="previewDoc"></div>
+      </div>
+
+      <div class="paper" id="tst-card" hidden>
+        <div class="doc" id="previewTst"></div>
+        <p class="tst-note">※ 진술최고 신청은 채권가압류(압류) 신청과 동시에 하거나, 적어도 압류명령이 발송되기 전에 제출해야 합니다. 압류명령 송달 후의 진술최고 신청은 부적법입니다(민사집행법 제237조).</p>
+      </div>
+
+      <div class="warn-box legal-note" role="note">
+        <p><strong>법적 고지</strong> — 이 문서는 참고용 초안이며 법률 자문이 아닙니다. 제출 전 변호사 등 전문가의 검토와 최신 법령·인지대·송달료·담보·등기비용·관할 법원을 확인하시기 바랍니다.</p>
+        <p>보전처분이 사후에 부당한 것으로 밝혀지면 담보 제공과 손해배상 책임이 문제될 수 있으므로, 피보전권리와 보전의 필요성 소명자료를 충실히 준비하세요.</p>
+      </div>
+      <p class="note">「소명방법」과 「첨부서류」는 ‘서류·저장’ 탭 체크리스트에서 선택한 항목으로 자동 작성됩니다. 값이 비어 있는 항목은 문서에 ○○○로 표시됩니다.</p>
+    </div>
+  </div>
+
+  <!-- ===================== 3. 비용·담보 ===================== -->
+  <div class="tab-panel" id="panel-cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
+    <div class="panel">
+
+      <section class="card">
+        <h2 class="card-title">예상 비용 요약 <span class="opt">(담보 제외)</span></h2>
+        <p class="card-sub" id="cost-type-summary">현재 신청 유형: —</p>
+        <div class="sum-grid" style="margin-top: 0;">
+          <div class="sum-tile wide accent">
+            <span class="sum-label">예상 총비용 (담보 제외)</span>
+            <span class="sum-value" id="cost-total">—</span>
+            <span class="sum-sub" id="cost-total-sub">인지대 + 송달료 + 등록면허세·지방교육세 + 등기수수료</span>
+          </div>
+          <div class="sum-tile">
+            <span class="sum-label">인지대</span>
+            <span class="sum-value" id="cost-stamp">—</span>
+          </div>
+          <div class="sum-tile">
+            <span class="sum-label">송달료</span>
+            <span class="sum-value" id="cost-service">—</span>
+          </div>
+          <div class="sum-tile" id="tile-reg">
+            <span class="sum-label">등록면허세 · 지방교육세</span>
+            <span class="sum-value" id="cost-regtax">—</span>
+          </div>
+          <div class="sum-tile" id="tile-regfee">
+            <span class="sum-label">등기수수료</span>
+            <span class="sum-value" id="cost-regfee">—</span>
+          </div>
+        </div>
+        <ul class="calc-list" id="cost-breakdown" aria-live="polite"></ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">인지대</h2>
+        <p class="card-sub" id="stamp-basis">가압류·가처분 신청서에는 10,000원, 가사 사전처분 신청서에는 1,000원의 인지를 붙입니다(민사소송 등 인지법 제9조 제2항, 가사소송수수료규칙).</p>
+        <div class="fields two">
+          <div class="field">
+            <label for="f-cnt">인지 대상 신청의 수</label>
+            <input class="control" id="f-cnt" data-field="cnt" type="text" inputmode="numeric" autocomplete="off" placeholder="1">
+            <p class="note" style="margin-top: 0;">피압류 부동산·채무자·제3채무자가 여러 개이면 원칙적으로 신청마다 인지가 부과됩니다. 보통은 1건입니다.</p>
+          </div>
+          <div class="field">
+            <span class="field-label" style="display: block; margin: 0 0 6px;">전자소송 접수</span>
+            <label class="check-item">
+              <input type="checkbox" id="chk-efiling" data-check="efiling" checked>
+              <span class="check-box" aria-hidden="true"></span>
+              <span class="check-text">전자소송으로 접수 (인지액 10분의 9)
+                <span class="check-desc">민사소송 등 인지법 제16조. 끄면 서면(방문·우편) 접수 기준으로 계산합니다.</span>
+              </span>
+            </label>
+          </div>
+        </div>
+        <div class="sum-grid">
+          <div class="sum-tile wide">
+            <span class="sum-label">인지대</span>
+            <span class="sum-value" id="stamp-result">—</span>
+            <span class="sum-sub" id="stamp-detail"></span>
+          </div>
+        </div>
+        <p class="note">부동산 가처분 중 ‘임시의 지위를 정하는 가처분’은 본안 소 인지액의 1/2(상한 50만 원)을 붙입니다(같은 법 제9조 제2항 단서). 가사 사전처분 인지액은 접수 법원 안내에 따라 다를 수 있습니다.</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">송달료</h2>
+        <p class="card-sub">가압류·가처분 사건은 ‘당사자 수 × 3회분’이 예납 기준입니다(송달료규칙의 시행에 따른 업무처리요령 별표 1). 가사 사전처분(가사신청사건)도 3회분 기준입니다.</p>
+        <div class="fields two">
+          <div class="field">
+            <label for="f-parties">당사자 수</label>
+            <input class="control" id="f-parties" data-field="parties" type="text" inputmode="numeric" autocomplete="off" placeholder="2">
+          </div>
+          <div class="field">
+            <label for="f-rounds">회수 (기본 3회분)</label>
+            <input class="control" id="f-rounds" data-field="rounds" type="text" inputmode="numeric" autocomplete="off" placeholder="3">
+          </div>
+          <div class="field">
+            <label for="f-unit">1회분 단가 (원)</label>
+            <input class="control" id="f-unit" data-field="unit" type="text" inputmode="numeric" autocomplete="off" placeholder="5640">
+          </div>
+        </div>
+        <div class="sum-grid">
+          <div class="sum-tile wide">
+            <span class="sum-label">송달료</span>
+            <span class="sum-value" id="service-result">—</span>
+            <span class="sum-sub" id="service-detail"></span>
+          </div>
+        </div>
+        <p class="note">2026. 7. 1.부터 1회분 송달료는 5,640원(e-Post 적용 사건)이며, 우표를 사용하는 사건은 5,420원입니다. 채권가압류는 제3채무자를 포함해 3명이 기본값입니다. 실제 금액은 접수 법원에서 확인하세요.</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">예상 담보제공액</h2>
+        <p class="card-sub">담보제공액은 <strong>법원 재량에 따라 달라집니다</strong>. 아래는 법원 실무 기준을 참고한 범위이며, 실제 담보액은 법원의 담보제공명령에 따릅니다.</p>
+        <p class="needs-preview" id="sec-family-note" hidden>가사 사전처분은 가사소송법 제62조에 담보제공 규정이 없어 원칙적으로 담보가 필요하지 않습니다. 다만 법원이 재산처분금지 등을 명하면서 재량으로 담보를 요구할 수 있습니다.</p>
+        <div id="sec-calc">
+          <div class="fields two">
+            <div class="field">
+              <label for="f-secBase">기준 금액 <span class="opt">(비워 두면 신청서의 청구금액)</span></label>
+              <input class="control" id="f-secBase" data-field="secBase" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 30000000">
+              <p class="note" style="margin-top: 0;">부동산 가처분은 청구금액이 아니라 <strong>목적물 가액(시가)</strong> 기준으로 산정합니다.</p>
+            </div>
+            <div class="field">
+              <span class="field-label" style="display: block;">적용 기준</span>
+              <p class="needs-preview" id="sec-basis" style="margin: 0;">—</p>
+            </div>
+          </div>
+          <div class="sum-grid">
+            <div class="sum-tile wide accent">
+              <span class="sum-label">예상 담보제공액</span>
+              <span class="sum-value" id="sec-result">—</span>
+              <span class="sum-sub" id="sec-range"></span>
+            </div>
+            <div class="sum-tile">
+              <span class="sum-label">보증보험료 참고</span>
+              <span class="sum-value" id="sec-insure">—</span>
+              <span class="sum-sub">보증금액 × 0.3% (요율은 신용도에 따라 0.15~0.5% 내외)</span>
+            </div>
+            <div class="sum-tile">
+              <span class="sum-label">현금공탁 참고 상한</span>
+              <span class="sum-value" id="sec-cash">—</span>
+              <span class="sum-sub" id="sec-cash-sub"></span>
+            </div>
+          </div>
+          <p class="note" id="sec-note"></p>
+          <div class="warn-box"><p>법원 재량에 따라 달라짐 — 담보액과 담보 제공 방법(현금공탁 또는 공탁보증보험증권)은 소명 정도, 채무자의 예상 손해액 등에 따라 법원이 정합니다. 담보는 본안 승소·담보 사유 소멸 후 회수할 수 있습니다.</p></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">등록면허세 · 지방교육세 · 등기수수료</h2>
+        <p class="card-sub" id="reg-desc">부동산 가압류·가처분 등기를 마치면 채권금액의 0.2%에 해당하는 등록면허세와 그 20%의 지방교육세, 등기수수료가 발생합니다.</p>
+        <div id="reg-block">
+          <div class="fields two">
+            <div class="field">
+              <label for="f-regCount">등기할 부동산의 수</label>
+              <input class="control" id="f-regCount" data-field="regCount" type="text" inputmode="numeric" autocomplete="off" placeholder="1">
+            </div>
+          </div>
+          <div class="sum-grid">
+            <div class="sum-tile wide accent">
+              <span class="sum-label">등록면허세·지방교육세·등기수수료 합계</span>
+              <span class="sum-value" id="reg-total">—</span>
+              <span class="sum-sub" id="reg-total-sub"></span>
+            </div>
+            <div class="sum-tile">
+              <span class="sum-label">등록면허세</span>
+              <span class="sum-value" id="reg-tax">—</span>
+              <span class="sum-sub">채권금액 × 0.2% (최저 6,000원)</span>
+            </div>
+            <div class="sum-tile">
+              <span class="sum-label">지방교육세</span>
+              <span class="sum-value" id="reg-edu">—</span>
+              <span class="sum-sub">등록면허세 × 20%</span>
+            </div>
+            <div class="sum-tile wide">
+              <span class="sum-label">등기수수료</span>
+              <span class="sum-value" id="reg-fee">—</span>
+              <span class="sum-sub">가압류·가처분 등기 1개당 4,000원 (법원 촉탁)</span>
+            </div>
+          </div>
+          <p class="note">등록면허세는 「지방세법」 제28조에 따라 가압류·가처분 등기의 경우 채권금액의 0.2%이고, 산출세액이 6,000원 미만이면 6,000원입니다. 지방교육세는 등록면허세액의 20%입니다(같은 법 제151조). 등기수수료는 「등기사항증명서 등 수수료규칙」에 따라 가압류·가처분 등기 1건(부동산 1개)당 4,000원입니다. 지방세는 지자체 조례·감면 여부에 따라 달라질 수 있습니다.</p>
+        </div>
+        <p class="note" id="reg-none" hidden>이 유형은 부동산 등기가 필요하지 않아 등록면허세·등기수수료가 발생하지 않습니다.</p>
+      </section>
+
+      <div class="foot">
+        <p>모든 계산은 참고용 추정치입니다. 실제 금액은 관할 법원·등기소·지방자치단체의 확인을 거쳐 최종 결정됩니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 4. 서류·저장 ===================== -->
+  <div class="tab-panel" id="panel-docs" role="tabpanel" aria-labelledby="tab-docs" hidden>
+    <div class="panel">
+
+      <section class="card">
+        <h2 class="card-title">첨부서류 체크리스트</h2>
+        <p class="card-sub" id="chk-type-label">—</p>
+        <p class="guide-progress" id="chk-progress">0 / 0 준비됨</p>
+        <div class="checklist" id="checklist-list"></div>
+        <p class="note">체크한 소명자료는 「미리보기」의 소명방법(갑 제○호증)에, 나머지 첨부서류는 첨부서류란에 자동으로 정리됩니다. 체크 상태는 유형별로 저장됩니다.</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">작성 내역 저장</h2>
+        <p class="card-sub">지금 작성 중인 신청서에 이름을 붙여 저장해 두고, 나중에 불러와 이어서 쓸 수 있습니다. 초안은 이 미니앱의 저장 공간(localStorage)에만 저장되며 서버로 전송되지 않습니다.</p>
+        <div class="field">
+          <label for="f-draftName">초안 이름</label>
+          <input class="control" id="f-draftName" type="text" autocomplete="off" placeholder="예: 부동산 가압류 — 김철수 건">
+        </div>
+        <div class="doc-toolbar" style="margin-top: 12px;">
+          <button type="button" class="btn-primary btn-doc" id="btn-save-draft">초안 저장</button>
+          <button type="button" class="btn-secondary" id="btn-new-draft">새 초안으로 시작</button>
+        </div>
+        <p class="note" id="draft-save-note">현재 작업 중인 초안: (없음)</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">저장된 초안 <span class="opt" id="draft-count"></span></h2>
+        <div id="draft-list"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="print-sheet" id="printSheet"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="bottom-bar" id="bottomBar">
+  <button type="button" class="btn-primary" id="btn-bottom-main">신청서 미리보기</button>
+  <button type="button" class="btn-bottom-back" id="btn-bottom-sub" hidden>인쇄 / PDF</button>
+</div>
+<script>
+/* =====================================================================
+   APP_CONFIG — 상단 설정 블록 (추후 판매용 분리 대비)
+   ---------------------------------------------------------------------
+   · 판매용으로 분리할 때: mode를 'sale'로 바꾸고, sale 안의 제목·안내문·
+     예시 버튼 표시 여부를 원하는 값으로 고친 새 사본을 배포하세요.
+   · 데이터는 모두 이 브라우저 저장소(localStorage)에만 저장되고 서버로
+     전송되지 않습니다.
+   · 인지대·송달료·등록면허세·등기수수료는 2026년 12월 기준 법령·예규를
+     참고한 추정치입니다. 개정 시 fee 블록의 숫자만 고치면 됩니다.
+   ===================================================================== */
+var APP_CONFIG = {
+  id: 'provisional-relief',
+  mode: 'internal',                       // 'internal' | 'sale'
+  title: '가압류·가처분 신청서 작성기',
+  brandSub: '보전처분 신청서 초안 · 비용·담보 계산 · 첨부서류 체크리스트',
+  showExampleButton: true,                // '예시 자동 채우기' 버튼 표시
+  showLegalNotice: true,
+  prefix: 'pr.',
+  fee: {
+    stampSeizure: 10000,                  // 민사소송 등 인지법 제9조 제2항(가압류·계쟁물 가처분)
+    stampFamily: 1000,                    // 가사 사전처분 신청(가사신청사건) 인지액 참고값
+    efileFactor: 0.9,                     // 전자소송 인지액 10분의 9 (같은 법 제16조)
+    serviceUnit: 5640,                    // 2026. 7. 1. 기준 1회분 송달료 (e-Post 적용)
+    serviceUnitPost: 5420,                // e-Post 미적용(우표 사용) 1회분 단가
+    serviceRounds: 3,                     // 가압류·가처분(가사신청) 사건: 당사자 수 × 3회분
+    regTaxRatePct: 0.2,                   // 지방세법 제28조: 가압류·가처분 등기 채권금액의 0.2%
+    regTaxMin: 6000,                      // 산출세액 6,000원 미만이면 6,000원
+    eduTaxRate: 0.2,                      // 지방교육세: 등록면허세액의 20%
+    regFeePerProperty: 4000,              // 가압류·가처분 등기 수수료(부동산 1개당, 법원 촉탁)
+    insuranceRate: 0.003                  // 공탁보증보험료 참고 요율(보증금액의 0.3% 내외)
+  },
+  sale: {
+    mode: 'sale',
+    title: '가압류·가처분 신청서 작성기',
+    brandSub: '가압류·가처분 신청서 초안과 예상 비용을 한 번에',
+    showExampleButton: false,
+    showLegalNotice: true
+  }
+};
+</script>
+<script>
+/* =====================================================================
+   PR — 데이터·계산·문서 조합 (순수 로직, UI와 분리)
+   ===================================================================== */
+window.PR = (function () {
+  'use strict';
+
+  var cfg = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG) ? APP_CONFIG : { fee: {} };
+  var FEE = cfg.fee || {};
+
+  var KO_BIG = ['', '만', '억', '조'];
+  var KO_DIG = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  var KO_UNIT = ['', '십', '백', '천'];
+  var KO_ORD = ['가', '나', '다', '라', '마', '바', '사', '아', '자', '차', '카', '타', '파', '하'];
+
+  /* ---------- text helpers ---------- */
+  function escapeHTML(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function trimStr(x) { return String(x == null ? '' : x).replace(/^\s+|\s+$/g, ''); }
+  function digitsOnly(x) { return String(x == null ? '' : x).replace(/[^0-9]/g, ''); }
+  function fmtNumber(n) {
+    var s = String(Math.floor(Math.abs(Number(n) || 0)));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function toAmount(v) {
+    var d = digitsOnly(v).replace(/^0+(?=\d)/, '');
+    if (!d) return 0;
+    var n = Number(d.slice(0, 15));
+    return isFinite(n) ? Math.floor(n) : 0;
+  }
+  function koGroup(n) {
+    var s = '';
+    for (var i = 3; i >= 0; i--) {
+      var d = Math.floor(n / Math.pow(10, i)) % 10;
+      if (d) s += KO_DIG[d] + KO_UNIT[i];
+    }
+    return s;
+  }
+  function koAmount(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    if (!n) return '';
+    var parts = [];
+    var idx = 0;
+    while (n > 0 && idx < KO_BIG.length) {
+      var g = n % 10000;
+      if (g) parts.unshift(koGroup(g) + KO_BIG[idx]);
+      n = Math.floor(n / 10000);
+      idx += 1;
+    }
+    return parts.join(' ');
+  }
+  function amountWords(val) {
+    var n = toAmount(val);
+    if (!n) return '';
+    return '일금 ' + koAmount(n) + ' 원정 (₩ ' + fmtNumber(n) + '원)';
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function fmtDot(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimStr(iso));
+    if (!m) return '';
+    return Number(m[1]) + '. ' + Number(m[2]) + '. ' + Number(m[3]) + '.';
+  }
+  function koOrd(i) { return KO_ORD[i % KO_ORD.length]; }
+  function amtPhrase(amount) {
+    var a = Math.max(0, Math.floor(Number(amount) || 0));
+    return a ? '금 ' + fmtNumber(a) + '원' : '금 ○○원';
+  }
+
+  /* ---------- courts ---------- */
+  var COURTS = [
+    { group: '부산 · 울산 · 경남', items: ['부산지방법원', '부산가정법원', '부산지방법원 동부지원', '부산지방법원 서부지원', '울산지방법원', '창원지방법원'] },
+    { group: '서울', items: ['서울중앙지방법원', '서울가정법원', '서울동부지방법원', '서울서부지방법원', '서울남부지방법원', '서울북부지방법원'] },
+    { group: '그 밖의 지역', items: ['인천지방법원', '수원지방법원', '대구지방법원', '대전지방법원', '광주지방법원', '전주지방법원', '청주지방법원', '춘천지방법원', '제주지방법원'] }
+  ];
+  var COURT_DIRECT = '__direct__';
+
+  /* ---------- types ---------- */
+  var TYPES = [
+    {
+      id: 're_seizure', label: '부동산 가압류', desc: '아파트·토지·상가 — 별지 목록 포함',
+      docTitle: '부동산 가압류 신청서', feeKind: 'seizure', reg: true, third: false,
+      defaultCourt: '부산지방법원', secKey: 're_seizure', amountLabel: '청구채권 금액',
+      bizhiLabel: '부동산의 표시',
+      subtypes: [
+        { id: 'apartment', label: '아파트·집합건물' },
+        { id: 'land', label: '토지' },
+        { id: 'commercial', label: '상가·건물' }
+      ]
+    },
+    {
+      id: 'claim_seizure', label: '채권 가압류', desc: '은행 예금·임대차보증금·급여·매출채권',
+      docTitle: '채권 가압류 신청서', feeKind: 'seizure', reg: false, third: true,
+      defaultCourt: '부산지방법원', secKey: 'claim', amountLabel: '청구채권 금액',
+      bizhiLabel: '가압류할 채권의 표시',
+      subtypes: [
+        { id: 'bank_deposit', label: '은행 예금' },
+        { id: 'lease_deposit', label: '임대차보증금' },
+        { id: 'salary', label: '급여' },
+        { id: 'receivables', label: '매출채권' }
+      ]
+    },
+    {
+      id: 're_disposition', label: '부동산 처분금지 가처분', desc: '소유권이전·매매·근저당 설정 금지',
+      docTitle: '부동산 처분금지 가처분 신청서', feeKind: 'seizure', reg: true, third: false,
+      defaultCourt: '부산지방법원', secKey: 'disposition', amountLabel: '목적물 가액 (청구금액)',
+      bizhiLabel: '부동산의 표시',
+      subtypes: [
+        { id: 'ownership', label: '소유권이전등기 금지' },
+        { id: 'disposal', label: '매매·처분 금지' },
+        { id: 'mortgage', label: '근저당 설정 금지' }
+      ]
+    },
+    {
+      id: 're_possession', label: '부동산 점유이전금지 가처분', desc: '명도·인도 소송 전 점유 확보',
+      docTitle: '부동산 점유이전금지 가처분 신청서', feeKind: 'seizure', reg: true, third: false,
+      defaultCourt: '부산지방법원', secKey: 'possession', amountLabel: '목적물 가액',
+      bizhiLabel: '부동산의 표시',
+      subtypes: []
+    },
+    {
+      id: 'movable_seizure', label: '유체동산 가압류', desc: '차량·기계·재고 등 동산',
+      docTitle: '유체동산 가압류 신청서', feeKind: 'seizure', reg: false, third: false,
+      defaultCourt: '부산지방법원', secKey: 'movable', amountLabel: '청구채권 금액',
+      bizhiLabel: '가압류할 유체동산의 표시',
+      subtypes: []
+    },
+    {
+      id: 'family', label: '가사 사전처분', desc: '재산처분금지·접근금지·임시양육비·부양료',
+      docTitle: '가사 사전처분 신청서', feeKind: 'family', reg: false, third: false,
+      defaultCourt: '부산가정법원', secKey: 'family', amountLabel: '청구금액',
+      bizhiLabel: '재산 목록',
+      subtypes: [
+        { id: 'property', label: '재산처분금지' },
+        { id: 'approach', label: '접근금지' },
+        { id: 'support', label: '임시양육비·부양료' }
+      ]
+    }
+  ];
+
+  /* ---------- per-type amount labels ---------- */
+  function amountMeta(typeId, subtypeId) {
+    if (typeId === 'family') {
+      if (subtypeId === 'support') return { label: '월 양육비·부양료 금액', help: '매월 지급을 구하는 금액입니다. 신청취지와 계산에 함께 쓰입니다.', def: 800000 };
+      if (subtypeId === 'approach') return { label: '청구금액 (선택 — 비워 둘 수 있음)', help: '접근금지 사전처분은 금액을 특정하지 않아도 신청할 수 있습니다.', def: 0 };
+      return { label: '재산 가액 (선택)', help: '재산처분금지 대상 재산의 가액입니다. 모르면 비워 두어도 됩니다.', def: 500000000 };
+    }
+    var T = getType(typeId);
+    if (!T) return { label: '청구금액', help: '', def: 0 };
+    var defs = { re_seizure: 30000000, claim_seizure: 30000000, re_disposition: 350000000, re_possession: 250000000, movable_seizure: 20000000 };
+    var help = '';
+    if (typeId === 're_disposition' || typeId === 're_possession') {
+      help = '담보 계산에서는 청구금액이 아니라 목적물 가액(시가)을 기준으로 하므로, ‘비용·담보’ 탭에서 기준 금액을 확인하세요.';
+    }
+    return { label: T.amountLabel, help: help, def: defs[typeId] || 0 };
+  }
+
+  /* ---------- claim basis (피보전권리 빠른 선택: 이혼·재산분할·위자료) ---------- */
+  var BASIS_TYPES = { re_seizure: 1, claim_seizure: 1, re_disposition: 1, movable_seizure: 1 };
+  var FAMILY_BASIS_COURT = '부산가정법원';
+  var CLAIM_BASES = [
+    { id: 'general', label: '일반 민사(직접 입력/기존)', short: '일반 민사', desc: '대여금·물품대금·손해배상금 등 일반 민사 채권입니다. 피보전권리 요지는 유형별 기본 문구를 쓰거나 직접 고쳐 씁니다.' },
+    { id: 'property_div', label: '이혼 재산분할청구권', short: '재산분할청구권', family: true, desc: '혼인 중 공동으로 형성한 재산에 대한 기여도와 이혼에 따른 재산분할청구권(민법 제839조의2)을 피보전권리로 합니다. 재산 은닉·처분 우려를 보전의 필요성으로 함께 조합할 수 있습니다.' },
+    { id: 'alimony', label: '이혼 위자료청구권', short: '이혼 위자료청구권', family: true, desc: '채무자의 유책행위로 혼인이 파탄에 이른 데 대한 정신적 손해배상청구권(이혼 위자료)을 피보전권리로 합니다.' },
+    { id: 'adultery', label: '상간(부정행위) 위자료청구권', short: '상간 위자료청구권', family: true, desc: '배우자의 부정행위에 가담한 상간자(제3자)의 공동불법행위로 인한 위자료손해배상청구권을 피보전권리로 합니다. 상간자 명의 부동산 처분금지·제3채무자에 대한 채권 가압류에 맞는 문구가 채워집니다.' }
+  ];
+  function claimBasisAllowed(typeId) { return !!BASIS_TYPES[typeId]; }
+  function getClaimBasis(id) {
+    for (var i = 0; i < CLAIM_BASES.length; i++) if (CLAIM_BASES[i].id === id) return CLAIM_BASES[i];
+    return CLAIM_BASES[0];
+  }
+  function isFamilyBasis(id) { return !!getClaimBasis(id).family; }
+  function effectiveBasis(typeId, basisId) {
+    if (!claimBasisAllowed(typeId)) return 'general';
+    var b = getClaimBasis(basisId);
+    return b ? b.id : 'general';
+  }
+  function basisObj(typeId) {
+    if (typeId === 'claim_seizure') return '제3채무자에 대한 채권';
+    if (typeId === 'movable_seizure') return '별지 목록 기재 유체동산';
+    return '별지 목록 기재 부동산';
+  }
+  function basisPredicate(basisId, typeId, amount) {
+    var a = amtPhrase(amount);
+    var obj = basisObj(typeId);
+    if (basisId === 'property_div') {
+      return '신청인과 채무자는 법률상 부부로서 혼인 기간 중 부동산·예금 등 공동재산을 형성하였고, 신청인은 가사노동·자녀 양육·생계비 지출 등으로 그 형성과 유지에 상당한 기여를 하였습니다.\n' +
+        '신청인은 채무자에 대하여 이혼에 따른 재산분할청구권(「민법」 제839조의2)을 가지고 있으며, 신청인이 구하는 재산분할금은 ' + a + '입니다.\n' +
+        '채무자는 별거 및 이혼 의사 표시 직후 ' + obj + '을 처분하거나 은닉하려 하고 있으므로, 위 재산분할청구권을 피보전권리로 하는 보전처분이 필요합니다.';
+    }
+    if (basisId === 'alimony') {
+      return '신청인과 채무자는 법률상 부부로서 혼인생활을 유지하던 중, 채무자의 유책행위(부정행위·폭언·가정폭력 등)로 인하여 혼인관계가 파탄에 이르렀습니다.\n' +
+        '신청인은 채무자에 대하여 이혼으로 인한 위자료청구권(불법행위로 인한 정신적 손해배상청구권)을 가지고 있으며, 그 청구금액은 ' + a + '입니다.\n' +
+        '채무자가 위자료채무를 면탈하기 위하여 ' + obj + '을 처분하거나 은닉할 우려가 있으므로, 위 위자료청구권을 피보전권리로 하는 보전처분이 필요합니다.';
+    }
+    if (basisId === 'adultery') {
+      return '신청인의 배우자와 채무자(상간자)는 부정행위를 하여 신청인의 혼인생활을 침해하고 혼인관계를 파탄에 이르게 하였습니다.\n' +
+        '신청인은 채무자에 대하여 제3자의 공동불법행위를 원인으로 한 위자료손해배상청구권(「민법」 제750조·제751조)을 가지고 있으며, 그 청구금액은 ' + a + '입니다.\n' +
+        '채무자가 위 손해배상채무를 면탈하기 위하여 ' + obj + '을 처분하거나 은닉할 우려가 있으므로, 위 손해배상채권을 피보전권리로 하는 보전처분이 필요합니다.';
+    }
+    return '';
+  }
+
+  /* ---------- needs (보전의 필요성) ---------- */
+  var SEIZURE_NEEDS = [
+    { id: 'deny', label: '채무자가 변제를 거부하고 있음', desc: '변제기 이후 독촉에도 변제하지 않음', s: '채무자는 변제기 이후에도 채무를 변제하지 않았고, 신청인의 독촉에도 불구하고 변제를 거부하고 있습니다.' },
+    { id: 'dispose', label: '재산 처분·은닉 우려', desc: '재산을 매도·은닉하려는 정황', s: '채무자가 재산을 제3자에게 매도하거나 은닉·도피할 우려가 있습니다.' },
+    { id: 'weak', label: '채무자의 자력 악화', desc: '폐업·부도·소득 상실 등', s: '채무자는 현재 경제적 사정이 악화되어(폐업·부도·소득 상실 등) 채무를 변제할 자력이 충분하지 않습니다.' },
+    { id: 'others', label: '다른 채권자의 압류·담보권', desc: '가압류·압류·근저당 등 존재', s: '채무자의 재산에 대하여 다른 채권자들의 가압류·압류 또는 담보권 설정 등이 이루어져 있어, 신청인이 본안 판결 후에 다른 채권자에 우선하여 만족을 받기 어렵습니다.' },
+    { id: 'whereabouts', label: '주소 불명·해외 도피', desc: '연락 두절, 출국·이주 등', s: '채무자는 주소·거소가 불명하거나 해외로 출국·이주하여 국내 재산에 대한 강제집행을 피하고 있습니다.' },
+    { id: 'timebar', label: '소멸시효 완성 임박', desc: '소멸시효가 곧 완성됨', s: '청구채권의 소멸시효 완성이 임박하여 보전처분이 필요합니다.' },
+    { id: 'urgent', label: '집행 곤란 우려 (기본)', desc: '본안 판결 후 집행이 어려움', s: '이 사건 보전처분을 하지 아니하면 본안 판결을 받은 뒤에도 그 집행이 불가능하거나 매우 곤란해질 염려가 있습니다.' }
+  ];
+  var CLAIM_NEEDS = SEIZURE_NEEDS.concat([
+    { id: 'transfer', label: '채권 양도·지급 우려', desc: '제3채무자에 대한 지급·양도 우려', s: '채무자가 제3채무자에 대한 채권을 제3자에게 양도하거나 제3채무자가 채무자에게 지급할 우려가 있습니다.' }
+  ]);
+  var DISPOSITION_NEEDS = [
+    { id: 'dispose', label: '부동산 처분 시도', desc: '매도·증여·소유권이전 시도', s: '채무자는 이 사건 부동산을 제3자에게 매도·증여하거나 소유권이전등기를 경료하려고 하고 있습니다.' },
+    { id: 'mortgage', label: '근저당 설정 시도', desc: '담보물권 설정 우려', s: '채무자는 이 사건 부동산에 관하여 근저당권 등 담보물권을 설정하려고 하고 있습니다.' },
+    { id: 'others', label: '다른 채권자의 압류·담보권', desc: '가압류·압류·근저당 등 존재', s: '이 사건 부동산에는 이미 다른 채권자의 가압류·압류 또는 근저당권 등이 설정되어 있어 처분이 임박해 있습니다.' },
+    { id: 'order', label: '본안 판결 후 집행 곤란', desc: '처분되면 권리 행사가 어려움', s: '이 사건 보전처분을 하지 아니하면 본안 판결을 받은 뒤에도 그 집행이 불가능하거나 매우 곤란해질 염려가 있습니다.' },
+    { id: 'urgent', label: '급박한 처분 정황', desc: '처분 시기가 임박함', s: '채무자의 처분 행위가 임박하여 본안 판결을 기다릴 여유가 없습니다.' }
+  ];
+  var POSSESSION_NEEDS = [
+    { id: 'occupy', label: '계약 종료 후 점유 계속', desc: '임대차 종료·해지 후 미도', s: '채무자는 임대차계약이 종료되었음에도 이 사건 부동산을 계속 점유하고 있습니다.' },
+    { id: 'third', label: '점유 이전·시설 훼손 우려', desc: '제3자 점유 이전, 철거 우려', s: '채무자는 이 사건 부동산의 점유를 제3자에게 이전하거나 시설물을 철거·훼손할 우려가 있습니다.' },
+    { id: 'order', label: '본안 판결 후 집행 곤란', desc: '명도 판결 후 집행 불가 우려', s: '이 사건 보전처분을 하지 아니하면 본안에서 명도 판결을 받더라도 그 집행이 불가능하거나 매우 곤란해질 염려가 있습니다.' },
+    { id: 'urgent', label: '점유 이전 임박', desc: '점유 이전 시기가 임박함', s: '채무자의 점유 이전 행위가 임박하여 본안 판결을 기다릴 여유가 없습니다.' }
+  ];
+  var FAMILY_PROPERTY_NEEDS = [
+    { id: 'dispose', label: '재산 처분 시도', desc: '매도·증여·담보 제공 시도', s: '채무자는 별지 목록 기재 재산을 제3자에게 매도·증여하거나 담보로 제공하는 등 처분하려고 하고 있습니다.' },
+    { id: 'hide', label: '재산 은닉 우려', desc: '이혼 소송 중 재산 감소 우려', s: '채무자는 이혼 소송 진행 중에 재산을 은닉하거나 처분하여 재산분할의 대상 재산을 감소시킬 우려가 있습니다.' },
+    { id: 'source', label: '재산분할 재원 보전 필요', desc: '분할·위자료의 재원이 되는 재산', s: '별지 목록 기재 재산은 재산분할 및 위자료 지급의 재원이 되는 재산으로, 처분되면 장래의 재산분할 집행이 현저히 곤란해집니다.' }
+  ];
+  var FAMILY_APPROACH_NEEDS = [
+    { id: 'threat', label: '폭언·협박·폭행', desc: '반복적인 위협', s: '채무자는 신청인에게 폭언·협박·폭행을 반복하여 신청인의 안전이 위협받고 있습니다.' },
+    { id: 'stalk', label: '주거·직장 방문·연락', desc: '스토킹·반복 연락', s: '채무자는 신청인의 주거지·직장에 찾아와 반복적으로 연락하거나 위험한 행동을 하고 있습니다.' },
+    { id: 'child', label: '자녀 무단 데려감 우려', desc: '자녀 안전 위험', s: '채무자는 신청인과 자녀의 안전을 위협하거나 자녀를 무단으로 데려갈 우려가 있습니다.' }
+  ];
+  var FAMILY_SUPPORT_NEEDS = [
+    { id: 'nopay', label: '양육비·부양료 미지급', desc: '현재 지급하지 않음', s: '채무자는 현재 자녀의 양육비(또는 신청인의 부양료)를 지급하지 않고 있습니다.' },
+    { id: 'need', label: '생활 유지 곤란', desc: '양육비 없이는 생활이 어려움', s: '신청인과 미성년 자녀는 채무자의 양육비(부양료) 없이는 생활을 유지하기 어려운 상태입니다.' },
+    { id: 'income', label: '채무자의 지급 능력', desc: '일정한 소득이 있음', s: '채무자는 일정한 소득(급여)이 있어 양육비(부양료)를 지급할 능력이 있습니다.' }
+  ];
+  /* 이혼·재산분할·위자료 피보전권리를 고르면 일반 보전의 필요성에 아래 사유가 함께 조합된다. */
+  var DIVORCE_BASIS_NEEDS = [
+    { id: 'basis_sep_dispose', label: '별거·이혼 의사 표시 직후 처분 시도', desc: '별거·이혼 합의 직후 매도·증여·출금 시도', divorce: true, s: '채무자는 별거 및 이혼 의사 표시 직후인 최근에 이 사건 재산을 제3자에게 처분하거나 출금·인출하려는 시도를 보이고 있어, 보전처분이 없으면 재산이 현저히 감소할 우려가 있습니다.' },
+    { id: 'basis_loan', label: '대출 실행·담보권 설정 우려', desc: '추가 대출·근저당 설정 예정', divorce: true, s: '채무자는 이 사건 재산을 담보로 제공하여 추가 대출을 받거나 근저당권을 설정하려 하고 있어, 재산분할·위자료의 재원이 줄어들 우려가 있습니다.' },
+    { id: 'basis_only', label: '상대방 명의 유일 재산', desc: '분할·배상 재원이 되는 유일한 책임재산', divorce: true, s: '별지 목록 기재 재산은 채무자 명의의 유일한 재산으로서, 처분될 경우 신청인의 재산분할·위자료 청구권을 실현할 다른 책임재산이 없습니다.' },
+    { id: 'basis_long', label: '혼인 파탄 책임 다툼·장기 소송 예상', desc: '본안 장기화로 처분 위험 증가', divorce: true, s: '혼인 파탄의 책임과 위자료 액수에 관하여 당사자 사이에 다툼이 있어 본안 소송이 장기화될 것으로 예상되는바, 그 사이 채무자가 재산을 처분할 위험이 높습니다.' },
+    { id: 'basis_hide', label: '재산 은닉·예금 인출 우려', desc: '예금 인출·타인 명의 이전 우려', divorce: true, s: '채무자는 예금을 인출하거나 재산을 타인 명의로 이전하는 방법으로 재산을 은닉할 우려가 있습니다.' }
+  ];
+  var NEEDS = {
+    're_seizure': SEIZURE_NEEDS,
+    'claim_seizure': CLAIM_NEEDS,
+    're_disposition': DISPOSITION_NEEDS,
+    're_possession': POSSESSION_NEEDS,
+    'movable_seizure': SEIZURE_NEEDS,
+    'family/property': FAMILY_PROPERTY_NEEDS,
+    'family/approach': FAMILY_APPROACH_NEEDS,
+    'family/support': FAMILY_SUPPORT_NEEDS
+  };
+  var EXAMPLE_NEEDS = {
+    're_seizure': [0, 1],
+    'claim_seizure': [0, 1],
+    're_disposition': [0, 3],
+    're_possession': [0, 2],
+    'movable_seizure': [0, 1],
+    'family/property': [0, 2],
+    'family/approach': [0, 1],
+    'family/support': [0, 1]
+  };
+
+  /* ---------- checklists (첨부서류) ---------- */
+  var CHECKLISTS = {
+    re_seizure: [
+      { k: 'evi', l: '차용증·금전소비대차계약서', d: '청구채권 발생 원인을 증명하는 서류' },
+      { k: 'evi', l: '계좌이체 내역·송금 확인증', d: '금전 교부 사실' },
+      { k: 'evi', l: '문자·카카오톡 대화 내역', d: '변제 약속·독촉 내용' },
+      { k: 'evi', l: '내용증명 우편·송달 내역', d: '이행 최고 및 도달 증명' },
+      { k: 'doc', l: '부동산 등기사항전부증명서', d: '가압류 대상 부동산의 소유자·지번 확인' },
+      { k: 'doc', l: '채무자 주민등록등본(법인은 법인등기사항전부증명서)', d: '당사자·주소 특정' },
+      { k: 'doc', l: '채권자 신분증 사본(법인은 법인등기부·인감증명서)', d: '신청인 확인' },
+      { k: 'doc', l: '인지·송달료 납부 영수증', d: '접수 시 첨부' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    claim_seizure: [
+      { k: 'evi', l: '차용증·계약서 등 청구채권 발생 원인 서류', d: '청구채권의 원인 증명' },
+      { k: 'evi', l: '계좌이체 내역·세금계산서 등 거래 증빙', d: '금전 교부·거래 사실' },
+      { k: 'evi', l: '문자·카카오톡 대화 내역(변제 약속·독촉)', d: '채무 승인·독촉 내용' },
+      { k: 'evi', l: '채권 존재·액수 확인 자료(예금계좌 내역·임대차계약서·급여명세서·세금계산서 등)', d: '제3채무자에 대한 채권의 특정' },
+      { k: 'doc', l: '제3채무자 명칭·주소 확인 자료(사업자등록증·법인등기부 등)', d: '제3채무자 특정' },
+      { k: 'doc', l: '채무자 주민등록등본(법인은 법인등기사항전부증명서)', d: '당사자·주소 특정' },
+      { k: 'doc', l: '채권자 신분증 사본(법인은 법인등기부·인감증명서)', d: '신청인 확인' },
+      { k: 'doc', l: '진술최고신청서(압류명령 발송 전 제출)', d: '제3채무자 진술 최고 신청' },
+      { k: 'doc', l: '인지·송달료 납부 영수증', d: '접수 시 첨부' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    re_disposition: [
+      { k: 'evi', l: '매매·분양·증여계약서 등 소유권이전청구권 원인 서류', d: '피보전권리의 원인 증명' },
+      { k: 'evi', l: '계약금·중도금 지급 영수증·계좌이체 내역', d: '계약 이행 사실' },
+      { k: 'evi', l: '등기사항전부증명서(권리관계·가압류 현황)', d: '목적물의 권리 상태' },
+      { k: 'evi', l: '채무자의 처분 시도 정황 자료(문자·매도 공고 등)', d: '보전의 필요성 소명' },
+      { k: 'doc', l: '부동산 등기사항전부증명서', d: '목적 부동산 특정' },
+      { k: 'doc', l: '채무자 주민등록등본(법인은 법인등기사항전부증명서)', d: '당사자·주소 특정' },
+      { k: 'doc', l: '채권자 신분증 사본(법인은 법인등기부·인감증명서)', d: '신청인 확인' },
+      { k: 'doc', l: '담보제공 관련 서류(공탁서 사본 또는 공탁보증보험증권)', d: '담보제공명령을 받은 경우' },
+      { k: 'doc', l: '인지·송달료 납부 영수증', d: '접수 시 첨부' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    re_possession: [
+      { k: 'evi', l: '등기사항전부증명서(소유권 확인)', d: '신청인의 소유권 증명' },
+      { k: 'evi', l: '임대차계약서(계약 종료·만료 확인)', d: '점유 권원의 소멸' },
+      { k: 'evi', l: '내용증명·문자(임대차 해지·명도 요청)', d: '인도 청구 및 도달' },
+      { k: 'evi', l: '점유 현황 사진·자료', d: '채무자의 점유 사실' },
+      { k: 'doc', l: '부동산 등기사항전부증명서', d: '목적 부동산 특정' },
+      { k: 'doc', l: '채무자 주민등록등본', d: '당사자·주소 특정' },
+      { k: 'doc', l: '채권자 신분증 사본', d: '신청인 확인' },
+      { k: 'doc', l: '소유권 증빙(등기필증·매매계약서 등)', d: '소유권 확인' },
+      { k: 'doc', l: '인지·송달료 납부 영수증', d: '접수 시 첨부' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    movable_seizure: [
+      { k: 'evi', l: '차용증·계약서 등 청구채권 발생 원인 서류', d: '청구채권의 원인 증명' },
+      { k: 'evi', l: '계좌이체 내역·거래 증빙', d: '금전 교부·거래 사실' },
+      { k: 'evi', l: '유체동산의 소재·소유 확인 자료(사진·영수증 등)', d: '가압류 대상 특정' },
+      { k: 'doc', l: '채무자 주민등록등본(법인은 법인등기사항전부증명서)', d: '당사자·주소 특정' },
+      { k: 'doc', l: '채권자 신분증 사본(법인은 법인등기부)', d: '신청인 확인' },
+      { k: 'doc', l: '유체동산 목록·사진', d: '별지 목록과 동일한 자료' },
+      { k: 'doc', l: '인지·송달료 납부 영수증', d: '접수 시 첨부' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    family: [
+      { k: 'evi', l: '혼인관계증명서·가족관계증명서(당사자·자녀 관계)', d: '가족관계 소명' },
+      { k: 'evi', l: '주민등록등본(별거·주소 확인)', d: '당사자의 주소·별거 상태' },
+      { k: 'evi', l: '본안 사건(이혼·조정 등) 접수 확인서', d: '본안 계속 중 확인' },
+      { k: 'evi', l: '재산 관련 자료(등기사항전부증명서·예금·소득 자료)', d: '재산처분금지 사전처분' },
+      { k: 'evi', l: '소득·양육비 관련 자료(급여명세서·양육비 지출 내역)', d: '임시양육비·부양료 사전처분' },
+      { k: 'evi', l: '접근금지·위험 관련 자료(신고 접수증·진단서·문자·녹음)', d: '접근금지 사전처분' },
+      { k: 'doc', l: '신청인 신분증 사본', d: '신청인 확인' },
+      { k: 'doc', l: '본안 소장·조정신청서 사본', d: '본안 청구 내용 확인' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' },
+      { k: 'doc', l: '인지·송달료 납부 영수증', d: '접수 시 첨부' }
+    ]
+  };
+  /* 이혼·재산분할·위자료 피보전권리 선택 시 기본 첨부서류에 더해지는 가사·유책 소명자료 */
+  var BASIS_CHECKLISTS = {
+    property_div: [
+      { k: 'evi', l: '혼인관계증명서·가족관계증명서', d: '혼인관계 및 가족관계 소명' },
+      { k: 'evi', l: '주민등록등본(별거·주소 확인)', d: '별거 상태 및 당사자 주소 확인' },
+      { k: 'evi', l: '재산 형성·기여도 입증자료(등기사항전부증명서·예금·소득·가계 지출 자료)', d: '공동재산 형성 및 신청인의 기여도' },
+      { k: 'evi', l: '채무자의 처분·은닉 정황 자료(문자·계좌 내역·매도 공고 등)', d: '보전의 필요성 소명' },
+      { k: 'evi', l: '본안 사건(이혼·재산분할) 접수 확인서 또는 심판청구서 사본', d: '본안 계속 중 확인' },
+      { k: 'doc', l: '신청인 신분증 사본', d: '신청인 확인' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    alimony: [
+      { k: 'evi', l: '혼인관계증명서·가족관계증명서', d: '혼인관계 및 가족관계 소명' },
+      { k: 'evi', l: '주민등록등본(별거·주소 확인)', d: '별거 상태 및 당사자 주소 확인' },
+      { k: 'evi', l: '유책행위 입증자료(부정행위·폭언·가정폭력 관련 문자·사진·녹음·진단서 등)', d: '혼인 파탄의 유책성 소명' },
+      { k: 'evi', l: '혼인 파탄 경위·정신적 손해 자료(상담·치료 기록 등)', d: '위자료 청구권 및 손해액 소명' },
+      { k: 'evi', l: '본안 사건(이혼·위자료) 접수 확인서 또는 심판청구서 사본', d: '본안 계속 중 확인' },
+      { k: 'doc', l: '신청인 신분증 사본', d: '신청인 확인' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ],
+    adultery: [
+      { k: 'evi', l: '혼인관계증명서·가족관계증명서', d: '신청인의 혼인관계 소명' },
+      { k: 'evi', l: '주민등록등본(별거·주소 확인)', d: '별거 상태 및 당사자 주소 확인' },
+      { k: 'evi', l: '상간자의 부정행위 입증자료(문자·사진·영상·증언 등)', d: '제3자의 혼인생활 침해 사실' },
+      { k: 'evi', l: '배우자와 상간자의 공동불법행위 정황 자료(지출·여행 내역 등)', d: '공동불법행위·위자료액 소명' },
+      { k: 'evi', l: '상간자(채무자) 명의 재산 자료(등기사항전부증명서·예금·소득 자료)', d: '책임재산 및 보전 대상 특정' },
+      { k: 'evi', l: '본안 사건(이혼·위자료) 접수 확인서 또는 심판청구서 사본', d: '본안 계속 중 확인' },
+      { k: 'doc', l: '신청인 신분증 사본', d: '신청인 확인' },
+      { k: 'doc', l: '위임장·인감증명서(대리 신청 시)', d: '대리인이 신청하는 경우' }
+    ]
+  };
+  var EXAMPLE_CHECKS = {
+    re_seizure: [0, 1, 2, 4, 5, 6],
+    claim_seizure: [0, 1, 3, 4, 5, 6],
+    re_disposition: [0, 1, 4, 5, 6],
+    re_possession: [0, 1, 2, 4, 5, 6],
+    movable_seizure: [0, 1, 2, 3, 4, 5],
+    family: [0, 1, 2, 3, 6, 7]
+  };
+
+  /* ---------- 담보 기준 (법원 실무 기준 참고) ---------- */
+  var SECURITY = {
+    re_seizure: {
+      name: '부동산 가압류', baseLabel: '청구금액', pct: 10, low: 10, high: 10, cashPct: null,
+      note: '부동산 가압류는 청구금액의 1/10이 실무 기준입니다. 소명 정도에 따라 담보액의 일부를 현금공탁으로 명하고 나머지는 공탁보증보험증권으로 대체하는 경우가 많습니다.'
+    },
+    claim: {
+      name: '채권 가압류', baseLabel: '청구금액', pct: 40, low: 10, high: 40, cashPct: 20,
+      note: '채권 가압류는 실무 기준 청구금액의 2/5(40%)입니다. 법원에 따라 10~40% 범위에서 정하며, 급여·영업자 예금은 1/5 이내의 현금공탁이 포함될 수 있습니다.'
+    },
+    salary: {
+      name: '채권 가압류(급여)', baseLabel: '청구금액', pct: 20, low: 0, high: 20, cashPct: 20,
+      note: '급여채권 가압류는 무담보 또는 소액으로 명하는 경우가 많고, 담보를 명할 때는 청구금액의 1/5 이내가 일반적입니다.'
+    },
+    disposition: {
+      name: '부동산 처분금지 가처분', baseLabel: '목적물 가액', pct: 10, low: 10, high: 30, cashPct: 10,
+      note: '부동산 처분금지 가처분은 목적물 가액의 1/10이 실무 기준입니다. 법원에 따라 10~30% 범위에서 정하며, 현금공탁 또는 공탁보증보험증권으로 담보를 제공합니다.'
+    },
+    possession: {
+      name: '부동산 점유이전금지 가처분', baseLabel: '목적물 가액', pct: 5, low: 5, high: 10, cashPct: null,
+      note: '부동산 점유이전금지 가처분은 목적물 가액의 1/20(5%)이 실무 기준입니다.'
+    },
+    movable: {
+      name: '유체동산 가압류', baseLabel: '청구금액', pct: 80, low: 40, high: 80, cashPct: 40,
+      note: '유체동산 가압류는 청구금액의 4/5(80%)가 실무 기준이며, 그중 1/2 이내는 현금공탁, 나머지는 공탁보증보험증권으로 명하는 경우가 많습니다.'
+    },
+    family: {
+      name: '가사 사전처분', pct: null,
+      note: '가사 사전처분은 가사소송법 제62조에 담보제공 규정이 없어 원칙적으로 담보가 필요하지 않습니다. 다만 법원이 재량으로 담보를 요구할 수 있습니다.'
+    }
+  };
+
+  /* ---------- default texts (auto) ---------- */
+  var BIZHI = {
+    re_seizure: {
+      apartment: '1. 부산광역시 해운대구 예시로 100, 예시아파트 제101동 제1203호\n   (전유부분: 철근콘크리트조 84.97㎡)\n   (대지권: 부산광역시 해운대구 예시로 100 대 12,345㎡ 중 100,000분의 123)',
+      land: '1. 부산광역시 기장군 예시읍 예시리 산 12-3\n   임야 1,234㎡\n   (채무자 소유 지분: 1,234㎡ 중 2분의 1)',
+      commercial: '1. 부산광역시 부산진구 예시대로 200, 예시상가 제2층 제201호\n   (전유부분: 철근콘크리트조 52.30㎡)\n   (대지권: 부산광역시 부산진구 예시대로 200 대 3,456㎡ 중 100,000분의 150)'
+    },
+    claim_seizure: {
+      bank_deposit: '1. 채무자가 제3채무자에 대하여 가지는 예금채권(계좌번호: 000-000000-00-000) 중 청구금액에 이를 때까지의 금액',
+      lease_deposit: '1. 채무자가 제3채무자(임대인)에 대하여 가지는 부산광역시 해운대구 예시로 100, 예시아파트 제101동 제1203호에 관한 임대차계약(2026. ○. ○. 체결)에 기한 임대차보증금 반환채권 중 청구금액에 이를 때까지의 금액',
+      salary: '1. 채무자가 제3채무자로부터 지급받을 급여채권 중 청구금액에 이를 때까지의 금액\n   (다만, 「민사집행법」 제246조의 압류금지 부분을 제외한다)',
+      receivables: '1. 채무자가 제3채무자에 대하여 가지는 물품공급계약(2026. ○. ○. 체결)에 기한 매출채권(물품대금채권) 중 청구금액에 이를 때까지의 금액'
+    },
+    re_disposition: '1. 부산광역시 해운대구 예시로 300, 예시빌딩 제5층 제501호\n   (전유부분: 철근콘크리트조 120.50㎡)\n   (대지권: 부산광역시 해운대구 예시로 300 대 5,678㎡ 중 100,000분의 250)',
+    re_possession: '1. 부산광역시 연제구 샘플길 200, 예시주택 (건물: 철근콘크리트조 95.20㎡, 토지: 대 210㎡)\n   (점유자: 채무자)',
+    movable_seizure: '1. 채무자 소유의 유체동산\n   - 품목: ○○ 제조 기계 1대 (모델명 XX-1000, 제조번호 000000)\n   - 소재지: 부산광역시 사상구 예시공단로 50, 예시창고',
+    family: {
+      property: '1. 부산광역시 해운대구 예시로 100, 예시아파트 제101동 제1203호 (채무자 명의 2분의 1 지분)\n2. 부산광역시 연제구 샘플길 200, 예시토지 (대 330㎡)'
+    }
+  };
+
+  /* ---------- accessors ---------- */
+  function getType(id) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === id) return TYPES[i];
+    return null;
+  }
+  function getSubtype(typeId, sid) {
+    var T = getType(typeId);
+    if (!T) return null;
+    for (var i = 0; i < T.subtypes.length; i++) if (T.subtypes[i].id === sid) return T.subtypes[i];
+    return null;
+  }
+  function defaultSubtype(typeId) {
+    var T = getType(typeId);
+    return (T && T.subtypes.length) ? T.subtypes[0].id : '';
+  }
+  function needsBaseKey(typeId, subtypeId) {
+    if (typeId === 'family') return 'family/' + (subtypeId || 'property');
+    return getType(typeId) ? typeId : 're_seizure';
+  }
+  function needsKeyFor(typeId, subtypeId, basisId) {
+    var base = needsBaseKey(typeId, subtypeId);
+    var b = effectiveBasis(typeId, basisId);
+    return b === 'general' ? base : base + '+' + b;
+  }
+  function needsFor(typeId, subtypeId, basisId) {
+    var base = NEEDS[needsBaseKey(typeId, subtypeId)] || SEIZURE_NEEDS;
+    var b = effectiveBasis(typeId, basisId);
+    return b === 'general' ? base : base.concat(DIVORCE_BASIS_NEEDS);
+  }
+  function chkKeyFor(typeId, basisId) {
+    var b = effectiveBasis(typeId, basisId);
+    return b === 'general' ? typeId : typeId + '+' + b;
+  }
+  function checklistFor(typeId, basisId) {
+    var base = CHECKLISTS[typeId] || CHECKLISTS.re_seizure;
+    var b = effectiveBasis(typeId, basisId);
+    if (b === 'general' || !BASIS_CHECKLISTS[b]) return base;
+    return base.concat(BASIS_CHECKLISTS[b]);
+  }
+  function exampleNeedsFor(typeId, subtypeId, basisId) {
+    var b = effectiveBasis(typeId, basisId);
+    if (b !== 'general') {
+      var baseLen = (NEEDS[needsBaseKey(typeId, subtypeId)] || SEIZURE_NEEDS).length;
+      var exBase = ({ re_seizure: [1], claim_seizure: [1], re_disposition: [0, 1], movable_seizure: [1] })[typeId] || [];
+      return exBase.concat([baseLen, baseLen + 1, baseLen + 2, baseLen + 3]);
+    }
+    return EXAMPLE_NEEDS[needsKeyFor(typeId, subtypeId)] || [0];
+  }
+  function exampleChecksFor(typeId, basisId) {
+    var b = effectiveBasis(typeId, basisId);
+    if (b !== 'general' && BASIS_CHECKLISTS[b]) {
+      var base = CHECKLISTS[typeId] || CHECKLISTS.re_seizure;
+      var extra = BASIS_CHECKLISTS[b];
+      var out = [];
+      for (var i = 0; i < base.length; i++) {
+        var l = base[i].l;
+        if (base[i].k === 'doc' && (l.indexOf('주민등록등본') >= 0 || l.indexOf('신분증') >= 0 || l.indexOf('납부 영수증') >= 0 || l.indexOf('위임장') >= 0)) out.push(i);
+      }
+      for (var j = 0; j < extra.length; j++) if (extra[j].k === 'evi') out.push(base.length + j);
+      return out;
+    }
+    return EXAMPLE_CHECKS[typeId] || [0];
+  }
+  function defaultParties(typeId) {
+    if (typeId === 'claim_seizure') return 3;
+    if (typeId === 'family') return 1;
+    return 2;
+  }
+  function secKeyFor(typeId, subtypeId) {
+    if (typeId === 'claim_seizure' && subtypeId === 'salary') return 'salary';
+    var T = getType(typeId);
+    return T ? T.secKey : 're_seizure';
+  }
+  function bizhiVisible(typeId, subtypeId) {
+    if (typeId === 'family') return subtypeId === 'property';
+    return true;
+  }
+  function bizhiLabelFor(typeId, subtypeId) {
+    if (typeId === 'family') return '재산 목록';
+    if (typeId === 'claim_seizure') return '가압류할 채권의 표시';
+    if (typeId === 'movable_seizure') return '가압류할 유체동산의 표시';
+    return '부동산의 표시';
+  }
+  function roleNames(typeId) {
+    if (typeId === 'family') return { c: '신청인', d: '상대방 (피신청인)', t: '제3채무자' };
+    return { c: '채권자 (신청인)', d: '채무자 (피신청인)', t: '제3채무자' };
+  }
+
+  /* ---------- auto texts ---------- */
+  function autoTexts(typeId, subtypeId, amount, basisId) {
+    var a = amtPhrase(amount);
+    var out = { predicate: '', claimOrder: '', bizhi: '', bizhiVisible: bizhiVisible(typeId, subtypeId), bizhiLabel: bizhiLabelFor(typeId, subtypeId) };
+    if (typeId === 're_seizure') {
+      out.claimOrder = '1. 채무자 소유인 별지 목록 기재 부동산에 대하여 청구금액 ' + a + '의 범위 내에서 가압류를 명한다.';
+      out.predicate = '신청인은 채무자에 대하여 ' + a + '의 대여금(또는 물품대금·손해배상금) 반환채권을 가지고 있습니다.';
+      out.bizhi = (BIZHI.re_seizure[subtypeId] || BIZHI.re_seizure.apartment);
+    } else if (typeId === 'claim_seizure') {
+      out.claimOrder = '1. 채무자가 제3채무자에 대하여 가지는 별지 목록 기재 채권을 청구금액 ' + a + '의 범위 내에서 가압류한다.';
+      out.predicate = '신청인은 채무자에 대하여 ' + a + '의 대여금(또는 물품대금·손해배상금) 반환채권을 가지고 있습니다.';
+      out.bizhi = (BIZHI.claim_seizure[subtypeId] || BIZHI.claim_seizure.bank_deposit);
+    } else if (typeId === 're_disposition') {
+      if (subtypeId === 'disposal') {
+        out.claimOrder = '1. 채무자는 별지 목록 기재 부동산에 관하여 매매·증여·임대차 등 일체의 처분행위를 하여서는 아니 된다.';
+        out.predicate = '신청인은 채무자에 대하여 별지 목록 기재 부동산에 관한 소유권이전등기청구권을 가지고 있으나, 채무자가 위 부동산을 제3자에게 매도·처분하려고 하고 있습니다.';
+      } else if (subtypeId === 'mortgage') {
+        out.claimOrder = '1. 채무자는 별지 목록 기재 부동산에 관하여 근저당권을 설정하는 행위 및 그 등기절차를 밟아서는 아니 된다.';
+        out.predicate = '신청인은 채무자에 대하여 별지 목록 기재 부동산에 관한 소유권이전등기청구권을 가지고 있으나, 채무자가 위 부동산에 관하여 근저당권을 설정하려고 하고 있습니다.';
+      } else {
+        out.claimOrder = '1. 채무자는 별지 목록 기재 부동산에 관하여 제3자에게 처분하거나 소유권이전등기 절차를 밟아서는 아니 된다.';
+        out.predicate = '신청인은 채무자와 별지 목록 기재 부동산에 관하여 체결한 매매계약(또는 분양계약)에 기하여 채무자에 대하여 위 부동산에 관한 소유권이전등기청구권을 가지고 있습니다.';
+      }
+      out.bizhi = BIZHI.re_disposition;
+    } else if (typeId === 're_possession') {
+      out.claimOrder = '1. 채무자는 별지 목록 기재 부동산의 점유를 신청인에게 이전하라.';
+      out.predicate = '신청인은 별지 목록 기재 부동산의 소유자로서 채무자에게 위 부동산을 임대하였으나 임대차계약이 종료되었음에도 채무자가 점유를 계속하고 있으므로, 신청인은 채무자에 대하여 위 부동산의 인도(명도)를 구할 권리를 가지고 있습니다.';
+      out.bizhi = BIZHI.re_possession;
+    } else if (typeId === 'movable_seizure') {
+      out.claimOrder = '1. 채무자 소유인 별지 목록 기재 유체동산에 대하여 청구금액 ' + a + '의 범위 내에서 가압류를 명한다.';
+      out.predicate = '신청인은 채무자에 대하여 ' + a + '의 대여금(또는 물품대금·손해배상금) 반환채권을 가지고 있습니다.';
+      out.bizhi = BIZHI.movable_seizure;
+    } else if (typeId === 'family') {
+      if (subtypeId === 'approach') {
+        out.claimOrder = '1. 채무자는 신청인의 주거지 및 직장으로부터 각 100미터 이내의 장소에 접근하여서는 아니 된다.\n2. 채무자는 전화·문자·SNS 메시지 등 전기통신으로 신청인에게 위협적이거나 유해한 내용을 전달하여서는 아니 된다.\n3. 채무자는 신청인과 자녀의 주거지에 침입하거나 자녀를 무단으로 데려가서는 아니 된다.';
+        out.predicate = '신청인과 채무자는 현재 이혼 소송(조정)을 진행 중이며, 채무자의 반복적인 위협·접근으로 신청인의 신체와 정신의 안전이 위협받고 있습니다.';
+      } else if (subtypeId === 'support') {
+        out.claimOrder = '1. 채무자는 신청인에게 이 사건 사전처분 결정일부터 이 사건 본안 판결 확정일까지 매월 말일 미성년 자녀(또는 신청인)의 양육비·부양료 명목으로 매월 ' + a + '씩을 지급하라.';
+        out.predicate = '신청인과 채무자 사이에는 미성년 자녀가 있고 현재 이혼 및 친권·양육비 심판(소)이 계속 중이며, 채무자는 자녀의 양육비(신청인의 부양료)를 지급하지 않고 있습니다.';
+      } else {
+        out.claimOrder = '1. 채무자는 별지 목록 기재 재산에 대하여 매매·증여·담보제공·임대차 등 일체의 처분행위를 하여서는 아니 된다.\n2. 위 처분은 이 사건 본안 판결이 확정될 때까지 그 효력을 유지한다.';
+        out.predicate = '신청인과 채무자는 법률상 부부로서 현재 이 법원에 이혼 및 재산분할 심판(소)이 계속 중이고, 별지 목록 기재 재산은 부부 공동재산으로 재산분할 및 위자료의 대상이 되는 재산입니다.';
+        out.bizhi = BIZHI.family.property;
+      }
+    }
+    var basis = effectiveBasis(typeId, basisId);
+    out.basisId = basis;
+    if (basis !== 'general') out.predicate = basisPredicate(basis, typeId, amount);
+    return out;
+  }
+  function defaultPredicate(typeId, subtypeId, amount, basisId) { return autoTexts(typeId, subtypeId, amount, basisId).predicate; }
+  function defaultClaimOrder(typeId, subtypeId, amount) { return autoTexts(typeId, subtypeId, amount).claimOrder; }
+  function defaultBizhi(typeId, subtypeId) { return autoTexts(typeId, subtypeId, 0).bizhi; }
+
+  /* ---------- fee calculations ---------- */
+  function calcStamp(opt) {
+    opt = opt || {};
+    var base = opt.family ? (FEE.stampFamily || 1000) : (FEE.stampSeizure || 10000);
+    var count = Math.max(1, Math.floor(Number(opt.count) || 1));
+    var full = base * count;
+    if (opt.efiling) return Math.floor(full * (FEE.efileFactor || 0.9) / 10) * 10;
+    return full;
+  }
+  function calcService(opt) {
+    opt = opt || {};
+    var parties = Math.max(0, Math.floor(Number(opt.parties) || 0));
+    var rounds = Math.max(0, Math.floor(Number(opt.rounds) || 0));
+    var unit = Math.max(0, Math.floor(Number(opt.unit) || 0));
+    return parties * rounds * unit;
+  }
+  function calcRegistryTax(amount) {
+    var a = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!a) return null;
+    var pct = (FEE.regTaxRatePct != null ? FEE.regTaxRatePct : 0.2);
+    var won = Math.floor(a * pct / 100);          // 0.2% (원 미만 버림)
+    var raw = Math.floor(won / 10) * 10;          // 10원 미만 절사
+    var tax = raw < (FEE.regTaxMin || 6000) ? (FEE.regTaxMin || 6000) : raw;
+    var edu = Math.floor(tax * (FEE.eduTaxRate != null ? FEE.eduTaxRate : 0.2) / 10) * 10;
+    return { tax: tax, edu: edu, total: tax + edu };
+  }
+  function calcRegFee(count) {
+    var c = Math.max(1, Math.floor(Number(count) || 1));
+    return c * (FEE.regFeePerProperty || 4000);
+  }
+  function calcSecurity(typeId, subtypeId, base) {
+    var key = secKeyFor(typeId, subtypeId);
+    var s = SECURITY[key];
+    var b = Math.max(0, Math.floor(Number(base) || 0));
+    if (!s || s.pct == null) return { key: key, applicable: false, name: s ? s.name : '', note: s ? s.note : '' };
+    var baseAmount = Math.floor(b * s.pct / 100);
+    var lowAmount = Math.floor(b * s.low / 100);
+    var highAmount = Math.floor(b * s.high / 100);
+    var insure = Math.floor(baseAmount * (FEE.insuranceRate || 0.003) / 10) * 10;
+    var cash = s.cashPct ? Math.floor(baseAmount * s.cashPct / 100) : 0;
+    return {
+      key: key, applicable: true, name: s.name, baseLabel: s.baseLabel,
+      pct: s.pct, low: s.low, high: s.high, cashPct: s.cashPct, note: s.note,
+      baseAmount: baseAmount, lowAmount: lowAmount, highAmount: highAmount,
+      insure: insure, cash: cash
+    };
+  }
+
+  /* ---------- document helpers ---------- */
+  function partyInfo(p) {
+    p = p || {};
+    var kind = p.kind === 'corp' ? 'corp' : 'person';
+    var name = trimStr(p.name) || '○○○';
+    var lines = [];
+    if (kind === 'corp') {
+      if (trimStr(p.rep)) lines.push('대표자: ' + trimStr(p.rep));
+      if (trimStr(p.regno)) lines.push('법인등록번호: ' + trimStr(p.regno));
+      if (!trimStr(p.rep) && !trimStr(p.regno)) lines.push('법인등록번호: ○○○');
+    } else {
+      lines.push('주민등록번호: ' + (trimStr(p.regno) || '○○○'));
+    }
+    if (trimStr(p.addr)) lines.push('주소: ' + trimStr(p.addr));
+    if (trimStr(p.phone)) lines.push('연락처: ' + trimStr(p.phone));
+    return { kind: kind, name: name, lines: lines };
+  }
+  function partyBlockHTML(role, p) {
+    var e = escapeHTML;
+    var info = partyInfo(p);
+    var h = '<div class="doc-party"><p><span class="doc-role">' + e(role) + '</span> <span class="doc-pname">' + e(info.name) + '</span></p>';
+    for (var i = 0; i < info.lines.length; i++) h += '<p class="doc-pdetail">' + e(info.lines[i]) + '</p>';
+    return h + '</div>';
+  }
+  function linesToHTML(text) {
+    var e = escapeHTML;
+    var arr = String(text == null ? '' : text).split(/\r?\n/);
+    var out = '';
+    for (var i = 0; i < arr.length; i++) {
+      var line = arr[i].replace(/\s+$/g, '');
+      if (trimStr(line) === '') continue;
+      out += '<p class="doc-line' + (/^\s/.test(line) ? ' sub' : '') + '">' + e(trimStr(line)) + '</p>';
+    }
+    return out;
+  }
+  function needsNumbered(m) {
+    var out = [];
+    for (var i = 0; i < m.needs.length; i++) out.push(koOrd(i) + '. ' + m.needs[i]);
+    return out;
+  }
+  function eviSentence(m) {
+    if (!m.evi || !m.evi.length) return '이 사실은 별첨 소명자료에 의하여 소명됩니다.';
+    var names = [];
+    for (var i = 0; i < m.evi.length; i++) names.push('갑 제' + (i + 1) + '호증');
+    return '이 사실은 ' + names.join(', ') + '에 의하여 소명됩니다.';
+  }
+  function methodLines(m) {
+    var out = [];
+    if (m.evi && m.evi.length) {
+      for (var i = 0; i < m.evi.length; i++) out.push((i + 1) + '. 갑 제' + (i + 1) + '호증: ' + m.evi[i]);
+    } else {
+      out.push('1. 갑 제1호증: ○○○');
+    }
+    return out;
+  }
+  function attachmentLines(m) {
+    var out = [];
+    if (m.docs && m.docs.length) {
+      for (var i = 0; i < m.docs.length; i++) out.push((i + 1) + '. ' + m.docs[i]);
+    } else {
+      out.push('1. ○○○');
+    }
+    return out;
+  }
+  function basisReasonLines(m) {
+    var b = effectiveBasis(m.typeId, m.basisId);
+    var L = [];
+    if (b === 'general') return L;
+    var courtName = FAMILY_BASIS_COURT;
+    if (b === 'property_div') {
+      L.push('이 사건 피보전권리는 이혼에 따른 재산분할청구권(「민법」 제839조의2)입니다. 신청인과 채무자는 혼인 기간 중 부동산·예금 등 공동재산을 형성하였고, 신청인은 가사노동·자녀 양육·생계비 지출 등으로 그 형성과 유지에 상당한 기여를 하였습니다. 재산분할청구권은 협의상 이혼의 경우에도 인정되며, 신청인의 기여도와 혼인 기간·재산 형성 경위 등을 종합하여 분할액이 정해집니다.');
+      L.push('이혼 및 재산분할 사건은 가정법원의 전속관할에 속하므로(가사소송법 제2조), 본안 사건은 ' + courtName + '에 계속 중이거나 제기할 예정입니다. 이 사건 보전처분은 가사소송법 제62조의 사전처분 또는 「민사집행법」 제276조 이하의 가압류·가처분으로 신청하며, 별지 목록 기재 재산이 처분·은닉되면 장래의 재산분할 집행이 현저히 곤란해집니다.');
+    } else if (b === 'alimony') {
+      L.push('이 사건 피보전권리는 채무자의 유책행위로 혼인이 파탄에 이른 데 대한 이혼 위자료청구권, 즉 불법행위로 인한 정신적 손해배상청구권입니다. 채무자의 부정행위·폭언·가정폭력 등 유책행위의 내용과 정도, 혼인 기간, 당사자의 연령·경제력 등이 위자료 액수의 산정 기준이 됩니다.');
+      L.push('이혼 및 위자료 사건은 가정법원의 전속관할에 속하므로(가사소송법 제2조), 본안 사건은 ' + courtName + '에 계속 중이거나 제기할 예정입니다. 이 사건 보전처분은 가사소송법 제62조의 사전처분 또는 「민사집행법」 제276조 이하의 가압류·가처분으로 신청하며, 위자료채권은 금전채권으로서 책임재산이 처분·은닉되면 그 집행이 곤란해집니다.');
+    } else if (b === 'adultery') {
+      L.push('이 사건 피보전권리는 제3자인 상간자의 부정행위로 인한 혼인생활 침해에 대한 위자료손해배상청구권입니다. 채무자는 신청인의 배우자와 부정행위를 함으로써 신청인의 혼인생활을 침해하고 혼인관계를 파탄에 이르게 하였으므로, 배우자와 공동하여 불법행위로 인한 손해배상책임을 집니다(「민법」 제750조·제751조, 대법원 판례).');
+      L.push('이혼 및 위자료 사건은 가정법원의 전속관할에 속하므로(가사소송법 제2조), 본안 사건은 ' + courtName + '에 계속 중이거나 제기할 예정입니다. 이 사건 보전처분은 가사소송법 제62조의 사전처분 또는 「민사집행법」 제276조 이하의 가압류·가처분으로 신청하며, 신청인은 상간자인 채무자 명의의 부동산·예금채권 등 책임재산을 처분·은닉으로부터 보전하기 위하여 위 손해배상채권에 기하여 이 사건 신청을 합니다.');
+    }
+    return L;
+  }
+  function reasonLines(m) {
+    var L = [];
+    var isFamily = m.typeId === 'family';
+    if (isFamily) {
+      L.push('1. 당사자의 관계 및 사전처분의 필요성');
+      L.push(trimStr(m.predicate) || defaultPredicate(m.typeId, m.subtypeId, m.amount));
+      if (m.needs && m.needs.length) {
+        L.push('이 사건 사전처분이 필요한 사정은 다음과 같습니다.');
+        var nn = needsNumbered(m);
+        for (var i = 0; i < nn.length; i++) L.push('   ' + nn[i]);
+      } else {
+        L.push('이 사건 본안 사건을 해결하기 위하여 위와 같은 사전처분이 특히 필요합니다.');
+      }
+      L.push('2. 결어');
+      L.push('따라서 이 사건 사전처분 신청은 가사소송법 제62조에 따른 사전처분으로서 그 필요성이 인정되므로, 신청취지와 같은 결정을 구합니다.');
+    } else {
+      L.push('1. 청구채권의 존재 (피보전권리)');
+      L.push(trimStr(m.predicate) || defaultPredicate(m.typeId, m.subtypeId, m.amount, m.basisId));
+      L.push(eviSentence(m));
+      var brl = basisReasonLines(m);
+      for (var k = 0; k < brl.length; k++) L.push(brl[k]);
+      L.push('2. 보전의 필요성');
+      if (m.needs && m.needs.length) {
+        L.push('신청인이 이 사건 보전처분을 받아야 할 필요성은 다음과 같습니다.');
+        var nn2 = needsNumbered(m);
+        for (var j = 0; j < nn2.length; j++) L.push('   ' + nn2[j]);
+      } else {
+        L.push('이 사건 보전처분을 하지 아니하면 본안 판결을 받은 뒤에도 그 집행이 불가능하거나 매우 곤란해질 염려가 있으므로 보전의 필요성이 인정됩니다.');
+      }
+      L.push('3. 담보의 제공');
+      L.push('신청인은 법원이 정하는 담보를 제공할 것을 조건으로 이 사건 신청을 합니다.');
+      L.push('따라서 이 사건 신청은 피보전권리와 보전의 필요성이 모두 소명되었으므로, 신청취지와 같은 결정을 구합니다.');
+    }
+    return L;
+  }
+  function reasonHTML(m) {
+    var e = escapeHTML;
+    var isFamily = m.typeId === 'family';
+    var h = '';
+    if (isFamily) {
+      h += '<p class="doc-subh">1. 당사자의 관계 및 사전처분의 필요성</p>';
+      h += linesToHTML(trimStr(m.predicate) || defaultPredicate(m.typeId, m.subtypeId, m.amount));
+      if (m.needs && m.needs.length) {
+        h += '<p class="doc-line">이 사건 사전처분이 필요한 사정은 다음과 같습니다.</p>';
+        var nn = needsNumbered(m);
+        for (var i = 0; i < nn.length; i++) h += '<p class="doc-line sub">' + e(nn[i]) + '</p>';
+      } else {
+        h += '<p class="doc-line">이 사건 본안 사건을 해결하기 위하여 위와 같은 사전처분이 특히 필요합니다.</p>';
+      }
+      h += '<p class="doc-subh">2. 결어</p>';
+      h += '<p class="doc-line">따라서 이 사건 사전처분 신청은 가사소송법 제62조에 따른 사전처분으로서 그 필요성이 인정되므로, 신청취지와 같은 결정을 구합니다.</p>';
+    } else {
+      h += '<p class="doc-subh">1. 청구채권의 존재 (피보전권리)</p>';
+      h += linesToHTML(trimStr(m.predicate) || defaultPredicate(m.typeId, m.subtypeId, m.amount, m.basisId));
+      h += '<p class="doc-line">' + e(eviSentence(m)) + '</p>';
+      var brh = basisReasonLines(m);
+      for (var bh = 0; bh < brh.length; bh++) h += '<p class="doc-line">' + e(brh[bh]) + '</p>';
+      h += '<p class="doc-subh">2. 보전의 필요성</p>';
+      if (m.needs && m.needs.length) {
+        h += '<p class="doc-line">신청인이 이 사건 보전처분을 받아야 할 필요성은 다음과 같습니다.</p>';
+        var nn2 = needsNumbered(m);
+        for (var j = 0; j < nn2.length; j++) h += '<p class="doc-line sub">' + e(nn2[j]) + '</p>';
+      } else {
+        h += '<p class="doc-line">이 사건 보전처분을 하지 아니하면 본안 판결을 받은 뒤에도 그 집행이 불가능하거나 매우 곤란해질 염려가 있으므로 보전의 필요성이 인정됩니다.</p>';
+      }
+      h += '<p class="doc-subh">3. 담보의 제공</p>';
+      h += '<p class="doc-line">신청인은 법원이 정하는 담보를 제공할 것을 조건으로 이 사건 신청을 합니다.</p>';
+      h += '<p class="doc-line">따라서 이 사건 신청은 피보전권리와 보전의 필요성이 모두 소명되었으므로, 신청취지와 같은 결정을 구합니다.</p>';
+    }
+    return h;
+  }
+
+  function renderPaperHTML(m) {
+    var e = escapeHTML;
+    var R = roleNames(m.typeId);
+    var h = '';
+    h += '<div class="doc-title">' + e(m.docTitle) + '</div>';
+    h += '<p class="doc-caseno">사건번호: ' + e(trimStr(m.caseNo) || '(법원 기재란)') + '</p>';
+    h += '<div class="doc-parties">' + partyBlockHTML(R.c, m.creditor) + partyBlockHTML(R.d, m.debtor) + (m.type && m.type.third ? partyBlockHTML(R.t, m.third) : '') + '</div>';
+    h += '<div class="doc-sec"><p class="doc-h">신 청 취 지</p>' + linesToHTML(trimStr(m.claimOrder) || defaultClaimOrder(m.typeId, m.subtypeId, m.amount)) + '</div>';
+    h += '<div class="doc-sec"><p class="doc-h">신 청 이 유</p>' + reasonHTML(m) + '</div>';
+    h += '<div class="doc-sec"><p class="doc-h">소 명 방 법</p>';
+    methodLines(m).forEach(function (l) { h += '<p class="doc-line">' + e(l) + '</p>'; });
+    h += '</div>';
+    h += '<div class="doc-sec"><p class="doc-h">첨 부 서 류</p>';
+    attachmentLines(m).forEach(function (l) { h += '<p class="doc-line">' + e(l) + '</p>'; });
+    h += '</div>';
+    if (m.bizhiVisible && trimStr(m.bizhi)) {
+      h += '<div class="doc-sec"><p class="doc-h">별 지</p><p class="doc-bizhi-h">[별지] ' + e(m.bizhiLabel) + '</p>' + linesToHTML(trimStr(m.bizhi)) + '</div>';
+    }
+    h += '<p class="doc-date">' + e(m.dateDot || fmtDot(m.date)) + '</p>';
+    h += '<p class="doc-sign">' + e(R.c) + ' ' + e(partyInfo(m.creditor).name) + ' <span class="doc-seal">(서명 또는 인)</span></p>';
+    h += '<p class="doc-to">' + e(m.court) + ' 귀중</p>';
+    return h;
+  }
+
+  function buildText(m) {
+    var R = roleNames(m.typeId);
+    var L = [];
+    L.push(m.docTitle);
+    L.push('');
+    L.push('사건번호: ' + (trimStr(m.caseNo) || '(법원 기재란)'));
+    L.push('');
+    function partyText(role, p) {
+      var info = partyInfo(p);
+      L.push(role + ': ' + info.name);
+      for (var i = 0; i < info.lines.length; i++) L.push('  ' + info.lines[i]);
+      L.push('');
+    }
+    partyText(R.c, m.creditor);
+    partyText(R.d, m.debtor);
+    if (m.type && m.type.third) partyText(R.t, m.third);
+    L.push('신청취지');
+    L.push(trimStr(m.claimOrder) || defaultClaimOrder(m.typeId, m.subtypeId, m.amount));
+    L.push('');
+    L.push('신청이유');
+    L.push(reasonLines(m).join('\n'));
+    L.push('');
+    L.push('소명방법');
+    L.push(methodLines(m).join('\n'));
+    L.push('');
+    L.push('첨부서류');
+    L.push(attachmentLines(m).join('\n'));
+    if (m.bizhiVisible && trimStr(m.bizhi)) {
+      L.push('');
+      L.push('별지 — ' + m.bizhiLabel);
+      L.push(trimStr(m.bizhi));
+    }
+    L.push('');
+    L.push(m.dateDot || fmtDot(m.date));
+    L.push(R.c + ' ' + partyInfo(m.creditor).name + ' (서명 또는 인)');
+    L.push(m.court + ' 귀중');
+    return L.join('\n');
+  }
+
+  var TST_ITEMS = [
+    '가. 채권을 인정하는지의 여부 및 인정한다면 그 한도',
+    '나. 채권에 대하여 지급할 의사가 있는지의 여부 및 의사가 있다면 그 한도',
+    '다. 채권에 대하여 다른 사람으로부터 청구가 있는지의 여부 및 청구가 있다면 그 종류',
+    '라. 다른 채권자에게 채권을 압류당한 사실이 있는지의 여부 및 그 사실이 있다면 그 청구의 종류'
+  ];
+
+  function renderTstHTML(m) {
+    var e = escapeHTML;
+    var R = roleNames(m.typeId);
+    var h = '';
+    h += '<div class="doc-title">진술최고 신청서</div>';
+    h += '<p class="doc-caseno">사건번호: ' + e(trimStr(m.caseNo) || '(법원 기재란)') + '</p>';
+    h += '<div class="doc-parties">' + partyBlockHTML('신청인 (채권자)', m.creditor) + partyBlockHTML('피신청인 (채무자)', m.debtor) + partyBlockHTML('제3채무자', m.third) + '</div>';
+    h += '<div class="doc-sec"><p class="doc-h">신 청 취 지</p>';
+    h += '<p class="doc-line">1. 제3채무자로 하여금 압류명령을 송달받은 날부터 1주 이내에 서면으로 다음 각 사항을 진술하게 하도록 최고하여 주시기 바랍니다.</p>';
+    for (var i = 0; i < TST_ITEMS.length; i++) h += '<p class="doc-line sub">' + e(TST_ITEMS[i]) + '</p>';
+    h += '</div>';
+    h += '<div class="doc-sec"><p class="doc-h">신 청 이 유</p>';
+    h += '<p class="doc-line">신청인은 피신청인에 대한 ' + e(amtPhrase(m.amount)) + '의 청구채권을 보전하기 위하여 제3채무자에 대한 별지 목록 기재 채권에 관하여 채권가압류를 신청하면서, 「민사집행법」 제237조에 따라 제3채무자의 진술을 최고하여 주시기 바랍니다.</p>';
+    h += '<p class="doc-line">이 신청은 압류명령의 신청과 동시에 하거나 적어도 압류명령이 발송되기 전에 제출합니다.</p>';
+    h += '</div>';
+    h += '<p class="doc-date">' + e(m.dateDot || fmtDot(m.date)) + '</p>';
+    h += '<p class="doc-sign">신청인 (채권자) ' + e(partyInfo(m.creditor).name) + ' <span class="doc-seal">(서명 또는 인)</span></p>';
+    h += '<p class="doc-to">' + e(m.court) + ' 귀중</p>';
+    return h;
+  }
+
+  function buildTstText(m) {
+    var R = roleNames(m.typeId);
+    var L = [];
+    L.push('진술최고 신청서');
+    L.push('');
+    L.push('사건번호: ' + (trimStr(m.caseNo) || '(법원 기재란)'));
+    L.push('');
+    function partyText(role, p) {
+      var info = partyInfo(p);
+      L.push(role + ': ' + info.name);
+      for (var i = 0; i < info.lines.length; i++) L.push('  ' + info.lines[i]);
+      L.push('');
+    }
+    partyText('신청인 (채권자)', m.creditor);
+    partyText('피신청인 (채무자)', m.debtor);
+    partyText('제3채무자', m.third);
+    L.push('신청취지');
+    L.push('1. 제3채무자로 하여금 압류명령을 송달받은 날부터 1주 이내에 서면으로 다음 각 사항을 진술하게 하도록 최고하여 주시기 바랍니다.');
+    for (var i = 0; i < TST_ITEMS.length; i++) L.push('   ' + TST_ITEMS[i]);
+    L.push('');
+    L.push('신청이유');
+    L.push('신청인은 피신청인에 대한 ' + amtPhrase(m.amount) + '의 청구채권을 보전하기 위하여 제3채무자에 대한 별지 목록 기재 채권에 관하여 채권가압류를 신청하면서, 「민사집행법」 제237조에 따라 제3채무자의 진술을 최고하여 주시기 바랍니다.');
+    L.push('이 신청은 압류명령의 신청과 동시에 하거나 적어도 압류명령이 발송되기 전에 제출합니다.');
+    L.push('');
+    L.push(m.dateDot || fmtDot(m.date));
+    L.push('신청인 (채권자) ' + partyInfo(m.creditor).name + ' (서명 또는 인)');
+    L.push(m.court + ' 귀중');
+    return L.join('\n');
+  }
+
+  function currentConfig() {
+    var c = cfg || {};
+    var base = {
+      mode: c.mode || 'internal',
+      title: c.title || '가압류·가처분 신청서 작성기',
+      brandSub: c.brandSub || '',
+      showExampleButton: c.showExampleButton !== false,
+      showLegalNotice: c.showLegalNotice !== false
+    };
+    if (base.mode === 'sale' && c.sale) {
+      var s = c.sale;
+      if (s.title) base.title = s.title;
+      if (s.brandSub != null) base.brandSub = s.brandSub;
+      if (s.showExampleButton != null) base.showExampleButton = !!s.showExampleButton;
+      if (s.showLegalNotice != null) base.showLegalNotice = !!s.showLegalNotice;
+    }
+    return base;
+  }
+
+  return {
+    APP_CONFIG: cfg,
+    FEE: FEE,
+    COURTS: COURTS,
+    COURT_DIRECT: COURT_DIRECT,
+    TYPES: TYPES,
+    CLAIM_BASES: CLAIM_BASES,
+    FAMILY_BASIS_COURT: FAMILY_BASIS_COURT,
+    DIVORCE_BASIS_NEEDS: DIVORCE_BASIS_NEEDS,
+    BASIS_CHECKLISTS: BASIS_CHECKLISTS,
+    NEEDS: NEEDS,
+    SECURITY: SECURITY,
+    CHECKLISTS: CHECKLISTS,
+    currentConfig: currentConfig,
+    getType: getType,
+    getSubtype: getSubtype,
+    defaultSubtype: defaultSubtype,
+    claimBasisAllowed: claimBasisAllowed,
+    getClaimBasis: getClaimBasis,
+    isFamilyBasis: isFamilyBasis,
+    effectiveBasis: effectiveBasis,
+    basisPredicate: basisPredicate,
+    basisReasonLines: basisReasonLines,
+    needsKeyFor: needsKeyFor,
+    needsFor: needsFor,
+    chkKeyFor: chkKeyFor,
+    checklistFor: checklistFor,
+    exampleNeedsFor: exampleNeedsFor,
+    exampleChecksFor: exampleChecksFor,
+    defaultParties: defaultParties,
+    secKeyFor: secKeyFor,
+    bizhiVisible: bizhiVisible,
+    bizhiLabelFor: bizhiLabelFor,
+    amountMeta: amountMeta,
+    roleNames: roleNames,
+    escapeHTML: escapeHTML,
+    trimStr: trimStr,
+    digitsOnly: digitsOnly,
+    fmtNumber: fmtNumber,
+    toAmount: toAmount,
+    koAmount: koAmount,
+    amountWords: amountWords,
+    pad2: pad2,
+    todayStr: todayStr,
+    fmtDot: fmtDot,
+    koOrd: koOrd,
+    amtPhrase: amtPhrase,
+    autoTexts: autoTexts,
+    defaultPredicate: defaultPredicate,
+    defaultClaimOrder: defaultClaimOrder,
+    defaultBizhi: defaultBizhi,
+    calcStamp: calcStamp,
+    calcService: calcService,
+    calcRegistryTax: calcRegistryTax,
+    calcRegFee: calcRegFee,
+    calcSecurity: calcSecurity,
+    partyInfo: partyInfo,
+    renderPaperHTML: renderPaperHTML,
+    buildText: buildText,
+    renderTstHTML: renderTstHTML,
+    buildTstText: buildTstText
+  };
+})();
+</script>
+<script>
+/* =====================================================================
+   UI — 탭·입력·미리보기·비용 계산·초안 저장
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var PR = window.PR;
+  if (!PR) return;
+
+  var PREFIX = (PR.APP_CONFIG && PR.APP_CONFIG.prefix) || 'pr.';
+  var RADIO_DEF = { 'c.type': 'person', 'd.type': 'person', 't.type': 'corp' };
+  var NUM_FIELDS = { amount: 1, secBase: 1, cnt: 1, parties: 1, rounds: 1, unit: 1, regCount: 1 };
+  var TYPE_NOTES = {
+    re_seizure: '부동산 가압류는 등기사항전부증명서의 주소·지번·지분을 그대로 별지에 옮겨 적습니다. 별지는 현행 등기부와 일치해야 합니다.',
+    claim_seizure: '채권 가압류는 제3채무자 정보가 필요합니다. 미리보기에서 ‘진술최고신청서’를 함께 볼 수 있고, 압류명령 발송 전에 제출해야 합니다.',
+    re_disposition: '부동산 처분금지 가처분은 목적물 가액과 권리관계를 기준으로 담보액이 정해집니다. 처분 시도 정황을 충실히 소명하세요.',
+    re_possession: '점유이전금지 가처분은 명도·인도 소송 전에 사실상 점유를 확보하는 절차입니다. 임대차 종료·해지 자료가 핵심입니다.',
+    movable_seizure: '유체동산 가압류는 집행관을 통한 현장 집행이 필요하며, 실무상 담보 비율이 높은 편입니다.',
+    family: '가사 사전처분은 이혼·양육 등 본안 사건이 계속 중일 때 그 사건을 맡은 가정법원(조정기관)에 신청합니다(가사소송법 제62조).'
+  };
+  var FRACTION = { 5: '1/20', 10: '1/10', 20: '1/5', 40: '2/5', 80: '4/5' };
+
+  var state = {
+    tab: 'build',
+    typeId: 're_seizure',
+    subtypeId: 'apartment',
+    tstOn: false,
+    currentDraftId: '',
+    claimBasis: 'general',
+    auto: {}
+  };
+  var checkDefaults = {};
+  var delTimer = null;
+  var toastTimer = null;
+  var resetTimer = null;
+  var newDraftTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return PR.escapeHTML(s); }
+  function trim(s) { return PR.trimStr(s); }
+
+  /* ---------- storage ---------- */
+  function saveLS(key, val) {
+    try {
+      if (val === '' || val == null) localStorage.removeItem(PREFIX + key);
+      else localStorage.setItem(PREFIX + key, String(val));
+    } catch (e) {}
+  }
+  function loadLS(key, def) {
+    try {
+      var v = localStorage.getItem(PREFIX + key);
+      return v === null ? def : v;
+    } catch (e) { return def; }
+  }
+  function saveSS(key, val) {
+    try {
+      if (val === '' || val == null) sessionStorage.removeItem(PREFIX + key);
+      else sessionStorage.setItem(PREFIX + key, String(val));
+    } catch (e) {}
+  }
+  function loadSS(key, def) {
+    try {
+      var v = sessionStorage.getItem(PREFIX + key);
+      return v === null ? def : v;
+    } catch (e) { return def; }
+  }
+
+  /* ---------- field helpers ---------- */
+  function allFields() { return Array.prototype.slice.call(document.querySelectorAll('[data-field]')); }
+  function allChecks() { return Array.prototype.slice.call(document.querySelectorAll('[data-check]')); }
+  function fieldEls(name) { return Array.prototype.slice.call(document.querySelectorAll('[data-field="' + name + '"]')); }
+  function fieldNames() {
+    var seen = {}, out = [];
+    allFields().forEach(function (el) {
+      var n = el.dataset.field;
+      if (n && !seen[n]) { seen[n] = 1; out.push(n); }
+    });
+    return out;
+  }
+  function fieldValue(name) {
+    var els = fieldEls(name);
+    if (!els.length) return '';
+    if (els[0].type === 'radio') {
+      for (var i = 0; i < els.length; i++) if (els[i].checked) return els[i].value;
+      return '';
+    }
+    return els[0].value;
+  }
+  function checkEl(name) { return document.querySelector('[data-check="' + name + '"]'); }
+  function checkValue(name) { var el = checkEl(name); return !!(el && el.checked); }
+
+  function setFieldDOM(name, val) {
+    var els = fieldEls(name);
+    if (!els.length) return;
+    if (els[0].type === 'radio') {
+      els.forEach(function (r) { r.checked = (r.value === val); });
+    } else {
+      els[0].value = val == null ? '' : val;
+    }
+  }
+  function setField(name, val) {
+    var v = val == null ? '' : String(val);
+    setFieldDOM(name, v);
+    saveLS('f_' + name, v);
+  }
+  function setFieldSafe(name, val) {
+    if (RADIO_DEF[name] && val !== 'person' && val !== 'corp') val = RADIO_DEF[name];
+    setField(name, val);
+  }
+
+  /* ---------- toast ---------- */
+  function showToast(msg) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- static builders ---------- */
+  function buildCourtOptions() {
+    var sel = $('f-court');
+    var html = '<option value="" disabled hidden>법원을 선택하세요</option>';
+    PR.COURTS.forEach(function (g) {
+      html += '<optgroup label="' + esc(g.group) + '">';
+      g.items.forEach(function (c) { html += '<option value="' + esc(c) + '">' + esc(c) + '</option>'; });
+      html += '</optgroup>';
+    });
+    html += '<option value="' + PR.COURT_DIRECT + '">직접 입력…</option>';
+    sel.innerHTML = html;
+  }
+  function buildTypeTiles() {
+    var box = $('type-tiles');
+    box.innerHTML = PR.TYPES.map(function (t) {
+      return '<button type="button" class="preset-tile" data-type="' + t.id + '" aria-pressed="false">' +
+        '<span class="preset-name">' + esc(t.label) + '</span>' +
+        '<span class="preset-desc">' + esc(t.desc) + '</span></button>';
+    }).join('');
+  }
+  function buildClaimBasisChips() {
+    var box = $('claim-basis-chips');
+    if (!box) return;
+    box.innerHTML = PR.CLAIM_BASES.map(function (b) {
+      return '<button type="button" class="chip" data-basis="' + b.id + '" aria-pressed="false">' + esc(b.label) + '</button>';
+    }).join('');
+  }
+  function updateBasisNote() {
+    var note = $('basis-note');
+    var courtNote = $('basis-court-note');
+    if (!note || !courtNote) return;
+    if (!PR.claimBasisAllowed(state.typeId)) {
+      note.textContent = '';
+      courtNote.hidden = true;
+      return;
+    }
+    var b = PR.getClaimBasis(state.claimBasis);
+    if (!b.family) {
+      note.textContent = b.desc;
+      courtNote.hidden = true;
+      return;
+    }
+    note.textContent = b.desc + ' 선택하면 피보전권리 요지·보전의 필요성 체크리스트·소명자료가 이혼·가사 기준으로 함께 바뀝니다.';
+    courtNote.innerHTML = '<p><strong>가사사건 전용 안내</strong> — 이혼·재산분할·위자료 사건은 가정법원 전속관할로서 관할 법원은 ' + esc(PR.FAMILY_BASIS_COURT) + '입니다(가사소송법 제2조). 가사소송법 제62조의 사전처분은 가정법원에, 「민사집행법」 제276조 이하의 가압류·가처분은 물건 소재지 등 관할 지방법원에 신청합니다. 칩을 선택하면 관할 법원이 ' + esc(PR.FAMILY_BASIS_COURT) + '으로 자동 설정되며, 직접 바꿀 수 있습니다.</p>';
+    courtNote.hidden = false;
+  }
+  function renderSubtypeChips() {
+    var T = PR.getType(state.typeId);
+    var subs = T.subtypes || [];
+    var block = $('subtype-block');
+    if (subs.length <= 1) {
+      block.hidden = true;
+      $('subtype-chips').innerHTML = '';
+      return;
+    }
+    block.hidden = false;
+    $('subtype-label').textContent = '세부 유형 — ' + T.label;
+    $('subtype-chips').innerHTML = subs.map(function (s) {
+      return '<button type="button" class="chip" data-subtype="' + s.id + '" aria-pressed="' + (s.id === state.subtypeId ? 'true' : 'false') + '">' + esc(s.label) + '</button>';
+    }).join('');
+  }
+
+  /* ---------- needs ---------- */
+  function renderNeeds() {
+    var key = PR.needsKeyFor(state.typeId, state.subtypeId, state.claimBasis);
+    var list = PR.needsFor(state.typeId, state.subtypeId, state.claimBasis);
+    var divorce = PR.isFamilyBasis(PR.effectiveBasis(state.typeId, state.claimBasis));
+    $('needs-list').innerHTML = list.map(function (n, i) {
+      var on = loadLS('need.' + key + '.' + i, '') === '1' ? ' checked' : '';
+      var desc = (divorce && n.divorce) ? ('이혼·가사 특화 · ' + n.desc) : n.desc;
+      return '<label class="check-item"><input type="checkbox" data-need="' + i + '"' + on + '>' +
+        '<span class="check-box" aria-hidden="true"></span>' +
+        '<span class="check-text">' + esc(n.label) +
+        '<span class="check-desc">' + esc(desc) + '</span></span></label>';
+    }).join('');
+    renderNeedsPreview();
+  }
+  function checkedNeeds() {
+    var list = PR.needsFor(state.typeId, state.subtypeId, state.claimBasis);
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#needs-list input[data-need]'), function (el) {
+      if (el.checked) {
+        var n = list[Number(el.dataset.need)];
+        if (n) out.push(n.s);
+      }
+    });
+    return out;
+  }
+  function renderNeedsPreview() {
+    var arr = checkedNeeds();
+    var el = $('needs-preview');
+    if (!arr.length) {
+      el.textContent = '체크한 항목이 없으면 기본 문구가 사용됩니다.';
+      el.classList.add('is-empty');
+    } else {
+      var lines = arr.map(function (s, i) { return PR.koOrd(i) + '. ' + s; });
+      el.textContent = lines.join('\n');
+      el.classList.remove('is-empty');
+    }
+  }
+
+  /* ---------- checklist ---------- */
+  function renderChecklist() {
+    var basis = PR.effectiveBasis(state.typeId, state.claimBasis);
+    var list = PR.checklistFor(state.typeId, state.claimBasis);
+    var T = PR.getType(state.typeId);
+    var ck = PR.chkKeyFor(state.typeId, state.claimBasis);
+    $('checklist-list').innerHTML = list.map(function (c, i) {
+      var on = loadLS('chk.' + ck + '.' + i, '') === '1' ? ' checked' : '';
+      var tag = c.k === 'evi' ? '소명자료' : '첨부서류';
+      return '<label class="check-item"><input type="checkbox" data-chk="' + i + '"' + on + '>' +
+        '<span class="check-box" aria-hidden="true"></span>' +
+        '<span class="check-text">' + esc(c.l) +
+        '<span class="check-desc">' + tag + ' · ' + esc(c.d) + '</span></span></label>';
+    }).join('');
+    var basisLabel = basis !== 'general' ? ' · ' + PR.getClaimBasis(basis).label : '';
+    $('chk-type-label').textContent = T.label + basisLabel + ' — ' + list.length + '개 서류 중 필요한 것을 체크하세요.';
+    renderChecklistProgress();
+  }
+  function renderChecklistProgress() {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('#checklist-list input[data-chk]'));
+    var done = 0;
+    boxes.forEach(function (b) { if (b.checked) done += 1; });
+    var el = $('chk-progress');
+    el.textContent = done + ' / ' + boxes.length + ' 준비됨' + (boxes.length && done === boxes.length ? ' · 모든 서류가 준비되었습니다' : '');
+    el.classList.toggle('done', boxes.length > 0 && done === boxes.length);
+  }
+  function checkedChecklist(kind) {
+    var list = PR.checklistFor(state.typeId, state.claimBasis);
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#checklist-list input[data-chk]'), function (el) {
+      if (!el.checked) return;
+      var c = list[Number(el.dataset.chk)];
+      if (c && c.k === kind) out.push(c.l);
+    });
+    return out;
+  }
+
+  /* ---------- autos & amount words ---------- */
+  function syncAutoText(name, nextAuto) {
+    var el = document.querySelector('[data-field="' + name + '"]');
+    if (!el) return;
+    var prevAuto = state.auto[name];
+    var cur = el.value;
+    if (cur === '' || cur === prevAuto) {
+      if (cur !== nextAuto) {
+        el.value = nextAuto;
+        saveLS('f_' + name, nextAuto);
+      }
+    }
+    state.auto[name] = nextAuto;
+  }
+  function renderAmountWords() {
+    var el = $('amount-words');
+    var words = PR.amountWords(fieldValue('amount'));
+    if (words) {
+      el.textContent = words;
+      el.classList.remove('is-empty');
+    } else {
+      el.textContent = '금액을 입력하면 한글 금액이 자동으로 표시됩니다.';
+      el.classList.add('is-empty');
+    }
+  }
+
+  function syncParty(prefix) {
+    var kind = fieldValue(prefix + '.type') === 'corp' ? 'corp' : 'person';
+    var repField = $(prefix + '-rep-field');
+    if (repField) repField.hidden = kind !== 'corp';
+    var ln = $('lbl-' + prefix + '-name');
+    var lr = $('lbl-' + prefix + '-regno');
+    if (ln) ln.textContent = kind === 'corp' ? '상호(법인명)' : '성명';
+    if (lr) lr.textContent = kind === 'corp' ? '법인등록번호' : '주민등록번호';
+    var ni = $('f-' + prefix + '-name');
+    if (ni) ni.placeholder = kind === 'corp'
+      ? (prefix === 't' ? '예: 주식회사 예시은행 부산지점' : '예: 주식회사 예시산업')
+      : (prefix === 'c' ? '예: 홍길동' : (prefix === 'd' ? '예: 김철수' : '예: 박영희'));
+  }
+
+  /* ---------- conditional UI ---------- */
+  function syncConditionalUI() {
+    var T = PR.getType(state.typeId);
+    var S = PR.getSubtype(state.typeId, state.subtypeId);
+
+    $('third-block').hidden = !T.third;
+
+    Array.prototype.forEach.call(document.querySelectorAll('#type-tiles [data-type]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.type === state.typeId ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#subtype-chips [data-subtype]'), function (b) {
+      b.setAttribute('aria-pressed', b.dataset.subtype === state.subtypeId ? 'true' : 'false');
+    });
+
+    var basisAllowed = PR.claimBasisAllowed(state.typeId);
+    $('basis-field').hidden = !basisAllowed;
+    if (basisAllowed) {
+      Array.prototype.forEach.call(document.querySelectorAll('#claim-basis-chips [data-basis]'), function (b) {
+        b.setAttribute('aria-pressed', b.dataset.basis === state.claimBasis ? 'true' : 'false');
+      });
+    }
+    updateBasisNote();
+
+    ['c', 'd', 't'].forEach(syncParty);
+
+    var am = PR.amountMeta(state.typeId, state.subtypeId);
+    $('lbl-amount').textContent = am.label;
+    var helpEl = $('amount-help');
+    if (am.help) { helpEl.textContent = am.help; helpEl.hidden = false; } else { helpEl.hidden = true; }
+    $('f-amount').placeholder = am.def ? '예: ' + PR.fmtNumber(am.def) : '선택 입력';
+    renderAmountWords();
+
+    var amount = PR.toAmount(fieldValue('amount'));
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, amount, state.claimBasis);
+    syncAutoText('predicate', autos.predicate);
+    syncAutoText('claimOrder', autos.claimOrder);
+    if (autos.bizhiVisible) syncAutoText('bizhi', autos.bizhi);
+    else state.auto.bizhi = autos.bizhi;
+
+    $('bizhi-field').hidden = !autos.bizhiVisible;
+    $('lbl-bizhi').textContent = '별지 — ' + PR.bizhiLabelFor(state.typeId, state.subtypeId);
+
+    $('court-custom-field').hidden = fieldValue('court') !== PR.COURT_DIRECT;
+
+    $('type-note').textContent = TYPE_NOTES[T.id] || '';
+    if (S && T.subtypes.length <= 1) { /* single subtype: nothing extra */ }
+  }
+
+  /* ---------- model ---------- */
+  function currentModel() {
+    var T = PR.getType(state.typeId);
+    var S = PR.getSubtype(state.typeId, state.subtypeId);
+    var d = fieldValue('date') || PR.todayStr();
+    var sel = fieldValue('court');
+    var court = sel === PR.COURT_DIRECT ? (trim(fieldValue('courtCustom')) || '○○법원') : (sel || '○○법원');
+    var amount = PR.toAmount(fieldValue('amount'));
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, amount, state.claimBasis);
+    var effBasis = PR.effectiveBasis(state.typeId, state.claimBasis);
+    function party(p) {
+      return {
+        kind: fieldValue(p + '.type') === 'corp' ? 'corp' : 'person',
+        name: trim(fieldValue(p + '.name')),
+        rep: trim(fieldValue(p + '.rep')),
+        regno: trim(fieldValue(p + '.regno')),
+        phone: trim(fieldValue(p + '.phone')),
+        addr: trim(fieldValue(p + '.addr'))
+      };
+    }
+    return {
+      typeId: state.typeId,
+      subtypeId: state.subtypeId,
+      type: T,
+      subtype: S,
+      basisId: effBasis,
+      basis: PR.getClaimBasis(effBasis),
+      docTitle: T.docTitle,
+      court: court,
+      caseNo: trim(fieldValue('caseNo')),
+      date: d,
+      dateDot: PR.fmtDot(d),
+      amount: amount,
+      creditor: party('c'),
+      debtor: party('d'),
+      third: party('t'),
+      predicate: trim(fieldValue('predicate')) || autos.predicate,
+      claimOrder: trim(fieldValue('claimOrder')) || autos.claimOrder,
+      bizhi: trim(fieldValue('bizhi')) || autos.bizhi,
+      bizhiVisible: autos.bizhiVisible,
+      bizhiLabel: autos.bizhiLabel,
+      needs: checkedNeeds(),
+      evi: checkedChecklist('evi'),
+      docs: checkedChecklist('doc')
+    };
+  }
+
+  function renderDoc() {
+    var m = currentModel();
+    $('previewDoc').innerHTML = PR.renderPaperHTML(m);
+    var isClaim = state.typeId === 'claim_seizure';
+    $('tst-toggle-wrap').hidden = !isClaim;
+    $('chk-tst').checked = state.tstOn;
+    var card = $('tst-card');
+    if (isClaim && state.tstOn) {
+      $('previewTst').innerHTML = PR.renderTstHTML(m);
+      card.hidden = false;
+    } else {
+      card.hidden = true;
+    }
+  }
+
+  /* ---------- cost ---------- */
+  function renderCost() {
+    var T = PR.getType(state.typeId);
+    var S = PR.getSubtype(state.typeId, state.subtypeId);
+    var amount = PR.toAmount(fieldValue('amount'));
+    var family = T.feeKind === 'family';
+    var cnt = PR.toAmount(fieldValue('cnt')) || 1;
+    var efiling = checkValue('efiling');
+    var parties = PR.toAmount(fieldValue('parties')) || PR.defaultParties(T.id);
+    var rounds = PR.toAmount(fieldValue('rounds')) || 3;
+    var unit = PR.toAmount(fieldValue('unit')) || 5640;
+    var regCount = PR.toAmount(fieldValue('regCount')) || 1;
+    var secBase = PR.toAmount(fieldValue('secBase')) || amount;
+
+    var base = family ? (PR.FEE.stampFamily || 1000) : (PR.FEE.stampSeizure || 10000);
+    var stamp = PR.calcStamp({ family: family, count: cnt, efiling: efiling });
+    var service = PR.calcService({ parties: parties, rounds: rounds, unit: unit });
+    var reg = T.reg ? PR.calcRegistryTax(amount) : null;
+    var regFee = T.reg ? PR.calcRegFee(regCount) : 0;
+    var total = stamp + service + (reg ? reg.total : 0) + regFee;
+
+    $('cost-type-summary').textContent = '현재 신청 유형: ' + T.label + (S && T.subtypes.length > 0 ? ' · ' + S.label : '') + (family ? ' — 가사 사전처분 인지 기준' : ' — 가압류·가처분 인지 기준');
+
+    $('cost-total').textContent = PR.fmtNumber(total) + '원';
+    $('cost-stamp').textContent = PR.fmtNumber(stamp) + '원';
+    $('cost-service').textContent = PR.fmtNumber(service) + '원';
+    $('tile-reg').hidden = !T.reg;
+    $('tile-regfee').hidden = !T.reg;
+    $('cost-regtax').textContent = T.reg ? (reg ? PR.fmtNumber(reg.total) + '원' : '금액 입력 필요') : '—';
+    $('cost-regfee').textContent = T.reg ? PR.fmtNumber(regFee) + '원' : '—';
+    $('cost-total-sub').textContent = '인지대 + 송달료' + (T.reg ? ' + 등록면허세·지방교육세 + 등기수수료' : '') + ' (담보 제외)';
+
+    var items = [];
+    items.push({ k: '인지대 (' + PR.fmtNumber(base) + '원 × ' + cnt + '건' + (efiling ? ' × 9/10, 전자소송)' : ')'), v: PR.fmtNumber(stamp) + '원' });
+    items.push({ k: '송달료 (' + parties + '명 × ' + rounds + '회분 × ' + PR.fmtNumber(unit) + '원)', v: PR.fmtNumber(service) + '원' });
+    if (T.reg) {
+      if (reg) {
+        items.push({ k: '등록면허세 (채권금액 × 0.2%, 최저 6,000원)', v: PR.fmtNumber(reg.tax) + '원' });
+        items.push({ k: '지방교육세 (등록면허세 × 20%)', v: PR.fmtNumber(reg.edu) + '원' });
+      } else {
+        items.push({ k: '등록면허세 · 지방교육세', v: '금액 입력 필요' });
+      }
+      items.push({ k: '등기수수료 (' + regCount + '개 × 4,000원)', v: PR.fmtNumber(regFee) + '원' });
+    }
+    items.push({ k: '합계 (담보 제외)', v: PR.fmtNumber(total) + '원', big: true });
+    $('cost-breakdown').innerHTML = items.map(function (it) {
+      return '<li' + (it.big ? ' class="big"' : '') + '><span class="k">' + esc(it.k) + '</span><span class="v">' + esc(it.v) + '</span></li>';
+    }).join('');
+
+    /* 인지대 card */
+    $('stamp-result').textContent = PR.fmtNumber(stamp) + '원';
+    $('stamp-detail').textContent = PR.fmtNumber(base) + '원 × ' + cnt + '건' + (efiling ? ' × 10분의 9 (전자소송)' : ' (서면 접수)') + ' = ' + PR.fmtNumber(stamp) + '원';
+
+    /* 송달료 card */
+    $('service-result').textContent = PR.fmtNumber(service) + '원';
+    $('service-detail').textContent = '당사자 ' + parties + '명 × ' + rounds + '회분 × ' + PR.fmtNumber(unit) + '원 = ' + PR.fmtNumber(service) + '원';
+
+    /* 등록면허세 */
+    if (T.reg) {
+      $('reg-block').hidden = false;
+      $('reg-none').hidden = true;
+      $('reg-tax').textContent = reg ? PR.fmtNumber(reg.tax) + '원' : '금액 입력 필요';
+      $('reg-edu').textContent = reg ? PR.fmtNumber(reg.edu) + '원' : '금액 입력 필요';
+      $('reg-fee').textContent = PR.fmtNumber(regFee) + '원';
+      $('reg-total').textContent = reg ? PR.fmtNumber(reg.total + regFee) + '원' : '금액 입력 필요';
+      $('reg-total-sub').textContent = reg
+        ? ('등록면허세 ' + PR.fmtNumber(reg.tax) + '원 + 지방교육세 ' + PR.fmtNumber(reg.edu) + '원 + 등기수수료 ' + PR.fmtNumber(regFee) + '원')
+        : '청구금액을 입력하면 계산됩니다.';
+    } else {
+      $('reg-block').hidden = true;
+      $('reg-none').hidden = false;
+    }
+
+    /* 담보 */
+    if (family) {
+      $('sec-family-note').hidden = false;
+      $('sec-calc').hidden = true;
+    } else {
+      $('sec-family-note').hidden = true;
+      $('sec-calc').hidden = false;
+      var sec = PR.calcSecurity(state.typeId, state.subtypeId, secBase);
+      var frac = FRACTION[sec.pct] ? ' (' + FRACTION[sec.pct] + ')' : '';
+      $('sec-basis').textContent = sec.name + ' — ' + sec.baseLabel + '의 ' + sec.pct + '%' + frac + '\n기준 금액: ' + (secBase ? PR.fmtNumber(secBase) + '원' : '금액 미입력');
+      $('sec-result').textContent = secBase ? PR.fmtNumber(sec.baseAmount) + '원' : '금액 입력 필요';
+      if (sec.low === sec.high) {
+        $('sec-range').textContent = '법원 실무 기준: ' + sec.baseLabel + '의 ' + sec.pct + '% — 법원 재량에 따라 달라질 수 있음';
+      } else {
+        $('sec-range').textContent = '범위: ' + sec.low + '% ~ ' + sec.high + '% → ' + PR.fmtNumber(sec.lowAmount) + '원 ~ ' + PR.fmtNumber(sec.highAmount) + '원 (법원 재량에 따라 다름)';
+      }
+      $('sec-insure').textContent = secBase ? PR.fmtNumber(sec.insure) + '원' : '—';
+      if (sec.cashPct) {
+        $('sec-cash').textContent = secBase ? PR.fmtNumber(sec.cash) + '원' : '—';
+        $('sec-cash-sub').textContent = '담보액의 ' + sec.cashPct + '% 이내 (현금공탁 참고값)';
+      } else {
+        $('sec-cash').textContent = '법원 재량';
+        $('sec-cash-sub').textContent = '소명 정도에 따라 일부 현금공탁 가능';
+      }
+      $('sec-note').textContent = sec.note + (secBase ? ' (기준 금액: ' + PR.fmtNumber(secBase) + '원)' : '');
+    }
+  }
+
+  /* ---------- drafts ---------- */
+  function readDraft(id) {
+    try {
+      var raw = localStorage.getItem(PREFIX + 'draft.' + id);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      return (d && d.id) ? d : null;
+    } catch (e) { return null; }
+  }
+  function loadDrafts() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(PREFIX + 'draft.') !== 0) continue;
+        try {
+          var d = JSON.parse(localStorage.getItem(k));
+          if (d && d.id) out.push(d);
+        } catch (e) {}
+      }
+    } catch (e) {}
+    out.sort(function (a, b) { return String(b.savedAt || '').localeCompare(String(a.savedAt || '')); });
+    return out;
+  }
+  function fmtSavedAt(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '. ' + PR.pad2(d.getHours()) + ':' + PR.pad2(d.getMinutes());
+  }
+  function autoDraftName() {
+    var T = PR.getType(state.typeId);
+    var S = PR.getSubtype(state.typeId, state.subtypeId);
+    var name = T.label + (S && T.subtypes.length > 1 ? ' · ' + S.label : '');
+    var debtor = trim(fieldValue('d.name'));
+    if (debtor) name += ' — ' + debtor;
+    var amount = PR.toAmount(fieldValue('amount'));
+    if (amount) name += ' (' + PR.fmtNumber(amount) + '원)';
+    return name;
+  }
+  function renderDrafts() {
+    var list = loadDrafts();
+    var box = $('draft-list');
+    $('draft-count').textContent = list.length ? '(' + list.length + '건)' : '';
+    if (!list.length) {
+      box.innerHTML = '<p class="note">저장된 초안이 없습니다. 위 ‘초안 저장’을 눌러 현재 신청서를 저장해 보세요.</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (d) {
+      var T = PR.getType(d.type);
+      var bLbl = (d.basis && d.basis !== 'general') ? ' · ' + PR.getClaimBasis(d.basis).label : '';
+      var meta = (T ? T.label : '초안') + bLbl + ' · ' + fmtSavedAt(d.savedAt) + (d.fields && d.fields.amount ? ' · ' + PR.fmtNumber(PR.toAmount(d.fields.amount)) + '원' : '');
+      var cur = d.id === state.currentDraftId ? '<span class="draft-cur">작성 중</span>' : '';
+      return '<div class="draft-item" data-draft="' + esc(d.id) + '">' +
+        '<div class="draft-main"><p class="draft-name">' + esc(d.name || '(이름 없음)') + cur + '</p><p class="draft-meta">' + esc(meta) + '</p></div>' +
+        '<div class="draft-acts">' +
+        '<button type="button" class="btn-mini" data-act="load">불러오기</button>' +
+        '<button type="button" class="btn-mini" data-act="del">삭제</button>' +
+        '</div></div>';
+    }).join('');
+  }
+  function updateDraftInfo() {
+    var el = $('draft-save-note');
+    if (!el) return;
+    var sb = $('btn-save-draft');
+    if (sb) sb.textContent = state.currentDraftId ? '현재 초안 업데이트' : '초안 저장';
+    if (state.currentDraftId) {
+      var d = readDraft(state.currentDraftId);
+      el.textContent = d ? ('현재 작업 중인 초안: ' + d.name + ' (' + fmtSavedAt(d.savedAt) + ' 저장)') : '현재 작업 중인 초안: (없음)';
+    } else {
+      el.textContent = '현재 작업 중인 초안: (새 초안 — 아직 저장하지 않음)';
+    }
+  }
+  function saveDraft() {
+    var nameInput = $('f-draftName');
+    var name = trim(nameInput.value) || autoDraftName();
+    var id = state.currentDraftId || ('d' + Date.now().toString(36));
+    var fields = {};
+    fieldNames().forEach(function (n) { fields[n] = fieldValue(n); });
+    var draft = { id: id, name: name, savedAt: new Date().toISOString(), type: state.typeId, subtype: state.subtypeId, basis: state.claimBasis, fields: fields };
+    try {
+      localStorage.setItem(PREFIX + 'draft.' + id, JSON.stringify(draft));
+    } catch (e) {
+      showToast('저장 공간이 부족해 초안을 저장하지 못했습니다');
+      return;
+    }
+    state.currentDraftId = id;
+    saveSS('currentDraft', id);
+    nameInput.value = name;
+    renderDrafts();
+    updateDraftInfo();
+    showToast('초안을 저장했습니다');
+  }
+  function loadDraft(id) {
+    var d = readDraft(id);
+    if (!d) { showToast('초안을 찾을 수 없습니다'); return; }
+    var tid = PR.getType(d.type) ? d.type : 're_seizure';
+    state.typeId = tid;
+    saveLS('type', tid);
+    state.subtypeId = PR.getSubtype(tid, d.subtype) ? d.subtype : PR.defaultSubtype(tid);
+    saveLS('subtype', state.subtypeId);
+    state.claimBasis = PR.getClaimBasis(d.basis || 'general').id;
+    saveLS('f.claimBasis', state.claimBasis === 'general' ? '' : state.claimBasis);
+    var fields = d.fields || {};
+    fieldNames().forEach(function (n) {
+      if (Object.prototype.hasOwnProperty.call(fields, n)) setFieldSafe(n, fields[n]);
+      else setFieldSafe(n, '');
+    });
+    state.currentDraftId = d.id;
+    saveSS('currentDraft', d.id);
+    $('f-draftName').value = d.name || '';
+    applyDefaultsIfEmpty();
+    state.auto = {};
+    renderSubtypeChips();
+    renderNeeds();
+    renderChecklist();
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+    renderDrafts();
+    updateDraftInfo();
+    setTab('build', { scroll: true });
+    showToast('초안을 불러왔습니다');
+  }
+  function deleteDraft(id) {
+    try { localStorage.removeItem(PREFIX + 'draft.' + id); } catch (e) {}
+    if (state.currentDraftId === id) {
+      state.currentDraftId = '';
+      saveSS('currentDraft', '');
+    }
+    renderDrafts();
+    updateDraftInfo();
+    showToast('초안을 삭제했습니다');
+  }
+
+  /* ---------- defaults / reset ---------- */
+  function applyDefaultsIfEmpty() {
+    if (!trim(fieldValue('date'))) setField('date', PR.todayStr());
+    if (!trim(fieldValue('court'))) setField('court', PR.getType(state.typeId).defaultCourt);
+    if (!trim(fieldValue('cnt'))) setField('cnt', '1');
+    if (!trim(fieldValue('rounds'))) setField('rounds', String(PR.FEE.serviceRounds || 3));
+    if (!trim(fieldValue('unit'))) setField('unit', String(PR.FEE.serviceUnit || 5640));
+    if (!trim(fieldValue('parties'))) setField('parties', String(PR.defaultParties(state.typeId, state.subtypeId)));
+    if (!trim(fieldValue('regCount'))) setField('regCount', '1');
+  }
+
+  function doReset() {
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PREFIX) === 0 && k.indexOf(PREFIX + 'draft.') !== 0) keys.push(k);
+      }
+      keys.forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) {}
+    var seen = {};
+    allFields().forEach(function (el) {
+      var name = el.dataset.field;
+      if (seen[name]) return;
+      seen[name] = true;
+      if (el.type === 'radio') fieldEls(name).forEach(function (r) { r.checked = r.defaultChecked; });
+      else el.value = '';
+    });
+    allChecks().forEach(function (el) { el.checked = !!checkDefaults[el.dataset.check]; });
+    state.typeId = 're_seizure';
+    state.subtypeId = PR.defaultSubtype('re_seizure');
+    state.tstOn = false;
+    state.currentDraftId = '';
+    state.claimBasis = 'general';
+    state.auto = {};
+    saveSS('tst', '');
+    saveSS('currentDraft', '');
+    $('chk-tst').checked = false;
+    $('f-draftName').value = '';
+    setField('date', PR.todayStr());
+    setField('court', PR.getType(state.typeId).defaultCourt);
+    setField('cnt', '1');
+    setField('rounds', String(PR.FEE.serviceRounds || 3));
+    setField('unit', String(PR.FEE.serviceUnit || 5640));
+    setField('parties', String(PR.defaultParties(state.typeId)));
+    setField('regCount', '1');
+    renderSubtypeChips();
+    renderNeeds();
+    renderChecklist();
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+    renderDrafts();
+    updateDraftInfo();
+    setTab('build', { scroll: true });
+    showToast('입력 내용을 초기화했습니다 (저장된 초안은 유지)');
+  }
+
+  var NEW_DRAFT_CLEAR = ['c.name', 'c.rep', 'c.regno', 'c.phone', 'c.addr', 'd.name', 'd.rep', 'd.regno', 'd.phone', 'd.addr', 't.name', 't.rep', 't.regno', 't.phone', 't.addr', 'amount', 'predicate', 'claimOrder', 'bizhi', 'caseNo'];
+  function startNewDraft() {
+    setFieldSafe('c.type', RADIO_DEF['c.type']);
+    setFieldSafe('d.type', RADIO_DEF['d.type']);
+    setFieldSafe('t.type', RADIO_DEF['t.type']);
+    NEW_DRAFT_CLEAR.forEach(function (n) { setField(n, ''); });
+    state.currentDraftId = '';
+    state.claimBasis = 'general';
+    saveLS('f.claimBasis', '');
+    state.auto = {};
+    saveSS('currentDraft', '');
+    $('f-draftName').value = '';
+    setField('date', PR.todayStr());
+    setField('court', PR.getType(state.typeId).defaultCourt);
+    setField('courtCustom', '');
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+    renderDrafts();
+    updateDraftInfo();
+    setTab('build', { scroll: true });
+    showToast('새 초안으로 시작합니다');
+  }
+
+  /* ---------- example ---------- */
+  function applyExample() {
+    var T = PR.getType(state.typeId);
+    var am = PR.amountMeta(state.typeId, state.subtypeId);
+    var today = PR.todayStr();
+    setFieldSafe('c.type', 'person');
+    setFieldSafe('d.type', 'person');
+    setFieldSafe('t.type', 'corp');
+    setField('c.name', '홍길동'); setField('c.rep', ''); setField('c.regno', '800101-1234567'); setField('c.phone', '010-0000-0000');
+    setField('c.addr', '부산광역시 해운대구 예시로 100, 101동 1203호');
+    setField('d.name', '김철수'); setField('d.rep', ''); setField('d.regno', '850505-2345678'); setField('d.phone', '010-1111-1111');
+    setField('d.addr', '부산광역시 연제구 샘플길 200, 202동 504호');
+    setField('t.name', '주식회사 예시은행 부산지점'); setField('t.rep', '박영희'); setField('t.regno', '123456-7890123'); setField('t.phone', '051-000-0000');
+    setField('t.addr', '부산광역시 중구 예시대로 10');
+    setField('amount', am.def ? String(am.def) : '');
+    setField('date', today);
+    var famBasis = PR.claimBasisAllowed(state.typeId) && PR.isFamilyBasis(state.claimBasis);
+    setField('court', (state.typeId === 'family' || famBasis) ? PR.FAMILY_BASIS_COURT : T.defaultCourt);
+    setField('courtCustom', '');
+    setField('caseNo', (state.typeId === 'family' || famBasis) ? '2026드합00000' : '');
+    state.auto = {};
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, PR.toAmount(fieldValue('amount')), state.claimBasis);
+    setField('predicate', autos.predicate);
+    setField('claimOrder', autos.claimOrder);
+    setField('bizhi', autos.bizhi);
+    state.auto.predicate = autos.predicate;
+    state.auto.claimOrder = autos.claimOrder;
+    state.auto.bizhi = autos.bizhi;
+
+    var key = PR.needsKeyFor(state.typeId, state.subtypeId, state.claimBasis);
+    var nlist = PR.needsFor(state.typeId, state.subtypeId, state.claimBasis);
+    var exN = PR.exampleNeedsFor(state.typeId, state.subtypeId, state.claimBasis);
+    for (var i = 0; i < nlist.length; i++) saveLS('need.' + key + '.' + i, exN.indexOf(i) >= 0 ? '1' : '');
+    renderNeeds();
+
+    var cl = PR.checklistFor(state.typeId, state.claimBasis);
+    var ckKey = PR.chkKeyFor(state.typeId, state.claimBasis);
+    var exC = PR.exampleChecksFor(state.typeId, state.claimBasis);
+    for (var j = 0; j < cl.length; j++) saveLS('chk.' + ckKey + '.' + j, exC.indexOf(j) >= 0 ? '1' : '');
+    renderChecklist();
+
+    setField('cnt', '1');
+    setField('rounds', String(PR.FEE.serviceRounds || 3));
+    setField('unit', String(PR.FEE.serviceUnit || 5640));
+    setField('parties', String(PR.defaultParties(state.typeId, state.subtypeId)));
+    setField('regCount', '1');
+    setField('secBase', '');
+
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+    setTab('preview', { scroll: true });
+    showToast('예시를 채웠습니다. 미리보기를 확인하세요');
+  }
+
+  /* ---------- copy / print ---------- */
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyDocument() {
+    var m = currentModel();
+    var text = PR.buildText(m);
+    var isClaim = state.typeId === 'claim_seizure';
+    if (isClaim && state.tstOn) text += '\n\n\n' + PR.buildTstText(m);
+    function done() { showToast((isClaim && state.tstOn) ? '신청서와 진술최고신청서 전문이 복사되었습니다' : '전문이 복사되었습니다. 문서 프로그램에 붙여 넣어 보세요'); }
+    if (legacyCopy(text)) { done(); return; }
+    showToast('문서를 길게 눌러 선택한 뒤 복사해 주세요');
+  }
+  function populatePrintSheet() {
+    var sheet = $('printSheet');
+    if (!sheet) return;
+    var m = currentModel();
+    var html = PR.renderPaperHTML(m);
+    if (state.typeId === 'claim_seizure' && state.tstOn) html += '<div class="print-break">' + PR.renderTstHTML(m) + '</div>';
+    sheet.innerHTML = html;
+  }
+  function printDocument() {
+    populatePrintSheet();
+    showToast("인쇄 창에서 대상을 'PDF로 저장'으로 선택하세요");
+    if (typeof window.print === 'function') window.print();
+  }
+
+  /* ---------- tabs & bottom bar ---------- */
+  function setTab(tab, opts) {
+    opts = opts || {};
+    if (['build', 'preview', 'cost', 'docs'].indexOf(tab) < 0) tab = 'build';
+    state.tab = tab;
+    document.body.className = 'tab-' + tab;
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-tab'), function (b) {
+      b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+    });
+    ['build', 'preview', 'cost', 'docs'].forEach(function (t) {
+      var p = $('panel-' + t);
+      if (p) p.hidden = t !== tab;
+    });
+    saveSS('tab', tab);
+    if (tab === 'preview') renderDoc();
+    if (tab === 'cost') renderCost();
+    if (tab === 'docs') renderDrafts();
+    updateBottomBar();
+    if (opts.scroll !== false && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }
+  function updateBottomBar() {
+    var main = $('btn-bottom-main');
+    var sub = $('btn-bottom-sub');
+    if (!main || !sub) return;
+    if (state.tab === 'preview') {
+      main.textContent = '전문 복사';
+      sub.hidden = false;
+      sub.textContent = '인쇄 / PDF';
+    } else {
+      main.textContent = '신청서 미리보기';
+      sub.hidden = true;
+    }
+  }
+
+  /* ---------- type / subtype switching ---------- */
+  function setType(id) {
+    if (!PR.getType(id) || id === state.typeId) return;
+    var prev = PR.getType(state.typeId);
+    state.typeId = id;
+    var T = PR.getType(id);
+    if (!PR.getSubtype(id, state.subtypeId)) state.subtypeId = PR.defaultSubtype(id);
+    saveLS('type', state.typeId);
+    saveLS('subtype', state.subtypeId);
+    var curCourt = fieldValue('court');
+    if (prev && (curCourt === '' || curCourt === prev.defaultCourt)) setField('court', T.defaultCourt);
+    if (PR.claimBasisAllowed(id) && PR.isFamilyBasis(state.claimBasis) && fieldValue('court') === T.defaultCourt) setField('court', PR.FAMILY_BASIS_COURT);
+    var curParties = trim(fieldValue('parties'));
+    if (curParties === '' || Number(curParties) === PR.defaultParties(prev ? prev.id : id)) {
+      setField('parties', String(PR.defaultParties(id, state.subtypeId)));
+    }
+    renderSubtypeChips();
+    renderNeeds();
+    renderChecklist();
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+  }
+  function setSubtype(sid) {
+    if (!PR.getSubtype(state.typeId, sid) || sid === state.subtypeId) return;
+    state.subtypeId = sid;
+    saveLS('subtype', sid);
+    renderSubtypeChips();
+    renderNeeds();
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+  }
+  function setClaimBasis(id) {
+    var b = PR.getClaimBasis(id);
+    if (!b || b.id === state.claimBasis) return;
+    state.claimBasis = b.id;
+    saveLS('f.claimBasis', b.id === 'general' ? '' : b.id);
+    var T = PR.getType(state.typeId);
+    var curCourt = fieldValue('court');
+    if (b.family && curCourt === T.defaultCourt) setField('court', PR.FAMILY_BASIS_COURT);
+    else if (!b.family && curCourt === PR.FAMILY_BASIS_COURT && T.defaultCourt !== PR.FAMILY_BASIS_COURT) setField('court', T.defaultCourt);
+    renderNeeds();
+    renderChecklist();
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, PR.toAmount(fieldValue('amount')), state.claimBasis);
+    if (b.family) {
+      if (trim(fieldValue('predicate')) === autos.predicate) showToast('‘' + b.label + '’ 기본 문구를 채웠습니다 — 필요성·체크리스트도 함께 바뀝니다');
+      else showToast('‘' + b.label + '’ 선택 — 직접 수정한 피보전권리 요지는 유지됩니다. ‘기본 문구로 다시 채우기’로 적용할 수 있습니다');
+    } else {
+      showToast('일반 민사 피보전권리로 되돌렸습니다');
+    }
+  }
+
+  /* ---------- field events ---------- */
+  function onFieldEvent(e) {
+    var t = e.target;
+    if (!t || !t.dataset) return;
+    if (t.dataset.field) {
+      var name = t.dataset.field;
+      if (t.type === 'radio') {
+        if (!t.checked) return;
+        saveLS('f_' + name, t.value);
+      } else {
+        var v = t.value;
+        if (NUM_FIELDS[name]) {
+          var clean = PR.digitsOnly(v).slice(0, 15);
+          if (clean !== v) { t.value = clean; v = clean; }
+        }
+        saveLS('f_' + name, v);
+      }
+      if (name === 'court' && fieldValue('court') === PR.COURT_DIRECT && e.type === 'change') {
+        var cc = $('f-courtCustom');
+        if (cc) cc.focus();
+      }
+      syncConditionalUI();
+      renderDoc();
+      renderCost();
+      return;
+    }
+    if (t.dataset.check === 'efiling') {
+      saveLS('check.efiling', t.checked ? '1' : '');
+      renderCost();
+      return;
+    }
+    if (t.dataset.need != null) {
+      var i = Number(t.dataset.need);
+      var key = PR.needsKeyFor(state.typeId, state.subtypeId, state.claimBasis);
+      saveLS('need.' + key + '.' + i, t.checked ? '1' : '');
+      renderNeedsPreview();
+      renderDoc();
+      return;
+    }
+    if (t.dataset.chk != null) {
+      var j = Number(t.dataset.chk);
+      saveLS('chk.' + PR.chkKeyFor(state.typeId, state.claimBasis) + '.' + j, t.checked ? '1' : '');
+      renderChecklistProgress();
+      renderDoc();
+      return;
+    }
+  }
+
+  /* ---------- refill buttons ---------- */
+  function refillPredicate() {
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, PR.toAmount(fieldValue('amount')), state.claimBasis);
+    setField('predicate', autos.predicate);
+    state.auto.predicate = autos.predicate;
+    renderDoc();
+    showToast('피보전권리 요지를 기본 문구로 채웠습니다');
+  }
+  function refillOrder() {
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, PR.toAmount(fieldValue('amount')));
+    setField('claimOrder', autos.claimOrder);
+    state.auto.claimOrder = autos.claimOrder;
+    renderDoc();
+    showToast('신청취지를 기본 문구로 채웠습니다');
+  }
+  function refillBizhi() {
+    var autos = PR.autoTexts(state.typeId, state.subtypeId, PR.toAmount(fieldValue('amount')));
+    setField('bizhi', autos.bizhi);
+    state.auto.bizhi = autos.bizhi;
+    renderDoc();
+    showToast('별지 서식을 기본 서식으로 채웠습니다');
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    var cfg = PR.currentConfig();
+    if (cfg.title) document.title = cfg.title;
+    $('brand-title').textContent = cfg.title || '가압류·가처분 신청서 작성기';
+    if (cfg.brandSub) $('brand-sub').textContent = cfg.brandSub;
+    if (!cfg.showExampleButton) $('btn-example').hidden = true;
+    var legal = document.querySelector('.legal-note');
+    if (legal && !cfg.showLegalNotice) legal.hidden = true;
+
+    buildCourtOptions();
+    buildTypeTiles();
+    buildClaimBasisChips();
+
+    /* check defaults (before restoring saved checkbox states) */
+    allChecks().forEach(function (el) { checkDefaults[el.dataset.check] = !!el.checked; });
+
+    /* state from storage */
+    var savedType = loadLS('type', 're_seizure');
+    state.typeId = PR.getType(savedType) ? savedType : 're_seizure';
+    var savedSub = loadLS('subtype', '');
+    state.subtypeId = PR.getSubtype(state.typeId, savedSub) ? savedSub : PR.defaultSubtype(state.typeId);
+    var savedBasis = loadLS('f.claimBasis', 'general');
+    state.claimBasis = PR.getClaimBasis(savedBasis).id;
+    state.tstOn = loadSS('tst', '') === '1';
+    state.currentDraftId = loadSS('currentDraft', '');
+    $('chk-tst').checked = state.tstOn;
+
+    /* restore fields */
+    var seen = {};
+    allFields().forEach(function (el) {
+      var name = el.dataset.field;
+      if (seen[name]) return;
+      seen[name] = true;
+      var saved = loadLS('f_' + name, null);
+      if (saved !== null) setFieldDOM(name, saved);
+    });
+    var savedEf = loadLS('check.efiling', null);
+    if (savedEf !== null) $('chk-efiling').checked = savedEf === '1';
+    applyDefaultsIfEmpty();
+
+    var savedTab = loadSS('tab', 'build');
+    renderSubtypeChips();
+    renderNeeds();
+    renderChecklist();
+    state.auto = {};
+    syncConditionalUI();
+    renderDoc();
+    renderCost();
+    renderDrafts();
+    updateDraftInfo();
+    setTab(['build', 'preview', 'cost', 'docs'].indexOf(savedTab) >= 0 ? savedTab : 'build', { scroll: false });
+
+    /* events */
+    document.addEventListener('input', onFieldEvent);
+    document.addEventListener('change', onFieldEvent);
+
+    $('type-tiles').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-type]') : null;
+      if (b) setType(b.dataset.type);
+    });
+    $('subtype-chips').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-subtype]') : null;
+      if (b) setSubtype(b.dataset.subtype);
+    });
+    $('claim-basis-chips').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-basis]') : null;
+      if (b) setClaimBasis(b.dataset.basis);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.doc-tab'), function (b) {
+      b.addEventListener('click', function () { setTab(b.dataset.tab, { scroll: true }); });
+    });
+
+    $('btn-copy').addEventListener('click', copyDocument);
+    $('btn-print').addEventListener('click', printDocument);
+    $('chk-tst').addEventListener('change', function () {
+      state.tstOn = !!$('chk-tst').checked;
+      saveSS('tst', state.tstOn ? '1' : '');
+      renderDoc();
+    });
+
+    $('btn-refill-predicate').addEventListener('click', refillPredicate);
+    $('btn-refill-order').addEventListener('click', refillOrder);
+    $('btn-refill-bizhi').addEventListener('click', refillBizhi);
+
+    $('btn-example').addEventListener('click', applyExample);
+
+    var resetBtn = $('btn-reset');
+    resetBtn.addEventListener('click', function () {
+      if (resetBtn.dataset.armed === '1') {
+        clearTimeout(resetTimer);
+        resetBtn.dataset.armed = '';
+        resetBtn.textContent = '초기화';
+        resetBtn.classList.remove('armed');
+        doReset();
+      } else {
+        resetBtn.dataset.armed = '1';
+        resetBtn.textContent = '초기화할까요?';
+        resetBtn.classList.add('armed');
+        resetTimer = setTimeout(function () {
+          resetBtn.dataset.armed = '';
+          resetBtn.textContent = '초기화';
+          resetBtn.classList.remove('armed');
+        }, 3200);
+      }
+    });
+
+    $('btn-save-draft').addEventListener('click', saveDraft);
+    var newBtn = $('btn-new-draft');
+    newBtn.addEventListener('click', function () {
+      if (newBtn.dataset.armed === '1') {
+        clearTimeout(newDraftTimer);
+        newBtn.dataset.armed = '';
+        newBtn.textContent = '새 초안으로 시작';
+        startNewDraft();
+      } else {
+        newBtn.dataset.armed = '1';
+        newBtn.textContent = '입력 내용을 지울까요?';
+        newDraftTimer = setTimeout(function () {
+          newBtn.dataset.armed = '';
+          newBtn.textContent = '새 초안으로 시작';
+        }, 3200);
+      }
+    });
+
+    $('draft-list').addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!btn) return;
+      var item = btn.closest('[data-draft]');
+      if (!item) return;
+      var id = item.dataset.draft;
+      if (btn.dataset.act === 'load') { loadDraft(id); return; }
+      if (btn.dataset.act === 'del') {
+        if (btn.dataset.armed === '1') {
+          clearTimeout(delTimer);
+          btn.dataset.armed = '';
+          deleteDraft(id);
+        } else {
+          Array.prototype.forEach.call(document.querySelectorAll('#draft-list [data-act="del"]'), function (b) {
+            if (b !== btn) { b.dataset.armed = ''; b.textContent = '삭제'; b.classList.remove('armed'); }
+          });
+          btn.dataset.armed = '1';
+          btn.textContent = '삭제할까요?';
+          btn.classList.add('armed');
+          clearTimeout(delTimer);
+          delTimer = setTimeout(function () {
+            if (btn && btn.isConnected) {
+              btn.dataset.armed = '';
+              btn.textContent = '삭제';
+              btn.classList.remove('armed');
+            }
+          }, 3200);
+        }
+      }
+    });
+
+    $('btn-bottom-main').addEventListener('click', function () {
+      if (state.tab === 'preview') copyDocument();
+      else setTab('preview', { scroll: true });
+    });
+    $('btn-bottom-sub').addEventListener('click', printDocument);
+
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeprint', populatePrintSheet);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2929 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="공소장·공소사실을 붙여넣으면 적용법조·죄명·피해금액·양형 키워드를 자동 분석하고, 2026 양형기준(2026. 7. 1. 시행)에 따른 감경·기본·가중 권고 형량 구간과 집행유예 참작사유, 양형자료 계획, A4 인쇄 리포트를 만드는 자체 분석 도구.">
+<title>공소장 예상 형량 계산기</title>
+<style>
+  :root {
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#000000; --on-key:#FFFFFF;
+    --track:#DDE1E6;
+    --red:#B93327; --bad-bg:#FBEAE8;
+    --amber:#8A5A00; --warn-bg:#FFF4DC;
+    --ok:#0E7A45; --ok-bg:#E4F3EA;
+    --r-card:20px; --r-part:12px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --track:#363A43;
+      --red:#F08A7E; --bad-bg:#3A1D1A;
+      --amber:#E7B45C; --warn-bg:#3A2E16;
+      --ok:#6FD39B; --ok-bg:#143322;
+    }
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--ground); color:var(--text);
+    font-family:Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif;
+    font-size:14.5px; line-height:1.55; font-variant-numeric:tabular-nums;
+    word-break:keep-all; overflow-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{border:0;background:none;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none;
+    transition:transform .12s ease-out,background .15s ease-out,color .15s ease-out,opacity .15s ease-out}
+  button:active:not(:disabled){transform:scale(.97)}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--key);outline-offset:2px}
+  a{color:inherit}
+  .wrap{width:100%;max-width:1180px;margin:0 auto;padding:16px 14px 24px}
+  @media (min-width:760px){ .wrap{padding:22px 22px 28px} }
+
+  /* header */
+  .top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 12px;margin-bottom:10px}
+  .brand{flex:1 1 220px;min-width:0}
+  .brand h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.22;text-wrap:balance}
+  .brand .sub{margin:4px 0 0;font-size:12.5px;color:var(--quiet)}
+  .top-actions{display:flex;gap:8px;flex:0 0 auto}
+  .btn-quiet{height:44px;padding:0 14px;border-radius:var(--r-part);background:var(--card);color:var(--text);
+    font-size:13px;font-weight:700;white-space:nowrap}
+  .btn-key{height:44px;padding:0 15px;border-radius:var(--r-part);background:var(--key);color:var(--on-key);
+    font-size:13.5px;font-weight:800;white-space:nowrap}
+  .btn-line{height:44px;padding:0 14px;border-radius:var(--r-part);background:var(--fill);color:var(--text);
+    font-size:13px;font-weight:700;white-space:nowrap}
+  .btn-sm{height:38px;padding:0 12px;border-radius:10px;background:var(--fill);font-size:12.5px;font-weight:700}
+
+  .notice{display:flex;gap:8px;align-items:flex-start;background:var(--warn-bg);color:var(--amber);
+    border-radius:var(--r-part);padding:10px 12px;font-size:12.5px;line-height:1.5;margin:0 0 12px}
+  .notice b{font-weight:800}
+  .notice .n-dot{flex:0 0 auto;font-weight:800}
+
+  /* tabs */
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--card);
+    border-radius:999px;margin-bottom:12px}
+  .tab{height:46px;min-width:0;border-radius:999px;display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;font-weight:800;color:var(--quiet);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab[aria-selected="true"]{background:var(--key);color:var(--on-key)}
+  @media (min-width:520px){ .tab{font-size:14px} }
+
+  /* generic surfaces */
+  .card{background:var(--card);border-radius:var(--r-card);padding:16px}
+  .card + .card{margin-top:12px}
+  .card h2{margin:0 0 4px;font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+  .card h3{margin:0 0 6px;font-size:14px;font-weight:800}
+  .card .hint{margin:0 0 12px;font-size:12.5px;color:var(--quiet)}
+  .field{margin-bottom:10px}
+  .field:last-child{margin-bottom:0}
+  .field > label{display:block;font-size:12px;font-weight:700;color:var(--quiet);margin-bottom:5px}
+  input[type=text],input[type=search],select,textarea{
+    width:100%;background:var(--fill);border:0;border-radius:var(--r-part);color:var(--text);
+    padding:11px 12px;font-size:14px;line-height:1.45;min-height:44px;-webkit-appearance:none;appearance:none}
+  select{background-image:none;padding-right:32px;
+    background:var(--fill) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%236B7078' stroke-width='1.6' stroke-linecap='round'/></svg>") no-repeat right 13px center}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--key);outline-offset:0}
+  textarea{min-height:200px;resize:vertical;font-size:13.5px;line-height:1.6}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .row > *{flex:1 1 150px;min-width:0}
+  .muted{color:var(--quiet)}
+  .tiny{font-size:12px}
+  .mono{font-variant-numeric:tabular-nums}
+
+  /* crime chips */
+  .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+  .chip{min-height:46px;border-radius:var(--r-part);background:var(--fill);color:var(--text);
+    font-size:12.5px;font-weight:700;padding:6px 4px;line-height:1.25;letter-spacing:-.02em}
+  .chip[aria-pressed="true"]{background:var(--key);color:var(--on-key)}
+  @media (min-width:620px){ .chips{grid-template-columns:repeat(4,minmax(0,1fr))} .chip{font-size:13px} }
+
+  /* factor rows */
+  .fgroup{margin-bottom:12px}
+  .fgroup:last-child{margin-bottom:0}
+  .fhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .fhead span:first-child{font-size:12.5px;font-weight:800}
+  .fhead span:last-child{font-size:11.5px;color:var(--quiet)}
+  .frow{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:9px 2px;cursor:pointer}
+  .frow input{flex:0 0 auto;width:22px;height:22px;margin:1px 0 0;border:1.5px solid var(--faint);
+    border-radius:6px;background:transparent;-webkit-appearance:none;appearance:none;position:relative;cursor:pointer}
+  .frow input:checked{background:var(--key);border-color:var(--key)}
+  .frow input:checked::after{content:"";position:absolute;left:6.5px;top:2.5px;width:6px;height:11px;
+    border:2px solid var(--on-key);border-top:0;border-left:0;transform:rotate(40deg)}
+  .frow span{font-size:13.5px;line-height:1.4;padding-top:1px}
+  .frow .tag{display:inline-block;font-size:10.5px;font-weight:800;color:var(--quiet);background:var(--fill);
+    border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+
+  /* chart */
+  .chart{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+  .crow{display:block}
+  .crow-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+  .clbl{font-size:12.5px;font-weight:800}
+  .crow.sel .clbl{color:var(--text)}
+  .crow:not(.sel) .clbl{color:var(--quiet);font-weight:700}
+  .cval{font-size:12.5px;font-weight:700;color:var(--text);text-align:right}
+  .crow:not(.sel) .cval{color:var(--quiet);font-weight:600}
+  .ctrack{position:relative;height:14px;border-radius:999px;background:var(--fill);overflow:hidden}
+  .ctrack i{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--faint);opacity:.55}
+  .crow.sel .ctrack i{background:var(--key);opacity:1}
+  .axis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--quiet);border-top:1px solid var(--fill);padding-top:5px;margin-top:2px}
+  .axis span{flex:0 0 auto}
+
+  /* result */
+  .res-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+  .res-big{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.12}
+  .res-big .unit{font-size:15px;font-weight:700;color:var(--quiet);letter-spacing:0}
+  .pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;
+    background:var(--fill);font-size:11.5px;font-weight:800;color:var(--quiet)}
+  .pill.key{background:var(--key);color:var(--on-key)}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px}
+  .kv dt{color:var(--quiet);flex:0 0 auto}
+  .kv dd{margin:0;text-align:right;font-weight:700}
+  .kvline{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:7px 0}
+  .kvline > span:first-child{color:var(--quiet);flex:1 1 auto;min-width:0}
+  .kvline > span:last-child{font-weight:700;text-align:right;flex:0 0 auto;max-width:62%}
+  .divider{height:1px;background:var(--fill);margin:8px 0}
+  .state{border-radius:var(--r-part);padding:10px 12px;font-size:13px;line-height:1.5;margin-top:10px}
+  .state.ok{background:var(--ok-bg);color:var(--ok)}
+  .state.bad{background:var(--bad-bg);color:var(--red)}
+  .state.warn{background:var(--warn-bg);color:var(--amber)}
+  .state b{font-weight:800}
+  .counters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .cnt{background:var(--fill);border-radius:var(--r-part);padding:10px 12px}
+  .cnt .n{font-size:20px;font-weight:800;line-height:1.1}
+  .cnt .t{font-size:11.5px;color:var(--quiet);font-weight:700}
+
+  /* plan */
+  .plan-row{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:9px 2px;cursor:pointer}
+  .plan-row input{flex:0 0 auto;width:22px;height:22px;margin:1px 0 0;border:1.5px solid var(--faint);
+    border-radius:6px;background:transparent;-webkit-appearance:none;appearance:none;position:relative;cursor:pointer}
+  .plan-row input:checked{background:var(--key);border-color:var(--key)}
+  .plan-row input:checked::after{content:"";position:absolute;left:6.5px;top:2.5px;width:6px;height:11px;
+    border:2px solid var(--on-key);border-top:0;border-left:0;transform:rotate(40deg)}
+  .plan-row span{font-size:13.5px;line-height:1.42}
+  .plan-row.dyn span{font-weight:700}
+  .plan-row small{display:block;font-size:11.5px;color:var(--quiet);font-weight:500;margin-top:2px}
+  .bar{height:8px;border-radius:999px;background:var(--fill);overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;background:var(--key);border-radius:999px}
+  .out{background:var(--fill);border-radius:var(--r-part);padding:12px;font-size:13px;line-height:1.62;
+    white-space:pre-wrap;max-height:340px;overflow:auto;margin-top:10px}
+
+  /* sheet */
+  .sheet{background:#FFFFFF;color:#111214;border-radius:8px;padding:26px 22px;max-width:780px;margin:0 auto;
+    font-size:12.5px;line-height:1.62}
+  .sheet h1{font-size:17px;font-weight:800;margin:0 0 2px;letter-spacing:-.02em;color:#111214}
+  .sheet .meta{font-size:11px;color:#555;margin:0 0 14px}
+  .sheet h2{font-size:12.5px;font-weight:800;margin:16px 0 5px;padding-bottom:3px;border-bottom:1px solid #DDE1E6;color:#111214}
+  .sheet p{margin:0 0 6px}
+  .sheet table{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:11.5px}
+  .sheet th,.sheet td{border:1px solid #DDE1E6;padding:5px 6px;text-align:left;vertical-align:top;color:#111214}
+  .sheet th{background:#F3F4F6;font-weight:800}
+  .sheet .disc{font-size:10.5px;color:#444;background:#FFF4DC;border:1px solid #EBD9AE;border-radius:6px;padding:8px 10px;margin-top:14px}
+  .sheet ul{margin:3px 0 8px;padding-left:16px}
+  .sheet li{margin-bottom:2px}
+  .sheet .sec{break-inside:avoid;page-break-inside:avoid}
+  .sheet .facts{white-space:pre-wrap;background:#F6F7F9;border-radius:6px;padding:8px 10px;font-size:11px;max-height:220px;overflow:hidden}
+
+  /* PDF dropzone */
+  .dropzone{display:flex;align-items:center;gap:10px;width:100%;min-height:74px;padding:13px 14px;margin:0 0 10px;
+    border-radius:var(--r-part);background:var(--fill);border:1.5px dashed var(--faint);text-align:left;
+    transition:background .15s ease-out,border-color .15s ease-out,transform .12s ease-out}
+  .dropzone:hover,.dropzone:focus-visible{border-color:var(--key)}
+  .dropzone.over{border-color:var(--key);background:var(--card)}
+  .dropzone.busy{opacity:.55}
+  .dropzone .dz-txt{display:block;min-width:0;flex:1 1 auto}
+  .dropzone .dz-txt b{display:block;font-size:13.5px;font-weight:800;line-height:1.35}
+  .dropzone .dz-txt small{display:block;font-size:11.5px;color:var(--quiet);line-height:1.45;margin-top:3px;font-weight:500}
+  .dz-go{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--key);border-radius:999px;background:var(--card);
+    padding:7px 11px;white-space:nowrap}
+  .dz-state{margin:0 0 10px;border-radius:var(--r-part);padding:10px 12px;font-size:12.5px;line-height:1.5}
+  .dz-state.ok{background:var(--ok-bg);color:var(--ok)}
+  .dz-state.warn{background:var(--warn-bg);color:var(--amber)}
+  .dz-state.bad{background:var(--bad-bg);color:var(--red)}
+  .dz-state b{font-weight:800}
+  .dz-state .muted{color:var(--quiet)}
+
+  /* print */
+  #printSheet{display:none}
+  @media print{
+    @page{ size:A4; margin:15mm 14mm 16mm 14mm; }
+    html,body{background:#fff !important;color:#111 !important;padding:0 !important;margin:0 !important}
+    body > *:not(#printSheet){display:none !important}
+    #printSheet{display:block !important}
+    #printSheet .sheet{padding:0;max-width:none;border-radius:0;font-size:10.5pt;line-height:1.5}
+    #printSheet .sheet h1{font-size:15pt}
+    #printSheet .sheet h2{font-size:11pt;margin-top:12pt}
+    #printSheet .sheet .facts{max-height:none}
+    #printSheet .sheet table{font-size:9.5pt}
+    tr,li,p{page-break-inside:avoid}
+  }
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);
+    background:var(--key);color:var(--on-key);border-radius:999px;padding:10px 16px;font-size:12.5px;font-weight:700;
+    opacity:0;pointer-events:none;transition:opacity .16s ease-out,transform .16s ease-out;z-index:60;max-width:88vw;text-align:center}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* layouts */
+  .two{display:grid;gap:12px}
+  @media (min-width:900px){
+    .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+    .two > .col{min-width:0}
+  }
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .mini-info{font-size:11.5px;color:var(--quiet);margin-top:8px;line-height:1.5}
+  .ext{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .ext-item{background:var(--fill);border-radius:var(--r-part);padding:10px}
+  .ext-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .ext-grid select{min-height:40px;padding:8px 10px;font-size:12.5px;background-color:var(--card)}
+  .ext-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+  .ext-foot .rng{font-size:12px;font-weight:700}
+  .linkish{font-size:12px;font-weight:800;color:var(--red);background:none;height:32px}
+  .badge{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--bad-bg);color:var(--red)}
+  .src{font-size:11px;color:var(--quiet);line-height:1.55;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>공소장 예상 형량 계산기</h1>
+      <p class="sub">공소장 분석 → 2026 양형기준 권고 형량 → 양형자료·변론 전략 · <span class="mono">2026. 7. 1. 시행 기준</span></p>
+    </div>
+    <div class="top-actions">
+      <button id="btnPrintTop" class="btn-key" type="button">인쇄 / PDF</button>
+    </div>
+  </header>
+
+  <div class="notice" role="note">
+    <span class="n-dot" aria-hidden="true">!</span>
+    <span><b>대법원 양형위원회 양형기준 참고용 자체 분석 도구</b>입니다. 실제 선고형이나 개별 사건의 법률 자문을 보장하지 않으며, 최종 판단은 법원의 몫입니다.</span>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="기능 탭">
+    <button class="tab" role="tab" id="tab-facts" data-tab="facts" aria-selected="true" aria-controls="panel-facts" type="button">공소장 입력</button>
+    <button class="tab" role="tab" id="tab-calc" data-tab="calc" aria-selected="false" aria-controls="panel-calc" type="button">형량 계산</button>
+    <button class="tab" role="tab" id="tab-plan" data-tab="plan" aria-selected="false" aria-controls="panel-plan" type="button">양형전략</button>
+    <button class="tab" role="tab" id="tab-report" data-tab="report" aria-selected="false" aria-controls="panel-report" type="button">리포트</button>
+  </nav>
+
+  <main>
+    <!-- ============ TAB 1 ============ -->
+    <section id="panel-facts" role="tabpanel" aria-labelledby="tab-facts">
+      <div class="two">
+        <div class="col">
+          <div class="card">
+            <h2>공소장 · 공소사실</h2>
+            <p class="hint">공소장 <b>PDF·TXT</b> 파일을 올리거나 전문을 붙여넣으세요. 분석과 개인정보 마스킹은 이 기기 안에서만 이뤄집니다.</p>
+            <button type="button" class="dropzone" id="pdfDrop" aria-label="공소장 PDF 또는 TXT 파일 올리기">
+              <span class="dz-txt"><b>PDF 파일 올리기</b><small>PDF·TXT를 여기에 끌어다 놓거나 눌러서 선택 · 서버 전송 없음</small></span>
+              <span class="dz-go" aria-hidden="true">파일 선택</span>
+            </button>
+            <input id="pdfFile" type="file" accept=".pdf,application/pdf,.txt,text/plain" hidden>
+            <p class="dz-state" id="pdfState" role="status" aria-live="polite" hidden></p>
+            <div class="row" style="margin-bottom:8px">
+              <button class="btn-line" type="button" data-sample="fraud">가상 샘플 · 사기</button>
+              <button class="btn-line" type="button" data-sample="injury">가상 샘플 · 상해</button>
+              <button class="btn-line" type="button" data-sample="dui">가상 샘플 · 음주운전</button>
+            </div>
+            <div class="field">
+              <label for="factsInput">공소사실 텍스트</label>
+              <textarea id="factsInput" placeholder="예) 피고인은 2026. 3. 경 … 형법 제347조 제1항 …" spellcheck="false"></textarea>
+            </div>
+            <div class="row" style="margin-bottom:8px">
+              <button class="btn-line" type="button" id="btnTxt">.txt 파일 불러오기</button>
+              <input id="txtFile" type="file" accept=".txt,text/plain" hidden>
+              <button class="btn-line" type="button" id="btnMask">개인정보 자동 마스킹</button>
+            </div>
+            <div class="row">
+              <div class="field" style="flex:1 1 140px">
+                <label for="nameDef">피고인 실명 → “피고인”</label>
+                <input id="nameDef" type="text" placeholder="예) 김민수" autocomplete="off">
+              </div>
+              <div class="field" style="flex:1 1 140px">
+                <label for="nameVic">피해자 실명 → “피해자”</label>
+                <input id="nameVic" type="text" placeholder="예) 박지영" autocomplete="off">
+              </div>
+            </div>
+            <p class="mini-info" id="maskOut">주민등록번호·전화번호·계좌번호·이메일·도로명주소를 <b>***</b>로 가립니다. 입력한 실명은 역할명으로 치환합니다. 마스킹은 이 기기 안에서만 처리됩니다.</p>
+            <div class="row" style="margin-top:8px">
+              <button class="btn-line" type="button" id="btnUndoMask" disabled>마스킹 되돌리기</button>
+              <button class="btn-key" type="button" id="btnAnalyze">공소장 자동 분석</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>분석 결과</h2>
+            <p class="hint">적용법조·죄명·피해금액·양형 키워드를 이 기기에서 정규식으로 찾습니다.</p>
+            <div id="parseOut"><p class="muted tiny" style="margin:0">아직 분석하지 않았습니다. 텍스트를 넣고 <b>공소장 자동 분석</b>을 눌러 주세요.</p></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card">
+            <h2>이용 순서</h2>
+            <ol class="tiny muted" style="margin:0;padding-left:17px;line-height:1.62">
+              <li><b>공소장 입력</b> — 공소장 PDF·TXT 파일을 올리거나 텍스트를 붙여넣고 <b>공소장 자동 분석</b>을 누릅니다.</li>
+              <li><b>개인정보 마스킹</b> — 주민등록번호·전화번호·계좌번호·이메일·주소를 가리고, 입력한 실명은 역할명으로 바꿉니다(이 기기 안에서만 처리).</li>
+              <li><b>형량 계산</b> — 범죄군·유형을 고르고 특별·일반양형인자를 체크하면 권고 형량 구간과 집행유예 검토가 바로 바뀝니다.</li>
+              <li><b>양형전략</b> — 맞춤 양형자료 체크리스트와 양형 요약 메모·변호인 의견서 뼈대를 확인합니다.</li>
+              <li><b>리포트</b> — A4 리포트를 인쇄하거나 PDF로 저장하고, 초안은 JSON으로 백업할 수 있습니다.</li>
+            </ol>
+            <p class="src" style="margin-top:10px">입력한 공소사실·초안은 서버로 전송되지 않고 이 브라우저에만 저장됩니다. 공용 PC에서는 사용 후 초안을 삭제해 주세요.</p>
+          </div>
+
+          <div class="card">
+            <h2>이 도구의 계산 방식</h2>
+            <ul class="tiny muted" style="margin:0;padding-left:17px;line-height:1.62">
+              <li>유형 선택 → 그 유형의 <b>감경·기본·가중 영역</b> 중 하나를 특별양형인자로 고릅니다.</li>
+              <li>행위 인자를 행위자/기타 인자보다 무겁게 비교하고(2:1), 감경·가중이 같으면 기본영역입니다.</li>
+              <li>특별가중인자가 특별감경인자보다 2개 이상 많으면 상한을 1/2까지 가중하고, 감경도 같은 방식으로 하한을 1/2까지 낮춥니다.</li>
+              <li>일반양형인자는 영역 안에서 형을 미세 조정하는 요소로 보고 개수만 보여 줍니다.</li>
+              <li>집행유예는 형법 제62조 요건(3년 이하)과 주요 참작사유 개수로 판단합니다.</li>
+            </ul>
+            <p class="src" style="margin-top:10px">근거: 대법원 양형위원회 「2026 양형기준」(2026. 7. 1. 시행), 형법, 도로교통법 제148조의2, 교통사고처리특례법 제3조, 마약류관리법 제61조. 양형기준은 장(범죄군)별 시행일이 다를 수 있어(예: 마약범죄 2024. 7. 1. 수정시행) 공소제기 시점의 기준을 확인하세요.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2 ============ -->
+    <section id="panel-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+      <div class="two">
+        <div class="col">
+          <div class="card">
+            <h2>범죄군 선택</h2>
+            <p class="hint">주요 12개 범죄군 · 유형은 공소장 적용법조와 이득액으로 정합니다.</p>
+            <div class="chips" id="crimeChips"></div>
+            <div class="field">
+              <label for="typeSel">유형</label>
+              <select id="typeSel"></select>
+            </div>
+            <p class="mini-info" id="lawNote"></p>
+          </div>
+
+          <div class="card">
+            <h2>특별양형인자</h2>
+            <p class="hint">영역(감경·기본·가중)을 정하는 핵심 인자입니다. 체크한 만큼 결과가 바뀝니다.</p>
+            <div class="fgroup">
+              <div class="fhead"><span>감경 요소</span><span id="cntSmit">0개</span></div>
+              <div id="specMit"></div>
+            </div>
+            <div class="fgroup">
+              <div class="fhead"><span>가중 요소</span><span id="cntSagg">0개</span></div>
+              <div id="specAgg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>일반양형인자</h2>
+            <p class="hint">영역 안에서 선고형을 조정하는 요소입니다(참고용 개수 표시).</p>
+            <div class="fgroup">
+              <div class="fhead"><span>감경 요소</span><span id="cntGmit">0개</span></div>
+              <div id="genMit"></div>
+            </div>
+            <div class="fgroup">
+              <div class="fhead"><span>가중 요소</span><span id="cntGagg">0개</span></div>
+              <div id="genAgg"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card">
+            <h2>권고 형량 구간</h2>
+            <p class="hint" id="chartHint">선택한 유형의 세 영역입니다. 지금 선택 기준 영역을 진하게 표시합니다.</p>
+            <div class="chart" id="chart"></div>
+            <div class="axis" id="axis"></div>
+          </div>
+
+          <div class="card" id="resultCard"></div>
+
+          <div class="card">
+            <h2>집행유예 검토</h2>
+            <p class="hint">형법 제62조 요건과 양형기준 주요 참작사유로 판단합니다.</p>
+            <div id="probBox"></div>
+            <div id="probLists"></div>
+          </div>
+
+          <div class="card">
+            <h2>다수범죄(경합범) 참고</h2>
+            <p class="hint">이종경합범 처리방법: 기본범죄 상한 + 다른 범죄 상한의 1/2(3개 이상은 두 번째 1/3).</p>
+            <div id="extraList"></div>
+            <button class="btn-line" type="button" id="btnAddExtra" style="width:100%;margin-top:8px">+ 경합 범죄 추가</button>
+            <div id="multiOut"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3 ============ -->
+    <section id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+      <div class="two">
+        <div class="col">
+          <div class="card">
+            <h2>맞춤 양형자료 체크리스트</h2>
+            <p class="hint" id="planHint">선택한 범죄군과 아직 충족하지 못한 감경인자에 맞춰 준비물을 정리했습니다.</p>
+            <div class="bar"><i id="planBar" style="width:0%"></i></div>
+            <p class="tiny muted" id="planCount" style="margin:0 0 6px">0 / 0</p>
+            <div id="planList"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <h2>양형 요약 메모</h2>
+            <p class="hint">인자·구간·집행유예 판단을 한 장으로 정리합니다.</p>
+            <button class="btn-line" type="button" data-copy="memo" style="width:100%">전체 선택</button>
+            <p class="tiny muted" style="margin:6px 0 0">텍스트를 길게 눌러 복사하세요.</p>
+            <div class="out" id="memoOut">—</div>
+          </div>
+          <div class="card">
+            <h2>변호인 의견서 뼈대</h2>
+            <p class="hint">그대로 제출하는 문서가 아니라 초안 골격입니다. 사실관계는 직접 채우세요.</p>
+            <button class="btn-line" type="button" data-copy="op" style="width:100%">전체 선택</button>
+            <p class="tiny muted" style="margin:6px 0 0">텍스트를 길게 눌러 복사하세요.</p>
+            <div class="out" id="opOut">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 4 ============ -->
+    <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <div class="card" style="margin-bottom:12px">
+        <h2>저장 · 백업</h2>
+        <p class="hint" id="storeHint">초안은 이 브라우저에 저장되어 다음에 열어도 남습니다. JSON으로 백업·복원할 수 있습니다.</p>
+        <div class="row">
+          <button class="btn-key" type="button" id="btnSave">초안 저장</button>
+          <button class="btn-line" type="button" id="btnBackup">JSON 백업</button>
+          <button class="btn-line" type="button" id="btnRestore">JSON 불러오기</button>
+          <input id="jsonFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label for="draftSel">저장한 초안</label>
+          <select id="draftSel"><option value="">— 저장된 초안 없음 —</option></select>
+        </div>
+        <div class="row">
+          <button class="btn-line" type="button" id="btnLoad">불러오기</button>
+          <button class="btn-line" type="button" id="btnDel" style="color:var(--red)">삭제</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="row" style="align-items:center">
+          <div style="flex:1 1 200px">
+            <h2 style="margin:0">A4 리포트 미리보기</h2>
+            <p class="hint" style="margin:2px 0 0">인쇄 대화상자에서 “PDF로 저장”을 고르면 A4 PDF가 됩니다.</p>
+          </div>
+          <button class="btn-key" type="button" id="btnPrint" style="flex:0 0 auto">인쇄 / PDF 저장</button>
+        </div>
+      </div>
+      <div id="sheetPreview"></div>
+    </section>
+  </main>
+</div>
+
+<div id="printSheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   0. 설정 — 판매용 모드 (사건 식별정보 없음, 가상 예시)
+   ============================================================ */
+const APP_CONFIG = { mode: "public" };
+
+const LS = { work: "se:work", drafts: "se:drafts" };
+
+/* ============================================================
+   1. 양형기준 데이터 (2026. 7. 1. 시행)
+   범위 단위: 개월. lo === null 은 "~ N월"(하한 없음)
+   ============================================================ */
+const f = (id, label, kind) => ({ id, label, kind: kind || "act" });
+
+const P_MIT = [
+  f("disab", "청각·언어 장애인", "person"),
+  f("dim", "심신미약(본인 책임 없음)", "person"),
+  f("self", "자수 또는 내부고발", "person"),
+  f("nopun", "처벌불원 또는 실질적 피해 회복", "person")
+];
+const P_AGG = [f("recid", "동종 누범", "person"), f("habit", "상습범", "person")];
+const G_MIT = [
+  f("dim2", "심신미약(본인 책임 있음)", "person"),
+  f("remorse", "진지한 반성", "person"),
+  f("noprior", "형사처벌 전력 없음", "person"),
+  f("repay", "상당한 피해 회복", "person")
+];
+const G_AGG = [
+  f("destroy", "범행 후 증거 은폐 또는 은폐 시도", "person"),
+  f("othrec", "이종 누범 · 동종 실형전과(집행종료 후 10년 미만)", "person"),
+  f("coerce", "합의 시도 중 피해 야기(강요죄 등 별죄 제외)", "person")
+];
+
+const CRIMES = {
+  fraud: {
+    name: "일반사기",
+    law: "형법 제347조", punish: "10년 이하 징역·2천만 원 이하 벌금",
+    lawNote: "법정형 10년 이하 징역 또는 2천만 원 이하 벌금. 이득액 5억 원 이상은 특정경제범죄법 적용 여부를 공소장 적용법조로 확인하세요.",
+    types: [
+      { id: "t1", label: "1유형 · 이득액 1억 원 미만", mit: [null, 12], base: [6, 18], agg: [12, 30] },
+      { id: "t2", label: "2유형 · 1억 원 이상 5억 원 미만", mit: [10, 30], base: [12, 48], agg: [30, 72] },
+      { id: "t3", label: "3유형 · 5억 원 이상 50억 원 미만", mit: [18, 48], base: [36, 72], agg: [48, 96] },
+      { id: "t4", label: "4유형 · 50억 원 이상 300억 원 미만", mit: [36, 72], base: [60, 108], agg: [72, 132] },
+      { id: "t5", label: "5유형 · 300억 원 이상", mit: [60, 108], base: [72, 132], agg: [96, 204] }
+    ],
+    smit: [
+      f("weak", "미필적 고의 또는 기망행위의 정도가 약한 경우"),
+      f("noharm", "손해발생의 위험이 크게 현실화되지 않은 경우"),
+      f("minor", "사실상 압력 등에 의한 소극적 범행 가담"),
+      f("vicfault", "피해자에게도 범행 발생·확대에 상당한 책임")
+    ].concat(P_MIT),
+    sagg: [
+      f("many", "불특정·다수 피해자 또는 상당 기간 반복 범행"),
+      f("serious", "피해자에게 심각한 피해를 야기한 경우"),
+      f("method", "범행수법이 매우 불량하거나 소송사기로 법원을 기망"),
+      f("hide", "범죄수익을 의도적으로 은닉한 경우"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [
+      f("livelihood", "기본적 생계·치료비 등 목적이 있는 경우"),
+      f("nospend", "범죄수익의 대부분을 소비·보유하지 못한 경우"),
+      f("passive", "소극 가담")
+    ].concat(G_MIT),
+    gagg: [
+      f("motive", "비난할 만한 범행동기"),
+      f("vuln", "범행에 취약한 피해자"),
+      f("trust", "인적 신뢰관계 이용")
+    ].concat(G_AGG)
+  },
+  orgfraud: {
+    name: "조직적 사기·보이스피싱",
+    law: "형법 제347조 · 특정경제범죄법", punish: "사기죄 10년 이하·특경법 가중 시 별도",
+    lawNote: "조직적 사기 유형입니다. 상습범·특경법 가중 여부는 공소장 적용법조를 확인하세요.",
+    types: [
+      { id: "t1", label: "1유형 · 이득액 1억 원 미만", mit: [12, 30], base: [18, 36], agg: [30, 48] },
+      { id: "t2", label: "2유형 · 1억 원 이상 5억 원 미만", mit: [18, 36], base: [24, 60], agg: [48, 84] },
+      { id: "t3", label: "3유형 · 5억 원 이상 50억 원 미만", mit: [24, 60], base: [48, 84], agg: [72, 132] },
+      { id: "t4", label: "4유형 · 50억 원 이상 300억 원 미만", mit: [48, 84], base: [72, 132], agg: [96, 204] },
+      { id: "t5", label: "5유형 · 300억 원 이상", mit: [72, 120], base: [96, 180], agg: [132, 300] }
+    ],
+    smit: [
+      f("weak", "기망행위의 정도가 약한 경우"),
+      f("noharm", "손해발생의 위험이 크게 현실화되지 않은 경우"),
+      f("minor", "사실상 압력·단순 가담"),
+      f("vicfault", "피해자에게도 상당한 책임"),
+      f("simple", "단순 가담(조직 주도·계획·지휘 아님)")
+    ].concat(P_MIT),
+    sagg: [
+      f("lead", "사기범행을 주도적으로 계획하거나 실행을 지휘"),
+      f("many", "불특정·다수 피해자 또는 상당 기간 반복"),
+      f("serious", "피해자에게 심각한 피해"),
+      f("hide", "범죄수익 의도적 은닉"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [
+      f("livelihood", "기본적 생계·치료비 목적"),
+      f("nospend", "범죄수익 대부분 미소비·미보유"),
+      f("passive", "소극 가담")
+    ].concat(G_MIT),
+    gagg: [f("motive", "비난할 만한 범행동기"), f("vuln", "범행에 취약한 피해자"), f("trust", "인적 신뢰관계 이용")].concat(G_AGG)
+  },
+  assault: {
+    name: "폭행",
+    law: "형법 제260조", punish: "2년 이하 징역·500만 원 이하 벌금(구류·과료)",
+    lawNote: "법정형 2년 이하 징역, 500만 원 이하 벌금, 구류 또는 과료. 폭행치상은 형법 제262조(5년 이하 징역 또는 1천만 원 이하 벌금).",
+    types: [
+      { id: "t1", label: "1유형 · 일반폭행", mit: [null, 8], base: [2, 10], agg: [4, 18] },
+      { id: "t2", label: "2유형 · 폭행치상", mit: [2, 18], base: [4, 24], agg: [6, 36] },
+      { id: "t3", label: "6유형 · 누범·특수폭행", mit: [2, 14], base: [4, 22], agg: [6, 28] }
+    ],
+    smit: [
+      f("weak", "미필적 고의로 폭행행위를 저지른 경우"),
+      f("light", "폭행의 정도가 경미한 경우(1·6유형)"),
+      f("lightinj", "경미한 상해(폭행치상)"),
+      f("minor", "범행가담에 특히 참작할 사유"),
+      f("vicfault", "피해자에게도 상당한 책임")
+    ].concat(P_MIT),
+    sagg: [
+      f("lead", "범행을 주도적으로 실행·지휘"),
+      f("weapon", "단체·다중의 위력 또는 위험한 물건 휴대"),
+      f("many", "불특정·다수 피해자 또는 상당 기간 반복"),
+      f("heavyinj", "중한 상해(폭행치상)"),
+      f("elder", "존속인 피해자"),
+      f("driver", "운행 중 자동차 운전자 폭행(일반폭행)"),
+      f("motive", "비난할 만한 범행동기"),
+      f("cruel", "잔혹한 범행수법"),
+      f("vuln", "범행에 취약한 피해자"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [f("passive", "소극 가담")].concat(G_MIT),
+    gagg: [f("joint", "2인 이상 공동 범행"), f("plan", "계획적인 범행")].concat(G_AGG)
+  },
+  injury: {
+    name: "상해",
+    law: "형법 제257조", punish: "7년 이하 징역·1천만 원 이하 벌금",
+    lawNote: "법정형 7년 이하 징역 또는 1천만 원 이하 벌금. 중상해는 형법 제258조의2, 상해치사는 형법 제259조로 법정형이 다릅니다.",
+    types: [
+      { id: "t1", label: "1유형 · 일반상해", mit: [2, 10], base: [4, 18], agg: [6, 30] },
+      { id: "t2", label: "2유형 · 중상해", mit: [6, 18], base: [12, 24], agg: [18, 48] },
+      { id: "t3", label: "3유형 · 사망의 결과가 발생한 경우", mit: [24, 48], base: [36, 60], agg: [48, 96] }
+    ],
+    smit: [
+      f("weak", "미필적 고의로 상해행위를 저지른 경우"),
+      f("light", "경미한 상해(1·4유형)"),
+      f("minor", "범행가담에 특히 참작할 사유"),
+      f("vicfault", "피해자에게도 상당한 책임"),
+      f("nocause", "사망의 결과가 피고인의 직접적 행위로 인하지 않은 경우")
+    ].concat(P_MIT),
+    sagg: [
+      f("lead", "범행을 주도적으로 실행·지휘"),
+      f("weapon", "단체·다중의 위력 또는 위험한 물건 휴대(특수상해 제외)"),
+      f("many", "불특정·다수 피해자 또는 상당 기간 반복"),
+      f("heavyinj", "중한 상해"),
+      f("elder", "존속인 피해자"),
+      f("motive", "비난할 만한 범행동기"),
+      f("cruel", "잔혹한 범행수법"),
+      f("vuln", "범행에 취약한 피해자"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [f("passive", "소극 가담")].concat(G_MIT),
+    gagg: [f("joint", "2인 이상 공동 범행"), f("plan", "계획적인 범행")].concat(G_AGG)
+  },
+  specinj: {
+    name: "특수상해·협박",
+    law: "폭력행위처벌법 · 형법 제284조·제283조", punish: "협박 3년 이하·500만 원 이하 벌금",
+    lawNote: "특수상해·특수협박은 폭력행위처벌법, 일반협박은 형법 제283조(3년 이하 징역 또는 500만 원 이하 벌금)입니다. 특수상해 법정형은 적용법조로 확인하세요.",
+    types: [
+      { id: "t1", label: "특수상해", mit: [4, 12], base: [6, 24], agg: [12, 36] },
+      { id: "t2", label: "특수중상해·누범상해", mit: [10, 24], base: [18, 42], agg: [24, 60] },
+      { id: "t3", label: "일반협박", mit: [null, 8], base: [2, 12], agg: [4, 18] },
+      { id: "t4", label: "누범·특수협박", mit: [2, 12], base: [4, 18], agg: [6, 24] }
+    ],
+    smit: [
+      f("weak", "미필적 고의"),
+      f("light", "경미한 상해 또는 협박의 정도가 경미"),
+      f("minor", "범행가담에 특히 참작할 사유"),
+      f("vicfault", "피해자에게도 상당한 책임")
+    ].concat(P_MIT),
+    sagg: [
+      f("lead", "범행을 주도적으로 실행·지휘"),
+      f("weapon", "단체·다중의 위력 또는 위험한 물건 휴대"),
+      f("many", "불특정·다수 피해자 또는 상당 기간 반복"),
+      f("heavyinj", "중한 상해"),
+      f("elder", "존속인 피해자"),
+      f("motive", "비난할 만한 범행동기"),
+      f("cruel", "잔혹한 범행수법"),
+      f("vuln", "범행에 취약한 피해자"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [f("passive", "소극 가담")].concat(G_MIT),
+    gagg: [f("joint", "2인 이상 공동 범행"), f("plan", "계획적인 범행")].concat(G_AGG)
+  },
+  theft: {
+    name: "일반절도",
+    law: "형법 제329조", punish: "6년 이하 징역·1천만 원 이하 벌금",
+    lawNote: "법정형 6년 이하 징역 또는 1천만 원 이하 벌금. 특정범죄가중법(상습·누범) 적용 시 1년 이상으로 높아집니다.",
+    types: [
+      { id: "t1", label: "1유형 · 방치물 등 절도", mit: [null, 6], base: [4, 8], agg: [6, 12] },
+      { id: "t2", label: "2유형 · 일반절도", mit: [4, 10], base: [6, 18], agg: [10, 24] },
+      { id: "t3", label: "3유형 · 대인절도(날치기·소매치기·취객)", mit: [6, 12], base: [8, 24], agg: [12, 36] },
+      { id: "t4", label: "4유형 · 침입절도", mit: [8, 18], base: [12, 30], agg: [18, 48] }
+    ],
+    smit: [
+      f("minor", "범행가담에 특히 참작할 사유"),
+      f("livelihood", "생계형 범죄(궁핍한 가계, 치료비·학비)"),
+      f("outside", "실내 주거공간 외 장소 침입(침입절도)")
+    ].concat(P_MIT),
+    sagg: [
+      f("weapon", "흉기 휴대 또는 야간 손괴 주거침입(침입절도)"),
+      f("org", "범행을 조직적으로 분담"),
+      f("method", "특수한 수법·도구·조직을 이용한 반복 범행"),
+      f("serious", "개인적·사회적 피해가 상당히 중하고 회복되지 않은 경우"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [f("passive", "소극 가담")].concat(G_MIT),
+    gagg: [f("plan", "계획적인 범행")].concat(G_AGG)
+  },
+  embezzle: {
+    name: "횡령·배임",
+    law: "형법 제355조·제356조", punish: "횡령 5년 이하 / 업무상 10년 이하",
+    lawNote: "횡령 5년 이하 징역 또는 1천5백만 원 이하 벌금, 업무상 횡령·배임 10년 이하 징역 또는 3천만 원 이하 벌금. 이득액 5억 원 이상은 특경법 적용 여부 확인.",
+    types: [
+      { id: "t1", label: "1유형 · 이득액 1억 원 미만", mit: [null, 10], base: [4, 16], agg: [10, 30] },
+      { id: "t2", label: "2유형 · 1억 원 이상 5억 원 미만", mit: [6, 24], base: [12, 36], agg: [24, 60] },
+      { id: "t3", label: "3유형 · 5억 원 이상 50억 원 미만", mit: [18, 36], base: [24, 60], agg: [36, 72] },
+      { id: "t4", label: "4유형 · 50억 원 이상 300억 원 미만", mit: [30, 60], base: [48, 84], agg: [60, 96] },
+      { id: "t5", label: "5유형 · 300억 원 이상", mit: [48, 84], base: [60, 96], agg: [84, 132] }
+    ],
+    smit: [
+      f("pressure", "사실상 압력에 의한 소극적 가담"),
+      f("noharm", "손해발생의 위험이 크게 현실화되지 않은 경우"),
+      f("oneco", "실질적 1인 회사·가족회사"),
+      f("company", "오로지 회사 이익을 목적으로 한 경우"),
+      f("lightbreach", "임무위반의 정도가 경미한 경우")
+    ].concat(P_MIT),
+    sagg: [
+      f("many", "대량 피해자 발생 또는 피해자에게 심각한 피해"),
+      f("hide", "범죄수익의 의도적 은닉"),
+      f("method", "범행수법이 매우 불량한 경우"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [
+      f("nonshare", "업무상 횡령·배임이 아닌 경우"),
+      f("share", "피해기업에 대한 소유지분 비율이 높은 경우")
+    ].concat(G_MIT),
+    gagg: [
+      f("bribe", "범행 대가의 약속·수수"),
+      f("control", "지배권 강화·지위보전 목적"),
+      f("embezzle", "횡령 범행인 경우")
+    ].concat(G_AGG)
+  },
+  obstruction: {
+    name: "공무집행방해",
+    law: "형법 제136조 외", punish: "5년 이하 징역·1천만 원 이하 벌금",
+    lawNote: "공무집행방해 5년 이하 징역 또는 1천만 원 이하 벌금. 공용물파괴·위계공무집행방해는 적용법조가 다릅니다.",
+    types: [
+      { id: "t1", label: "공무집행방해 · 직무강요", mit: [null, 8], base: [6, 18], agg: [12, 48] },
+      { id: "t2", label: "위계공무집행방해", mit: [4, 10], base: [8, 18], agg: [12, 36] },
+      { id: "t3", label: "공용물파괴", mit: [6, 18], base: [10, 30], agg: [24, 60] }
+    ],
+    smit: [
+      f("light", "폭행·협박·위계 또는 공무방해의 정도가 경미한 경우"),
+      f("motive", "참작할 만한 범행동기")
+    ].concat(P_MIT.filter(x => x.id !== "nopun")),
+    sagg: [
+      f("motive", "비난할 만한 범행동기"),
+      f("weapon", "단체·다중의 위력 또는 위험한 물건 휴대"),
+      f("heavyinj", "중한 상해"),
+      f("manyoff", "피해 공무원이 다수인 경우"),
+      f("serious", "공무방해의 정도가 중한 경우"),
+      f("repeat", "경합범이 아닌 반복적 범행"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [f("nopun", "피해 공무원의 처벌불원 또는 실질적 피해 회복", "person")].concat(G_MIT),
+    gagg: [f("plan", "계획적인 범행")].concat(G_AGG)
+  },
+  sexassault: {
+    name: "강제추행(성범죄)",
+    law: "형법 제298조", punish: "10년 이하 징역·1천5백만 원 이하 벌금",
+    lawNote: "법정형 10년 이하 징역 또는 1천5백만 원 이하 벌금. 신상정보 등록·공개·고지명령 등 보안처분은 별도로 검토해야 합니다.",
+    types: [
+      { id: "t1", label: "일반강제추행(13세 이상)", mit: [null, 12], base: [6, 24], agg: [18, 36] },
+      { id: "t2", label: "청소년 강제추행", mit: [12, 24], base: [20, 40], agg: [32, 56] },
+      { id: "t3", label: "친족관계·특수강제추행", mit: [30, 48], base: [36, 72], agg: [60, 96] }
+    ],
+    smit: [
+      f("weakforce", "유형력의 행사가 현저히 약한 경우"),
+      f("lightact", "추행의 정도가 약한 경우")
+    ].concat(P_MIT),
+    sagg: [
+      f("sadistic", "가학적·변태적 침해행위 또는 극도의 성적 불쾌감 증대"),
+      f("many", "다수 피해자 대상 계속적·반복적 범행"),
+      f("vuln", "범행에 취약한 피해자"),
+      f("home", "친족관계인 사람의 주거침입 등 강제추행·특수강제추행"),
+      f("teach", "피지휘자에 대한 교사")
+    ].concat(P_AGG),
+    gmit: [f("passive", "소극 가담"), f("coerced", "타인의 강압·위협에 의한 범행가담")].concat(G_MIT),
+    gagg: [
+      f("plan", "계획적인 범행"),
+      f("motive", "비난 동기"),
+      f("intox", "심신장애 상태를 야기하여 추행"),
+      f("minor", "청소년에 대한 범행"),
+      f("trust", "인적 신뢰관계 이용"),
+      f("second", "2차 피해 야기")
+    ].concat(G_AGG)
+  },
+  dui: {
+    name: "음주운전",
+    law: "도로교통법 제148조의2 제3항", punish: "0.03~0.08% 1년 이하 / 0.08~0.2% 1~2년 / 0.2%↑ 2~5년",
+    lawNote: "0.03~0.08%: 1년 이하 징역 또는 500만 원 이하 벌금 · 0.08~0.2%: 1~2년 또는 500~1천만 원 · 0.2% 이상: 2~5년 또는 1천~2천만 원 (2026. 12. 3. 시행).",
+    types: [
+      { id: "t1", label: "1유형 · 무면허운전", mit: [null, 0], base: [null, 8], agg: [6, 10], fines: { mit: "50만~150만 원", base: "100만~200만 원", agg: "150만~300만 원" } },
+      { id: "t2", label: "2유형 · 음주운전 0.03~0.08%", mit: [null, 0], base: [null, 8], agg: [6, 10], fines: { mit: "100만~300만 원", base: "200만~400만 원", agg: "300만~500만 원" } },
+      { id: "t3", label: "3유형 · 음주운전 0.08~0.2%", mit: [6, 10], base: [8, 16], agg: [12, 22], fines: { mit: "300만~600만 원", base: "500만~800만 원", agg: "700만~1,000만 원" } },
+      { id: "t4", label: "4유형 · 음주운전 0.2% 이상", mit: [12, 24], base: [18, 36], agg: [30, 48], fines: { mit: "700만~1,200만 원", base: "1,000만~1,700만 원", agg: "1,500만~2,000만 원(동종 전과 없을 때)" } },
+      { id: "t5", label: "5유형 · 음주측정거부", mit: [6, 14], base: [8, 24], agg: [18, 48], fines: { mit: "300만~1,000만 원", base: "700만~1,500만 원", agg: "1,300만~2,000만 원(동종 전과 없을 때)" } }
+    ],
+    smit: [
+      f("motive", "범행동기에 특히 참작할 사유(가족 위독 등 급박한 사정)"),
+      f("lowrisk", "운전으로 인한 도로교통상의 위험이 매우 낮은 경우(대리운전 후 짧은 주차 운전 등)")
+    ].concat(P_MIT.filter(x => x.id === "disab" || x.id === "dim" || x.id === "self")),
+    sagg: [
+      f("highrisk", "운전으로 인한 도로교통상의 위험이 매우 높은 경우"),
+      f("official", "공무수행에 상당한 지장을 초래한 경우(음주측정거부)")
+    ].concat(P_AGG.filter(x => x.id === "recid")),
+    gmit: [f("livelihood", "생계형 범죄(무면허운전)", "act")].concat(G_MIT),
+    gagg: G_AGG.slice(0, 2)
+  },
+  traffic: {
+    name: "교통사고(치상·치사)",
+    law: "교통사고처리특례법 제3조 제1항", punish: "5년 이하 금고·2천만 원 이하 벌금",
+    lawNote: "법정형 5년 이하 금고 또는 2천만 원 이하 벌금. 12대 중과실·도주·음주는 특례 제외 및 별죄 성립을 확인하세요.",
+    types: [
+      { id: "t1", label: "1유형 · 교통사고 치상", mit: [null, 8], base: [4, 12], agg: [8, 24], fines: { mit: "100만~700만 원", base: "500만~1,200만 원", agg: "800만~2,000만 원(경미 상해·처벌불원 시)" } },
+      { id: "t2", label: "2유형 · 교통사고 치사", mit: [4, 12], base: [8, 24], agg: [12, 36], fines: { mit: "500만~1,500만 원", base: "1,000만~2,000만 원(처벌불원 시)", agg: "" } },
+      { id: "t3", label: "위험운전 치상(특가법 제5조의11)", mit: [6, 18], base: [10, 30], agg: [24, 60], fines: { mit: "700만~1,500만 원", base: "1,200만~3,000만 원(경미 상해·처벌불원 시)", agg: "" } }
+    ],
+    smit: [
+      f("vicfault", "피해자에게도 사고 발생·확대에 상당한 과실"),
+      f("lightinj", "경미한 상해(치상)"),
+      f("bike", "자전거를 운행하다가 일으킨 사고")
+    ].concat(P_MIT.filter(x => x.id !== "self")),
+    sagg: [
+      f("heavyinj", "중상해가 발생한 경우"),
+      f("gross", "교특법 제3조 제2항 단서 중 위법성이 중한 경우 또는 난폭운전")
+    ].concat(P_AGG),
+    gmit: [f("courtesy", "호의에 의한 무상동승자", "act"), f("insurance", "자동차종합보험 가입", "person")].concat(G_MIT),
+    gagg: [f("heavy2", "중상해가 아닌 중한 상해(치상)", "act"), f("clause", "그 밖의 교특법 제3조 제2항 단서 사유", "act")].concat(G_AGG)
+  },
+  narcotics: {
+    name: "마약류(투약·소지)",
+    law: "마약류관리법 제61조", punish: "5년 이하 징역·5천만 원 이하 벌금",
+    lawNote: "향정·대마 투약·소지 등 5년 이하 징역 또는 5천만 원 이하 벌금. 물질 종류(마약·향정 가목 등)에 따라 유형이 달라집니다.",
+    types: [
+      { id: "t1", label: "1유형 · 환각물질", mit: [null, 8], base: [6, 12], agg: [8, 18] },
+      { id: "t2", label: "2유형 · 대마, 향정 라·마목 등", mit: [6, 10], base: [8, 18], agg: [12, 36] },
+      { id: "t3", label: "3유형 · 향정 나·다목(메스암페타민 등)", mit: [8, 18], base: [12, 30], agg: [24, 60] },
+      { id: "t4", label: "4유형 · 마약, 향정 가목 등", mit: [10, 24], base: [12, 48], agg: [36, 72] }
+    ],
+    smit: [
+      f("minor", "범행가담·동기에 특히 참작할 사유"),
+      f("weak", "미필적 고의로 범행을 저지른 경우")
+    ].concat(P_MIT.filter(x => x.id !== "nopun"), [f("coop", "중요한 수사협조", "person")]),
+    sagg: [
+      f("motive", "범행동기에 특히 비난할 사유"),
+      f("teach", "피지휘자에 대한 교사"),
+      f("bigvalue", "취급한 마약류의 가액이 매우 큰 경우")
+    ].concat([f("habit", "상습범인 경우", "person"), f("recid3", "동종 전과(3년 이내 금고형의 집행유예 이상)", "person")]),
+    gmit: [f("passive", "소극 가담", "act"), f("treat", "마약중독자의 자발적·적극적 치료의사", "person")].concat(G_MIT.filter(x => x.id !== "othrec")),
+    gagg: [f("school", "학교 부근 등 특별한 보호가 필요한 장소에서의 범행", "act")].concat(G_AGG.filter(x => x.id !== "othrec"), [f("recid10", "동종 전과(3년 초과 10년 이내 금고형 집행유예 이상) 또는 이종 누범", "person")])
+  }
+};
+
+const CRIME_SHORT = { fraud: "일반사기", orgfraud: "조직적 사기", assault: "폭행", injury: "상해", specinj: "특수상해·협박", theft: "절도", embezzle: "횡령·배임", obstruction: "공무방해", sexassault: "성범죄(추행)", dui: "음주운전", traffic: "교통사고", narcotics: "마약류" };
+
+const CRIME_ORDER = ["fraud", "orgfraud", "assault", "injury", "specinj", "theft", "embezzle", "obstruction", "sexassault", "dui", "traffic", "narcotics"];
+
+/* 집행유예 주요 참작사유 (양형기준 Ⅳ 요약) */
+const PROB_POS = [
+  { id: "p1", label: "처벌불원 또는 실질적 피해 회복" },
+  { id: "p2", label: "형사처벌 전력 없음" },
+  { id: "p3", label: "진지한 반성" },
+  { id: "p4", label: "사회적 유대관계 분명(가족·직장)" },
+  { id: "p5", label: "우발적 범행" },
+  { id: "p6", label: "범행가담에 특히 참작할 사유(소극 가담)" }
+];
+const PROB_NEG = [
+  { id: "n1", label: "동종 전과(5년 이내 금고형 집행유예 이상 또는 벌금 3회 이상)" },
+  { id: "n2", label: "계획적·반복적 범행" },
+  { id: "n3", label: "위험한 물건 휴대 또는 다중의 위력" },
+  { id: "n4", label: "범행에 취약한 피해자" },
+  { id: "n5", label: "범행 후 증거 은폐·2차 피해" },
+  { id: "n6", label: "피해 회복 없음(미합의)" }
+];
+
+/* 양형자료 기본 체크리스트 */
+const PLAN_COMMON = [
+  { id: "c_nopun", label: "처벌불원서·합의서 원본(피해자 자필 서명)", for: "nopun" },
+  { id: "c_deposit", label: "형사공탁서(공탁금 회수 조건 확인)", for: "nopun" },
+  { id: "c_reflect", label: "반성문(피고인 자필)", for: "remorse" },
+  { id: "c_petition", label: "탄원서(가족·직장 동료·지역사회)", for: "p4" },
+  { id: "c_repay", label: "피해 복구 증빙(송금 내역·수령증)", for: "repay" },
+  { id: "c_family", label: "가족관계증명서·주민등록등본(사회적 유대)", for: "p4" },
+  { id: "c_job", label: "재직증명서·사업자등록증(생계·직장)", for: "p4" },
+  { id: "c_criminal", label: "범죄경력조회 회신(전과 없음 소명)", for: "noprior" }
+];
+const PLAN_BY_CRIME = {
+  fraud: [
+    { id: "fr1", label: "피해자별 합의서·송금 내역(피해 회복률 산정)" },
+    { id: "fr2", label: "생계형·질병 등 범행 동기 소명자료(수급자 증명·채무증명·진단서)" },
+    { id: "fr3", label: "범죄수익 미보유·미소비 소명(계좌·카드 내역)" },
+    { id: "fr4", label: "반환·변제 계획서(분할 상환 일정)" }
+  ],
+  orgfraud: [
+    { id: "of1", label: "단순 가담 소명(급여명세·업무지시 내역·통화기록)" },
+    { id: "of2", label: "조직 주도자와의 관계·가담 경위서" },
+    { id: "of3", label: "피해자별 합의·피해 회복 내역" },
+    { id: "of4", label: "수사협조 확인(진술조서 사본·내부고발 경위)" }
+  ],
+  assault: [
+    { id: "as1", label: "상해진단서·진료기록(경미 상해 소명)" },
+    { id: "as2", label: "CCTV·블랙박스 영상(폭행 정도·경위)" },
+    { id: "as3", label: "목격자 진술서" },
+    { id: "as4", label: "피해자 책임 관련 자료(도발·선공격 정황)" }
+  ],
+  injury: [
+    { id: "in1", label: "상해진단서·수술기록(상해 정도·경과)" },
+    { id: "in2", label: "CCTV·목격자 진술(가담 정도·경위)" },
+    { id: "in3", label: "치료비 지급·간병 내역" },
+    { id: "in4", label: "합의서(형사공탁 병행 검토)" }
+  ],
+  specinj: [
+    { id: "sp1", label: "위험한 물건 미소지·사용 정황 소명" },
+    { id: "sp2", label: "문자·녹취·통화기록(협박 정도가 경미함)" },
+    { id: "sp3", label: "상해진단서(경미 상해)" },
+    { id: "sp4", label: "피해자 책임 자료·합의서" }
+  ],
+  theft: [
+    { id: "th1", label: "생계형 소명(수급자 증명·채무·치료비)" },
+    { id: "th2", label: "피해품 반환·배상 확인서" },
+    { id: "th3", label: "매장 CCTV·진열 상태(경미 절도·방치물 소명)" },
+    { id: "th4", label: "상습성 부인 자료(동종 전과 없음·치료 기록)" }
+  ],
+  embezzle: [
+    { id: "em1", label: "회계자료·정산내역(이득액 산정 다툼)" },
+    { id: "em2", label: "변제 계획서·담보 제공 내역" },
+    { id: "em3", label: "회사 이익 목적 소명(이사회 의사록·계열사 자료)" },
+    { id: "em4", label: "주주·채권자·근로자 탄원서" }
+  ],
+  obstruction: [
+    { id: "ob1", label: "바디캠·CCTV 영상(공무방해 정도 경미)" },
+    { id: "ob2", label: "피해 공무원 처벌불원·수사관 의견서" },
+    { id: "ob3", label: "만취 상태 아님·정신과 진료 기록" },
+    { id: "ob4", label: "공용물 손괴 복구·배상 내역" }
+  ],
+  sexassault: [
+    { id: "sx1", label: "합의서·처벌불원서(2차 피해 방지 유의)" },
+    { id: "sx2", label: "성폭력 치료프로그램 이수·수강 신청 확인서" },
+    { id: "sx3", label: "심리상담 기록·정신과 진료 기록" },
+    { id: "sx4", label: "재범방지 계획서(주거·직장 환경 정비)" }
+  ],
+  dui: [
+    { id: "du1", label: "대리운전 이용 내역·주차 목적 짧은 운전 소명" },
+    { id: "du2", label: "알코올 치료·상담 이수 확인서" },
+    { id: "du3", label: "차량 처분·운전 포기 각서" },
+    { id: "du4", label: "동종 전과 확인(범죄경력조회)" }
+  ],
+  traffic: [
+    { id: "tr1", label: "자동차종합보험 가입증명서" },
+    { id: "tr2", label: "합의서·처벌불원서(치상 사건 필수)" },
+    { id: "tr3", label: "블랙박스·사고기록장치 영상" },
+    { id: "tr4", label: "피해자 과실 자료(무단횡단·신호위반)" }
+  ],
+  narcotics: [
+    { id: "na1", label: "치료재활 프로그램 이수·단약 의지 확인서" },
+    { id: "na2", label: "수사협조 확인(공급책 검거 기여)" },
+    { id: "na3", label: "가족 탄원서·사회적 유대 자료" },
+    { id: "na4", label: "투약 경위·중독 정도에 대한 감정·진단서" }
+  ]
+};
+const UNMET_HINT = {
+  nopun: "처벌불원서·합의서 또는 형사공탁으로 특별감경 ‘처벌불원·실질적 피해 회복’을 확보하세요.",
+  self: "자수 경위서·수사기관 출석 기록으로 자수 인자를 소명하세요.",
+  dim: "정신감정·진단서로 심신미약(본인 책임 없음)을 소명하세요.",
+  disab: "장애인 등록·진단 자료를 준비하세요.",
+  weak: "범행 정도가 약함을 보여 줄 영상·진술·진단 자료를 준비하세요.",
+  light: "경미 상해·경미 폭행을 보여 줄 진단서·영상을 준비하세요.",
+  lightinj: "경미 상해 진단서(치료기간 2주 이내)를 준비하세요.",
+  vicfault: "피해자 과실·책임을 보여 줄 자료(영상·진술·사고기록)를 준비하세요.",
+  minor: "가담 경위·역할이 소극적임을 보여 줄 자료를 준비하세요.",
+  passive: "역할 분담·지시 내역으로 소극 가담을 소명하세요.",
+  livelihood: "생계형 사정(수급자 증명·채무·치료비)을 준비하세요.",
+  remorse: "자필 반성문과 재범방지 노력 자료를 준비하세요.",
+  noprior: "범죄경력조회 회신으로 초범을 소명하세요.",
+  repay: "피해 회복(합의금·공탁·변제) 내역을 준비하세요.",
+  motive: "범행 동기의 참작 사유(급박한 사정 등)를 소명하세요.",
+  lowrisk: "대리운전·주차 목적 등 짧은 운전임을 소명하세요.",
+  treat: "치료·재활 프로그램 이수 자료를 준비하세요.",
+  coop: "수사협조 내역(진술·공급책 검거)을 정리하세요.",
+  weakforce: "유형력 행사가 약함을 보여 줄 영상·진술을 준비하세요.",
+  lightact: "추행 정도가 약함을 보여 줄 정황 자료를 준비하세요.",
+  pressure: "압력에 의한 소극 가담 경위를 정리하세요.",
+  company: "회사 이익 목적임을 보여 줄 의사록·정산자료를 준비하세요.",
+  lightbreach: "임무위반이 경미함을 보여 줄 정산·반환 자료를 준비하세요.",
+  insurance: "자동차종합보험 가입증명을 준비하세요."
+};
+
+/* ============================================================
+   2. 상태
+   ============================================================ */
+const S = {
+  crime: "fraud", type: "t1",
+  smit: [], sagg: [], gmit: [], gagg: [],
+  pos: [], neg: [],
+  disq: { prior3: false },
+  extra: [],
+  facts: "", caseName: "", caseNo: "", memo: "",
+  checks: {},
+  parsed: false
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS.work);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o && typeof o === "object") {
+      Object.keys(S).forEach(k => { if (o[k] !== undefined) S[k] = o[k]; });
+    }
+    if (!CRIMES[S.crime]) S.crime = "fraud";
+    if (!CRIMES[S.crime].types.some(t => t.id === S.type)) S.type = CRIMES[S.crime].types[0].id;
+    ["smit", "sagg", "gmit", "gagg", "pos", "neg", "extra"].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+    if (!S.disq || typeof S.disq !== "object") S.disq = { prior3: false };
+    if (!S.checks || typeof S.checks !== "object") S.checks = {};
+    filterFactors();
+    S.extra = S.extra.filter(e => CRIMES[e.crime] && CRIMES[e.crime].types.some(t => t.id === e.type)).slice(0, 3);
+  } catch (e) { /* 저장값이 깨졌으면 기본값으로 */ }
+}
+let saveTimer = null;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(LS.work, JSON.stringify(S)); } catch (e) {}
+  }, 260);
+}
+
+/* ============================================================
+   3. 유틸
+   ============================================================ */
+const $ = id => document.getElementById(id);
+function fmtM(m) {
+  if (m === null || m === undefined) return "—";
+  m = Math.round(m);
+  if (m <= 0) return "0월";
+  if (m >= 300) return "무기";
+  const y = Math.floor(m / 12), mo = m % 12;
+  return [(y ? y + "년" : ""), (mo ? mo + "월" : "")].filter(Boolean).join(" ");
+}
+function fmtRange(r) {
+  if (!r) return "—";
+  if (r.hi === 0) return "벌금형";
+  if (r.lo === null || r.lo === 0) return "~ " + fmtM(r.hi);
+  return fmtM(r.lo) + " ~ " + fmtM(r.hi);
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("on"), 1900);
+}
+function curCrime() { return CRIMES[S.crime]; }
+function curType() {
+  const c = curCrime();
+  return c.types.find(t => t.id === S.type) || c.types[0];
+}
+function allFactors() {
+  const c = curCrime();
+  return { smit: c.smit, sagg: c.sagg, gmit: c.gmit, gagg: c.gagg };
+}
+function filterFactors() {
+  const a = allFactors();
+  ["smit", "sagg", "gmit", "gagg"].forEach(k => {
+    const ids = a[k].map(x => x.id);
+    S[k] = S[k].filter(id => ids.includes(id));
+  });
+}
+function findFactor(dir, id) {
+  const a = allFactors();
+  return (a[dir] || []).find(x => x.id === id);
+}
+
+/* ============================================================
+   4. 계산
+   ============================================================ */
+function computeSector(crimeId, typeId, smit, sagg) {
+  const c = CRIMES[crimeId];
+  const t = c.types.find(x => x.id === typeId) || c.types[0];
+  const mf = smit.map(id => c.smit.find(x => x.id === id)).filter(Boolean);
+  const af = sagg.map(id => c.sagg.find(x => x.id === id)).filter(Boolean);
+  let mw = 0, aw = 0;
+  mf.forEach(x => { mw += x.kind === "act" ? 2 : 1; });
+  af.forEach(x => { aw += x.kind === "act" ? 2 : 1; });
+  let sector = aw > mw ? "agg" : (mw > aw ? "mit" : "base");
+  const raw = t[sector];
+  let lo = raw[0], hi = raw[1];
+  const notes = [];
+  const adjAgg = sector === "agg" && (af.length - mf.length) >= 2;
+  const adjMit = sector === "mit" && (mf.length - af.length) >= 2;
+  if (adjAgg) { hi = Math.min(300, hi * 1.5); notes.push("특별가중인자가 특별감경인자보다 2개 이상 많아 권고 상한을 1/2까지 가중했습니다(양형기준 Ⅰ. 형량범위의 특별 조정)."); }
+  if (adjMit) { lo = lo === null ? null : lo * 0.5; notes.push("특별감경인자가 특별가중인자보다 2개 이상 많아 권고 하한을 1/2까지 감경했습니다."); }
+  return {
+    sector, mf, af, mw, aw,
+    raw: { lo: raw[0], hi: raw[1] },
+    range: { lo, hi },
+    adjusted: adjAgg || adjMit,
+    notes,
+    fines: t.fines ? t.fines[sector] : "",
+    type: t, crime: c
+  };
+}
+
+function calcProbation(res, pos, neg, disq) {
+  const r = res.range;
+  let legal = "maybe", why = "";
+  if (disq.prior3) {
+    legal = "no"; why = "금고 이상의 형을 선고받고 집행이 종료·면제된 후 3년 내 범한 죄 — 형법 제62조 제1항 단서로 집행유예가 불가합니다.";
+  } else if (r.lo !== null && r.lo > 36) {
+    legal = "no"; why = "권고 하한이 3년을 넘어 형법 제62조(3년 이하) 요건을 충족하지 못합니다.";
+  } else if (r.hi <= 36) {
+    legal = "yes"; why = "권고 상한이 3년 이하로 형법 제62조 요건을 충족합니다.";
+  } else {
+    legal = "maybe"; why = "권고 구간이 3년을 걸쳐 있어 실제 선고형에 따라 집행유예 가능성이 갈립니다.";
+  }
+  const p = pos.length, n = neg.length;
+  let verdict, vclass;
+  if (r.hi === 0) { verdict = "벌금형 선택 검토"; vclass = "warn"; why = "이 영역은 징역 없이 벌금형이 권고됩니다. 실형 여부보다 벌금액·약식 여부를 먼저 보세요."; }
+  else if (legal === "no") { verdict = "집행유예 불가(법정 요건)"; vclass = "bad"; }
+  else if (p >= 2 && (p - n) >= 2) { verdict = "집행유예 권고"; vclass = "ok"; }
+  else if (n >= 2 && (n - p) >= 2) { verdict = "실형 권고"; vclass = "bad"; }
+  else { verdict = "종합 판단"; vclass = "warn"; }
+  return { legal, why, p, n, verdict, vclass };
+}
+
+function multiCalc() {
+  const base = computeSector(S.crime, S.type, S.smit, S.sagg);
+  const extras = S.extra.map(e => {
+    const c = CRIMES[e.crime];
+    const t = c.types.find(x => x.id === e.type) || c.types[0];
+    const r = t[e.sector || "base"];
+    return { crime: c.name, type: t.label, sector: e.sector || "base", range: { lo: r[0], hi: r[1] } };
+  });
+  if (!extras.length) return null;
+  const all = [{ crime: base.crime.name, type: base.type.label, sector: base.sector, range: base.range }].concat(extras);
+  all.sort((a, b) => b.range.hi - a.range.hi);
+  let hi = all[0].range.hi;
+  if (all[1]) hi += all[1].range.hi / 2;
+  if (all[2]) hi += all[2].range.hi / 3;
+  const lo = Math.max.apply(null, all.map(x => (x.range.lo === null ? 0 : x.range.lo)));
+  return { all, range: { lo: lo || null, hi: Math.min(300, hi) } };
+}
+
+/* ============================================================
+   5. 렌더
+   ============================================================ */
+let curTab = "facts";
+function switchTab(name) {
+  curTab = name;
+  ["facts", "calc", "plan", "report"].forEach(t => {
+    $("panel-" + t).hidden = t !== name;
+    $("tab-" + t).setAttribute("aria-selected", t === name ? "true" : "false");
+  });
+  window.scrollTo({ top: 0, behavior: "instant" in window ? "auto" : "auto" });
+}
+
+function renderChips() {
+  $("crimeChips").innerHTML = CRIME_ORDER.map(id =>
+    '<button class="chip" type="button" data-crime="' + id + '" aria-pressed="' + (S.crime === id) + '">' + esc(CRIME_SHORT[id] || CRIMES[id].name) + "</button>"
+  ).join("");
+}
+
+function renderTypes() {
+  const c = curCrime();
+  $("typeSel").innerHTML = c.types.map(t =>
+    '<option value="' + t.id + '"' + (t.id === S.type ? " selected" : "") + ">" + esc(t.label) + "</option>"
+  ).join("");
+  $("lawNote").innerHTML = "<b>" + esc(c.law) + "</b> · " + esc(c.lawNote);
+}
+
+function factorRow(dir, x) {
+  const on = S[dir].includes(x.id);
+  return '<label class="frow"><input type="checkbox" data-dir="' + dir + '" data-id="' + x.id + '"' + (on ? " checked" : "") +
+    '><span>' + esc(x.label) + (x.kind === "person" ? '<span class="tag">행위자</span>' : "") + "</span></label>";
+}
+
+function renderFactors() {
+  const a = allFactors();
+  $("specMit").innerHTML = a.smit.map(x => factorRow("smit", x)).join("");
+  $("specAgg").innerHTML = a.sagg.map(x => factorRow("sagg", x)).join("");
+  $("genMit").innerHTML = a.gmit.map(x => factorRow("gmit", x)).join("");
+  $("genAgg").innerHTML = a.gagg.map(x => factorRow("gagg", x)).join("");
+  $("cntSmit").textContent = S.smit.length + "개";
+  $("cntSagg").textContent = S.sagg.length + "개";
+  $("cntGmit").textContent = S.gmit.length + "개";
+  $("cntGagg").textContent = S.gagg.length + "개";
+}
+
+function renderChart(res) {
+  const c = curCrime(), t = curType();
+  const rows = [
+    { k: "mit", label: "감경 영역", r: t.mit },
+    { k: "base", label: "기본 영역", r: t.base },
+    { k: "agg", label: "가중 영역", r: t.agg }
+  ];
+  let max = Math.max(24, ...rows.map(x => x.r[1]));
+  const step = max <= 24 ? 6 : max <= 60 ? 12 : max <= 120 ? 24 : 60;
+  max = Math.ceil(max / step) * step;
+  $("chart").innerHTML = rows.map(row => {
+    const fineOnly = row.r[1] === 0;
+    const lo = row.r[0] === null ? 0 : row.r[0];
+    const left = (lo / max) * 100;
+    const w = fineOnly ? 0 : Math.max(2, ((row.r[1] - lo) / max) * 100);
+    const val = fineOnly ? "벌금형(징역 없음)" + (t.fines && t.fines[row.k] ? " · " + t.fines[row.k] : "") : fmtRange({ lo: row.r[0], hi: row.r[1] }) + (t.fines && t.fines[row.k] && row.k === res.sector ? " · 벌금 " + t.fines[row.k] : "");
+    return '<div class="crow' + (res.sector === row.k ? " sel" : "") + '">' +
+      '<div class="crow-top"><span class="clbl">' + row.label + '</span><span class="cval">' + val + "</span></div>" +
+      '<div class="ctrack"><i style="left:' + left.toFixed(2) + "%;width:" + w.toFixed(2) + '%"></i></div></div>';
+  }).join("");
+  let ticks = "";
+  for (let v = 0; v <= max; v += step) ticks += "<span>" + (v === 0 ? "0" : fmtM(v)) + "</span>";
+  $("axis").innerHTML = ticks;
+  $("chartHint").textContent = "선택한 유형(" + t.label + ")의 세 영역입니다. 진한 막대가 지금 선택 기준 영역입니다.";
+}
+
+function renderResult() {
+  const res = computeSector(S.crime, S.type, S.smit, S.sagg);
+  const t = curType(), c = curCrime();
+  const sectorName = { mit: "감경영역", base: "기본영역", agg: "가중영역" }[res.sector];
+  const prob = calcProbation(res, S.pos, S.neg, S.disq);
+  const general = S.gmit.length - S.gagg.length;
+
+  $("resultCard").innerHTML =
+    '<h2>권고 형량</h2>' +
+    '<p class="hint" style="margin-bottom:8px">' + esc(c.name) + " · " + esc(t.label) + "</p>" +
+    '<div class="res-head"><span class="pill key">' + sectorName + '</span>' +
+    '<span class="pill">특별 감경 ' + S.smit.length + " · 가중 " + S.sagg.length + "</span>" +
+    '<span class="pill">일반 감경 ' + S.gmit.length + " · 가중 " + S.gagg.length + "</span></div>" +
+    '<p class="res-big" style="margin:10px 0 2px">' + (res.range.hi === 0 ? "벌금형" : fmtRange(res.range)) +
+      (res.fines ? ' <span class="unit">' + (res.range.hi === 0 ? esc(res.fines) : "또는 벌금 " + esc(res.fines)) + "</span>" : "") + "</p>" +
+    '<p class="tiny muted" style="margin:0">양형기준 ' + sectorName + " 권고 범위 " + fmtRange(res.raw) +
+      (res.adjusted ? " · 특별조정 반영" : "") + "</p>" +
+    '<div class="divider"></div>' +
+    '<div class="kvline"><span>영역 선택 근거</span><span>' +
+      (res.sector === "agg" ? "가중 요소가 더 큼" : res.sector === "mit" ? "감경 요소가 더 큼" : "감경·가중이 같거나 없음") +
+      " (행위 2 : 행위자 1)</span></div>" +
+    '<div class="kvline"><span>일반양형인자</span><span>' + (general > 0 ? "감경 우세 " + general : general < 0 ? "가중 우세 " + (-general) : "균형") + "</span></div>" +
+    '<div class="kvline"><span>법정형</span><span>' + esc(c.punish || c.law) + "</span></div>" +
+    (res.notes.length ? '<div class="state warn"><b>특별 조정</b><br>' + res.notes.map(esc).join("<br>") + "</div>" : "") +
+    '<div class="kvline" style="margin-top:2px"><span>집행유예</span><span>' + esc(prob.verdict) + " · 긍정 " + prob.p + " / 부정 " + prob.n + "</span></div>" +
+    '<p class="tiny muted" style="margin:2px 0 0">자세한 판단 근거는 아래 ‘집행유예 검토’에 있습니다.</p>';
+
+  renderChart(res);
+  renderProb(prob);
+  renderMulti();
+  if (!res.notes.length && !S.smit.length && !S.sagg.length) {
+    /* 안내는 결과 카드의 근거 줄로 충분 */
+  }
+}
+
+function renderProb(prob) {
+  const r = computeSector(S.crime, S.type, S.smit, S.sagg).range;
+  $("probBox").innerHTML =
+    '<div class="state ' + (prob.vclass === "ok" ? "ok" : prob.vclass === "bad" ? "bad" : "warn") + '" id="probVerdict">' +
+      "<b>" + esc(prob.verdict) + "</b><br>" + esc(prob.why) + "</div>" +
+    '<div class="counters"><div class="cnt"><div class="n" id="probPosCnt">' + prob.p + '</div><div class="t">주요 긍정 사유</div></div>' +
+    '<div class="cnt"><div class="n" id="probNegCnt">' + prob.n + '</div><div class="t">주요 부정 사유</div></div></div>' +
+    '<div class="divider"></div>' +
+    '<div class="kvline"><span>형법 제62조 요건</span><span>' + (prob.legal === "yes" ? "충족(3년 이하)" : prob.legal === "no" ? "미충족" : "경계") + "</span></div>" +
+    '<div class="kvline"><span>권고 구간</span><span>' + fmtRange(r) + "</span></div>" +
+    '<label class="frow" style="margin-top:6px"><input type="checkbox" data-disq="prior3"' + (S.disq.prior3 ? " checked" : "") +
+      '><span>금고 이상의 형 집행종료·면제 후 3년 내 범한 죄 <span class="tag">법정 결격</span></span></label>' +
+    (prob.legal === "yes" && r.hi > 0 && r.hi <= 12 ? '<p class="tiny muted" style="margin:4px 0 0">권고 상한이 1년 이하이므로 벌금형 선택 시 선고유예(형법 제59조)도 검토 대상입니다.</p>' : "");
+
+  $("probLists").innerHTML =
+    '<div class="fgroup" style="margin-top:12px"><div class="fhead"><span>주요 긍정 참작사유</span><span>' + S.pos.length + "개</span></div>" +
+      PROB_POS.map(x => '<label class="frow"><input type="checkbox" data-prob="pos" data-id="' + x.id + '"' + (S.pos.includes(x.id) ? " checked" : "") + "><span>" + esc(x.label) + "</span></label>").join("") + "</div>" +
+    '<div class="fgroup"><div class="fhead"><span>주요 부정 참작사유</span><span>' + S.neg.length + "개</span></div>" +
+      PROB_NEG.map(x => '<label class="frow"><input type="checkbox" data-prob="neg" data-id="' + x.id + '"' + (S.neg.includes(x.id) ? " checked" : "") + "><span>" + esc(x.label) + "</span></label>").join("") + "</div>" +
+    '<p class="src">양형기준 Ⅳ. 집행유예 기준의 주요참작사유를 요약한 것입니다. 긍정 2개 이상이면서 부정보다 2개 이상 많으면 집행유예, 반대면 실형이 권고됩니다.</p>';
+}
+
+function updateProbOnly() {
+  const prob = calcProbation(computeSector(S.crime, S.type, S.smit, S.sagg), S.pos, S.neg, S.disq);
+  const box = $("probVerdict");
+  if (box) {
+    box.className = "state " + (prob.vclass === "ok" ? "ok" : prob.vclass === "bad" ? "bad" : "warn");
+    box.innerHTML = "<b>" + esc(prob.verdict) + "</b><br>" + esc(prob.why);
+  }
+  const pc = $("probPosCnt"), nc = $("probNegCnt");
+  if (pc) pc.textContent = prob.p;
+  if (nc) nc.textContent = prob.n;
+  $("probLists").querySelectorAll(".fgroup .fhead span:last-child").forEach((el, i) => {
+    el.textContent = (i === 0 ? S.pos.length : S.neg.length) + "개";
+  });
+}
+
+function renderMulti() {
+  const m = multiCalc();
+  $("extraList").innerHTML = S.extra.map((e, i) => {
+    const c = CRIMES[e.crime];
+    const t = c.types.find(x => x.id === e.type) || c.types[0];
+    const opts = CRIME_ORDER.map(id => '<option value="' + id + '"' + (e.crime === id ? " selected" : "") + ">" + esc(CRIMES[id].name) + "</option>").join("");
+    const topts = c.types.map(x => '<option value="' + x.id + '"' + (e.type === x.id ? " selected" : "") + ">" + esc(x.label) + "</option>").join("");
+    const sec = e.sector || "base";
+    const rr = t[sec];
+    return '<div class="ext-item"><div class="ext-grid">' +
+      '<select data-extra="crime" data-i="' + i + '">' + opts + "</select>" +
+      '<select data-extra="type" data-i="' + i + '">' + topts + "</select>" +
+      '<select data-extra="sector" data-i="' + i + '">' +
+        '<option value="mit"' + (sec === "mit" ? " selected" : "") + ">감경영역</option>" +
+        '<option value="base"' + (sec === "base" ? " selected" : "") + ">기본영역</option>" +
+        '<option value="agg"' + (sec === "agg" ? " selected" : "") + ">가중영역</option>" +
+      "</select></div>" +
+      '<div class="ext-foot"><span class="rng">' + fmtRange({ lo: rr[0], hi: rr[1] }) + '</span><button class="linkish" type="button" data-extra="del" data-i="' + i + '">삭제</button></div></div>';
+  }).join("") || '<p class="tiny muted" style="margin:0">경합 범죄가 없습니다.</p>';
+
+  $("multiOut").innerHTML = m
+    ? '<div class="divider"></div><div class="kvline"><span>기본범죄</span><span>' + esc(m.all[0].crime) + "</span></div>" +
+      '<div class="kvline"><span>경합 참고 범위</span><span>' + fmtRange(m.range) + "</span></div>" +
+      '<div class="state warn" style="margin-top:8px"><b>참고</b><br>이종경합범은 기본범죄 상한에 다른 범죄 상한의 1/2(3개 이상은 두 번째 1/3)을 더하고, 다른 범죄의 하한이 더 높으면 그 하한을 씁니다. 동종 사기 경합은 이득액을 합산해 유형을 정합니다.</div>'
+    : "";
+}
+
+const DYN_ORDER = ["nopun", "self", "light", "lightinj", "vicfault", "minor", "passive", "lightact", "weakforce", "treat", "coop", "lowrisk", "livelihood", "pressure", "company", "lightbreach", "motive", "weak", "noharm", "repay", "remorse", "noprior"];
+
+function renderPlan() {
+  const c = curCrime();
+  const base = (PLAN_BY_CRIME[S.crime] || []).map(x => Object.assign({}, x, { cat: "" }));
+  const common = PLAN_COMMON.map(x => Object.assign({}, x, { cat: "공통" }));
+  const dyn = [];
+  c.smit.forEach(x => {
+    if (S.smit.includes(x.id) || !UNMET_HINT[x.id] || DYN_ORDER.indexOf(x.id) < 0) return;
+    dyn.push({ id: "dyn:" + x.id, label: "대응자료 — " + x.label, hint: UNMET_HINT[x.id], dyn: true, rank: DYN_ORDER.indexOf(x.id) });
+  });
+  ["noprior", "remorse", "repay"].forEach(id => {
+    if (c.gmit.some(x => x.id === id) && !S.gmit.includes(id)) {
+      const x = c.gmit.find(y => y.id === id);
+      dyn.push({ id: "dyn:" + id, label: "대응자료 — " + x.label, hint: UNMET_HINT[id], dyn: true, rank: DYN_ORDER.indexOf(id) });
+    }
+  });
+  dyn.sort((a, b) => a.rank - b.rank);
+  const items = dyn.slice(0, 6).concat(base, common);
+  const done = items.filter(x => S.checks[x.id]).length;
+
+  $("planList").innerHTML = items.map(x =>
+    '<label class="plan-row' + (x.dyn ? " dyn" : "") + '"><input type="checkbox" data-plan="' + x.id + '"' + (S.checks[x.id] ? " checked" : "") +
+    "><span>" + esc(x.label) + (x.hint ? "<small>" + esc(x.hint) + "</small>" : x.cat ? "<small>" + x.cat + "</small>" : "") + "</span></label>"
+  ).join("");
+  const pct = items.length ? Math.round(done / items.length * 100) : 0;
+  $("planBar").style.width = pct + "%";
+  $("planCount").textContent = done + " / " + items.length + " 완료 (" + pct + "%)";
+  $("planHint").textContent = c.name + " 기준 · 아직 충족하지 못한 감경인자 " + dyn.length + "건 중 우선순위 " + Math.min(6, dyn.length) + "건을 앞에 두었습니다.";
+  renderTexts();
+}
+
+function updatePlanProgress() {
+  const boxes = Array.from(document.querySelectorAll('#planList input[data-plan]'));
+  const done = boxes.filter(b => b.checked).length;
+  const pct = boxes.length ? Math.round(done / boxes.length * 100) : 0;
+  $("planBar").style.width = pct + "%";
+  $("planCount").textContent = done + " / " + boxes.length + " 완료 (" + pct + "%)";
+}
+
+function summaryLines() {
+  const res = computeSector(S.crime, S.type, S.smit, S.sagg);
+  const t = curType(), c = curCrime();
+  const prob = calcProbation(res, S.pos, S.neg, S.disq);
+  const sectorName = { mit: "감경영역", base: "기본영역", agg: "가중영역" }[res.sector];
+  const m = multiCalc();
+  const nm = (arr) => arr.length ? arr.map(x => x.label).join(", ") : "없음";
+  return { res, t, c, prob, sectorName, m, nm };
+}
+
+function buildMemo() {
+  const { res, t, c, prob, sectorName, m, nm } = summaryLines();
+  const L = [];
+  L.push("[양형 요약 메모]");
+  L.push("죄명·유형: " + c.name + " · " + t.label);
+  L.push("적용법조: " + c.law);
+  L.push("권고 형량: " + sectorName + " " + fmtRange(res.raw) + (res.adjusted ? " → 특별조정 " + fmtRange(res.range) : ""));
+  L.push("특별양형인자: 감경 " + S.smit.length + "개(" + nm(res.mf) + ") / 가중 " + S.sagg.length + "개(" + nm(res.af) + ")");
+  L.push("일반양형인자: 감경 " + S.gmit.length + "개 / 가중 " + S.gagg.length + "개");
+  L.push("집행유예: " + prob.verdict + " — " + prob.why + " (주요 긍정 " + prob.p + " / 부정 " + prob.n + ")");
+  if (m) L.push("경합범 참고: " + fmtRange(m.range) + " (기본범죄 " + m.all[0].crime + ")");
+  const doneItems = Object.keys(S.checks).filter(k => S.checks[k]);
+  if (doneItems.length) L.push("준비된 양형자료: " + doneItems.length + "건");
+  if (S.memo) L.push("메모: " + S.memo);
+  L.push("");
+  L.push("※ 대법원 양형기준 참고용 자체 분석이며 실제 선고형을 보장하지 않습니다.");
+  return L.join("\n");
+}
+
+function buildOpinion() {
+  const { res, t, c, prob, sectorName, nm } = summaryLines();
+  const L = [];
+  L.push("변호인 의견서(초안)");
+  L.push("");
+  L.push("사건번호: " + (S.caseNo || "○○고단○○○○"));
+  L.push("피고인: ○○○");
+  L.push("죄명: " + c.name);
+  L.push("");
+  L.push("1. 사실관계 및 공소사실에 대한 입장");
+  L.push("   피고인은 공소사실을 인정하고 진지하게 반성하고 있습니다. (※ 인정 여부·다툼 범위는 사건에 맞게 수정)");
+  L.push("");
+  L.push("2. 양형기준상 권고 형량");
+  L.push("   대법원 양형위원회 「2026 양형기준」 " + c.name + " " + t.label + "의 " + sectorName + "은 " + fmtRange(res.raw) + "입니다.");
+  L.push("   이 사건은 다음 특별양형인자가 적용되어 " + sectorName + "이 선택되어야 합니다: 감경 — " + nm(res.mf) + " / 가중 — " + nm(res.af) + ".");
+  L.push("");
+  L.push("3. 감경 요소");
+  const mits = res.mf.concat(S.gmit.map(id => c.gmit.find(x => x.id === id)).filter(Boolean));
+  if (mits.length) mits.forEach((x, i) => L.push("   " + (i + 1) + ") " + x.label));
+  else L.push("   (해당 감경인자 기재)");
+  L.push("");
+  L.push("4. 양형자료");
+  L.push("   " + (Object.keys(S.checks).filter(k => S.checks[k]).length ? "붙임 양형자료 " + Object.keys(S.checks).filter(k => S.checks[k]).length + "건 참조." : "(준비한 양형자료 목록 기재)"));
+  L.push("");
+  L.push("5. 결론");
+  L.push("   위 사정을 종합하면 " + (prob.verdict === "집행유예 권고" ? "집행유예" : prob.verdict === "실형 권고" ? "가장 낮은 형량의 실형" : "선처") + "를 구합니다.");
+  L.push("");
+  L.push("  2026.   .   .");
+  L.push("  변호인 변호사 ○○○");
+  L.push("");
+  L.push("※ 위 초안은 양형기준 참고용 자체 분석 도구가 만든 골격이며, 사실관계·법률 판단은 사건에 맞게 직접 작성해야 합니다.");
+  return L.join("\n");
+}
+
+function renderTexts() {
+  $("memoOut").textContent = buildMemo();
+  $("opOut").textContent = buildOpinion();
+}
+
+function renderSheet() {
+  const { res, t, c, prob, sectorName, m, nm } = summaryLines();
+  const now = new Date();
+  const d = now.getFullYear() + ". " + (now.getMonth() + 1) + ". " + now.getDate() + ".";
+  const masked = S.facts ? S.facts.slice(0, 2600) : "(공소사실 미입력)";
+  const planItems = Array.from(document.querySelectorAll("[data-plan]")).map(el => ({
+    label: el.parentElement.querySelector("span").childNodes[0].textContent.trim(),
+    done: !!S.checks[el.dataset.plan]
+  }));
+  const donePlan = planItems.filter(x => x.done);
+
+  const pii = MASK_RULES.map(r => (masked.match(r.re) || []).length).reduce((a, b) => a + b, 0);
+  const html =
+    '<div class="sheet">' +
+      "<h1>양형기준 분석 리포트</h1>" +
+      '<p class="meta">' + "작성일 " + d + " · 근거: 대법원 양형위원회 「2026 양형기준」(2026. 7. 1. 시행)</p>" +
+      (pii ? '<p class="disc" style="background:#FBEAE8;border-color:#E7BDB7;color:#8E2A20"><b>개인정보 주의</b> — 본문에 주민등록번호·전화번호 등 개인정보로 보이는 항목이 ' + pii + '건 있습니다. 출력·공유 전에 ‘개인정보 자동 마스킹’을 실행하세요.</p>' : "") +
+      "<section class=\"sec\"><h2>1. 사건 개요</h2>" +
+      "<table><tr><th style='width:22%'>죄명</th><td>" + esc(c.name) + "</td></tr>" +
+      "<tr><th>적용법조</th><td>" + esc(c.law) + "</td></tr>" +
+      "<tr><th>유형</th><td>" + esc(t.label) + "</td></tr>" +
+      "<tr><th>법정형</th><td>" + esc(c.lawNote) + "</td></tr></table></section>" +
+      "<section class=\"sec\"><h2>2. 공소사실 요지(마스킹본)</h2>" +
+      '<div class="facts">' + esc(masked) + "</div></section>" +
+      "<section class=\"sec\"><h2>3. 양형기준 권고 형량</h2>" +
+      "<table><tr><th>영역</th><th>권고 범위</th><th>선택</th></tr>" +
+      "<tr><td>감경영역</td><td>" + fmtRange({ lo: t.mit[0], hi: t.mit[1] }) + "</td><td>" + (res.sector === "mit" ? "●" : "") + "</td></tr>" +
+      "<tr><td>기본영역</td><td>" + fmtRange({ lo: t.base[0], hi: t.base[1] }) + "</td><td>" + (res.sector === "base" ? "●" : "") + "</td></tr>" +
+      "<tr><td>가중영역</td><td>" + fmtRange({ lo: t.agg[0], hi: t.agg[1] }) + "</td><td>" + (res.sector === "agg" ? "●" : "") + "</td></tr></table>" +
+      "<p><b>결론: " + sectorName + " " + fmtRange(res.raw) + "</b>" + (res.fines ? " (또는 " + esc(res.fines) + ")" : "") +
+        (res.adjusted ? " → 특별조정 반영 <b>" + fmtRange(res.range) + "</b>" : "") + "</p></section>" +
+      "<section class=\"sec\"><h2>4. 양형인자</h2>" +
+      "<table><tr><th>구분</th><th>감경</th><th>가중</th></tr>" +
+      "<tr><td>특별</td><td>" + esc(nm(res.mf)) + "</td><td>" + esc(nm(res.af)) + "</td></tr>" +
+      "<tr><td>일반</td><td>" + esc(S.gmit.map(id => { const x = c.gmit.find(y => y.id === id); return x ? x.label : ""; }).filter(Boolean).join(", ") || "없음") + "</td><td>" +
+        esc(S.gagg.map(id => { const x = c.gagg.find(y => y.id === id); return x ? x.label : ""; }).filter(Boolean).join(", ") || "없음") + "</td></tr></table></section>" +
+      "<section class=\"sec\"><h2>5. 집행유예 검토</h2>" +
+      "<p><b>" + esc(prob.verdict) + "</b> — " + esc(prob.why) + "</p>" +
+      "<p>주요 긍정 참작사유 " + prob.p + "개 / 주요 부정 참작사유 " + prob.n + "개" +
+        (S.disq.prior3 ? " · 금고 이상 집행종료 후 3년 내 범죄(법정 결격)" : "") + "</p></section>" +
+      (m ? "<section class=\"sec\"><h2>6. 다수범죄(경합범) 참고</h2><p>기본범죄 " + esc(m.all[0].crime) + " · 경합 참고 범위 " + fmtRange(m.range) + "</p></section>" : "") +
+      "<section class=\"sec\"><h2>" + (m ? "7" : "6") + ". 양형자료 준비 계획</h2>" +
+      (donePlan.length ? "<ul>" + donePlan.map(x => "<li>" + esc(x.label) + "</li>").join("") + "</ul>" : "<p>준비 완료로 체크된 자료가 없습니다.</p>") + "</section>" +
+      (S.memo ? "<h2>" + (m ? "8" : "7") + ". 메모</h2><p>" + esc(S.memo) + "</p>" : "") +
+      '<div class="disc"><b>면책 고지</b> — 이 리포트는 대법원 양형위원회 양형기준을 참고한 자체 분석 도구의 출력물이며, 실제 선고형이나 개별 사건의 법률 자문을 보장하지 않습니다. 양형기준은 법관을 구속하지 않고(법원조직법 제81조의7), 벗어난 형을 선고할 때는 판결서에 이유를 적습니다. 적용 법조와 양형기준 시행일은 공소제기 시점 기준으로 확인하세요(범죄군별 시행일이 다를 수 있음).</div>' +
+    "</div>";
+  $("sheetPreview").innerHTML = html;
+  $("printSheet").innerHTML = html;
+}
+
+function renderAll() {
+  renderChips();
+  renderTypes();
+  renderFactors();
+  renderResult();
+  renderPlan();
+  renderSheet();
+  renderDrafts();
+  $("factsInput").value = S.facts;
+}
+
+/* ============================================================
+   6. 마스킹 · 분석
+   ============================================================ */
+const MASK_RULES = [
+  { name: "주민등록번호", re: /\b\d{6}\s?-\s?\d{7}\b/g },
+  { name: "전화번호", re: /\b0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g },
+  { name: "계좌번호", re: /\b\d{2,6}-\d{2,6}-\d{3,8}(?:-\d{1,4})?\b/g },
+  { name: "이메일", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+  { name: "도로명주소", re: /(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)[^\s]{0,6}(?:시|도)\s[^\n]{0,28}?(?:로|길|대로)\s?\d+(?:-\d+)?/g }
+];
+let lastBeforeMask = null;
+
+function doMask(silent) {
+  let text = $("factsInput").value;
+  if (!text.trim()) { if (!silent) toast("가릴 내용이 없습니다"); return ""; }
+  lastBeforeMask = text;
+  const counts = {};
+  const names = [[$("nameDef").value, "피고인"], [$("nameVic").value, "피해자"]];
+  names.forEach(([v, role]) => {
+    if (!v.trim()) return;
+    v.split(/[,\s·]+/).filter(Boolean).forEach(n => {
+      if (n.length < 2) return;
+      const re = new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+      const before = text;
+      text = text.replace(re, role);
+      if (before !== text) counts["실명→" + role] = (counts["실명→" + role] || 0) + ((before.match(re) || []).length);
+    });
+  });
+  MASK_RULES.forEach(rule => {
+    const found = text.match(rule.re);
+    if (found) { counts[rule.name] = (counts[rule.name] || 0) + found.length; text = text.replace(rule.re, "***"); }
+  });
+  $("factsInput").value = text;
+  S.facts = text;
+  saveState();
+  $("btnUndoMask").disabled = false;
+  const list = Object.keys(counts).map(k => k + " " + counts[k] + "건").join(" · ");
+  $("maskOut").innerHTML = list
+    ? "<b>가림 완료</b> — " + esc(list) + " · 가린 본문이 입력란과 초안에 반영되었습니다. 되돌리기는 이 화면에서만 됩니다."
+    : "<b>가릴 패턴을 찾지 못했습니다.</b> 실명을 직접 입력하거나 패턴을 확인해 주세요.";
+  renderSheet();
+  if (!silent) toast("개인정보 마스킹 완료");
+  return list;
+}
+
+function undoMask() {
+  if (lastBeforeMask === null) return;
+  $("factsInput").value = lastBeforeMask;
+  S.facts = lastBeforeMask;
+  saveState();
+  $("btnUndoMask").disabled = true;
+  $("maskOut").textContent = "마스킹을 되돌렸습니다. 다시 가리려면 버튼을 눌러 주세요.";
+  renderSheet();
+}
+
+function amountOf(text) {
+  let max = 0;
+  const reNum = /([0-9][0-9,]{2,})\s*원/g;
+  let m;
+  while ((m = reNum.exec(text))) {
+    const v = parseInt(m[1].replace(/,/g, ""), 10);
+    if (v > max && v < 1e15) max = v;
+  }
+  const reEok = /([0-9]+(?:\.[0-9]+)?)\s*억\s*(?:원)?/g;
+  while ((m = reEok.exec(text))) {
+    const v = Math.round(parseFloat(m[1]) * 100000000);
+    if (v > max) max = v;
+  }
+  return max;
+}
+
+function analyze() {
+  const text = $("factsInput").value.replace(/\r/g, " ").replace(/[ \t]+/g, " ");
+  if (!text.trim()) { toast("공소사실 텍스트를 먼저 넣어 주세요"); return; }
+  S.facts = $("factsInput").value;
+  const applied = [], todo = [], found = [];
+
+  // 적용법조
+  const laws = new Set();
+  const lawRe = /(형법|도로교통법|교통사고처리\s*특례법|폭력행위\s*등\s*처벌법|폭력행위처벌법|성폭력범죄의\s*처벌\s*등에\s*관한\s*특례법|마약류\s*관리법|특정경제범죄\s*가중처벌법|특정범죄\s*가중처벌법|아동청소년의\s*성보호에\s*관한\s*법률|정보통신망\s*이용촉진\s*및\s*정보보호\s*등에\s*관한\s*법률)\s*제\s*(\d+)\s*조(?:\s*의\s*(\d+))?/g;
+  let m;
+  while ((m = lawRe.exec(text))) laws.add(m[1].replace(/\s+/g, "") + " 제" + m[2] + "조" + (m[3] ? "의" + m[3] : ""));
+  if (laws.size) found.push("적용법조: " + Array.from(laws).slice(0, 6).join(", "));
+
+  // 죄명·범죄군
+  const CO = /(보이스피싱|조직적\s*사기|콜센터)/;
+  const hints = [
+    [CO, "orgfraud", "조직적 사기·보이스피싱"],
+    [/특수\s*상해/, "specinj", "특수상해"],
+    [/협박/, "specinj", "협박"],
+    [/중상해|상해치사|상해/, "injury", "상해"],
+    [/폭행/, "assault", "폭행"],
+    [/강제추행|준강제추행|추행/, "sexassault", "강제추행"],
+    [/음주운전|혈중알코올|음주측정/, "dui", "음주운전"],
+    [/교통사고|치상|치사/, "traffic", "교통사고"],
+    [/마약|향정|대마|필로폰|메스암페타민|엑스터시|케타민/, "narcotics", "마약류"],
+    [/횡령|배임/, "embezzle", "횡령·배임"],
+    [/절도|절취|야간주거침입/, "theft", "절도"],
+    [/공무집행방해|공용물|위계/, "obstruction", "공무집행방해"],
+    [/사기|편취|기망/, "fraud", "사기"]
+  ];
+  let crime = null, why = "";
+  for (const [re, id, label] of hints) {
+    if (re.test(text)) { crime = id; why = label; break; }
+  }
+  if (!crime) { crime = S.crime; todo.push("죄명을 찾지 못해 기존 선택(" + CRIMES[crime].name + ")을 유지했습니다."); }
+  else applied.push("죄명·범죄군: " + CRIMES[crime].name + " (" + why + " 감지)");
+
+  // 유형
+  let typeId = CRIMES[crime].types[0].id;
+  const amount = amountOf(text);
+  const bacM = text.match(/0\.(\d{2,3})\s*(?:%|퍼센트)/);
+  const bac = bacM ? parseFloat("0." + bacM[1]) : null;
+  function pickByAmount(ranges) {
+    if (!amount) return null;
+    if (amount >= 3000000000) return ranges[4];
+    if (amount >= 500000000) return ranges[3];
+    if (amount >= 100000000) return ranges[1];
+    return ranges[0];
+  }
+  if (crime === "fraud" || crime === "orgfraud") {
+    if (amount) {
+      typeId = amount >= 3000000000 ? "t5" : amount >= 500000000 ? "t4" : amount >= 100000000 ? "t2" : "t1";
+      if (crime === "orgfraud" && (typeId === "t4" || typeId === "t5")) typeId = typeId === "t5" ? "t5" : "t4";
+      applied.push("피해(이득)액: " + amount.toLocaleString("ko-KR") + "원 → " + (CRIMES[crime].types.find(t => t.id === typeId) || {}).label);
+    } else todo.push("이득액을 찾지 못했습니다. 유형을 직접 골라 주세요.");
+  } else if (crime === "embezzle") {
+    if (amount) {
+      typeId = amount >= 3000000000 ? "t5" : amount >= 500000000 ? "t4" : amount >= 100000000 ? "t2" : "t1";
+      applied.push("이득액: " + amount.toLocaleString("ko-KR") + "원 → " + CRIMES[crime].types.find(t => t.id === typeId).label);
+    }
+  } else if (crime === "dui") {
+    if (/측정\s*거부|불응/.test(text)) { typeId = "t5"; applied.push("음주측정거부 → 5유형"); }
+    else if (bac !== null) {
+      typeId = bac >= 0.2 ? "t4" : bac >= 0.08 ? "t3" : "t2";
+      applied.push("혈중알코올농도 " + bac.toFixed(3) + "% → " + CRIMES.dui.types.find(t => t.id === typeId).label);
+    } else if (/무면허/.test(text)) { typeId = "t1"; applied.push("무면허운전 → 1유형"); }
+    else todo.push("혈중알코올농도를 찾지 못했습니다. 유형을 직접 골라 주세요.");
+  } else if (crime === "theft") {
+    if (/침입|주거/.test(text)) { typeId = "t4"; applied.push("주거침입 정황 → 침입절도"); }
+    else if (/날치기|소매치기|취객/.test(text)) { typeId = "t3"; applied.push("대인절도 정황"); }
+    else if (/진열|방치|마트|편의점/.test(text)) { typeId = "t1"; applied.push("경미 절도 정황 → 방치물 등 절도"); }
+    else { typeId = "t2"; applied.push("일반절도 유형 적용"); }
+  } else if (crime === "injury") {
+    if (/사망|치사/.test(text)) { typeId = "t3"; applied.push("사망 결과 → 상해치사 유형"); }
+    else if (/중상해|불구|난치/.test(text)) { typeId = "t2"; applied.push("중상해 정황"); }
+    else { typeId = "t1"; applied.push("일반상해 유형 적용"); }
+  } else if (crime === "assault") {
+    if (/치상/.test(text)) { typeId = "t2"; applied.push("폭행치상 유형"); }
+    else if (/특수|위험한\s*물건|누범/.test(text)) { typeId = "t3"; applied.push("누범·특수폭행 유형"); }
+    else { typeId = "t1"; applied.push("일반폭행 유형 적용"); }
+  } else if (crime === "specinj") {
+    if (/협박/.test(text) && !/상해/.test(text)) { typeId = "t3"; applied.push("협박 → 일반협박 유형"); }
+    else if (/특수\s*협박/.test(text)) { typeId = "t4"; applied.push("특수협박 유형"); }
+    else if (/중상해|누범/.test(text)) { typeId = "t2"; applied.push("특수중상해·누범상해 유형"); }
+    else { typeId = "t1"; applied.push("특수상해 유형 적용"); }
+  } else if (crime === "sexassault") {
+    if (/청소년|19세\s*미만|미성년/.test(text)) { typeId = "t2"; applied.push("청소년 대상 → 청소년 강제추행"); }
+    else if (/친족|특수/.test(text)) { typeId = "t3"; applied.push("친족·특수강제추행 유형"); }
+    else { typeId = "t1"; applied.push("일반강제추행 유형 적용"); }
+  } else if (crime === "traffic") {
+    if (/위험운전/.test(text)) { typeId = "t3"; applied.push("위험운전 치상 유형"); }
+    else if (/치사|사망/.test(text)) { typeId = "t2"; applied.push("교통사고 치사 유형"); }
+    else { typeId = "t1"; applied.push("교통사고 치상 유형 적용"); }
+  } else if (crime === "obstruction") {
+    if (/위계/.test(text)) { typeId = "t2"; applied.push("위계공무집행방해 유형"); }
+    else if (/공용물/.test(text)) { typeId = "t3"; applied.push("공용물파괴 유형"); }
+    else { typeId = "t1"; applied.push("공무집행방해 유형 적용"); }
+  } else if (crime === "narcotics") {
+    if (/대마/.test(text)) { typeId = "t2"; applied.push("대마 → 2유형"); }
+    else if (/향정|필로폰|메스암페타민|엑스터시|케타민/.test(text)) { typeId = "t3"; applied.push("향정 나·다목 → 3유형"); }
+    else if (/코카인|헤로인|모르핀|아편/.test(text)) { typeId = "t4"; applied.push("마약·향정 가목 → 4유형"); }
+    else { typeId = "t1"; applied.push("환각물질 유형 적용"); }
+  }
+
+  // 키워드 → 인자
+  const c = CRIMES[crime];
+  S.crime = crime;
+  S.type = CRIMES[crime].types.some(t => t.id === typeId) ? typeId : CRIMES[crime].types[0].id;
+  S.smit = []; S.sagg = []; S.gmit = []; S.gagg = [];
+  const add = (dir, id, msg) => {
+    if (!c[dir].some(x => x.id === id)) return;
+    if (!S[dir].includes(id)) S[dir].push(id);
+    applied.push(msg);
+  };
+  if (/(합의|처벌을?\s*원하지|처벌불원|고소\s*취소)/.test(text)) add("smit", "nopun", "특별감경: 처벌불원·실질적 피해 회복");
+  if (/자수/.test(text)) add("smit", "self", "특별감경: 자수");
+  if (/(초범|전과\s*없|형사처벌\s*전력이?\s*없)/.test(text)) add("gmit", "noprior", "일반감경: 형사처벌 전력 없음");
+  if (/(반성|뉘우|후회)/.test(text)) add("gmit", "remorse", "일반감경: 진지한 반성");
+  if (/(공탁|피해\s*변제|피해\s*회복|배상)/.test(text)) add("gmit", "repay", "일반감경: 상당한 피해 회복");
+  if (/(생계|생활고|기초생활|치료비)/.test(text)) add("gmit", "livelihood", "일반감경: 생계형 사정");
+
+  if (/(동종\s*전과|누범|집행유예\s*기간\s*중|실형\s*전과)/.test(text)) todo.push("동종 전과·누범 표현이 있습니다. 실형전과인지, 집행종료 후 10년 이내인지 확인해 가중 인자를 직접 체크하세요.");
+  if (/(경합범|각\s*죄|별개의?\s*죄|다수범죄|수회에\s*걸쳐)/.test(text)) todo.push("여러 범죄가 보입니다. 계산 탭의 ‘경합 범죄 추가’로 함께 반영하세요.");
+  if (/(2차\s*피해|합의\s*시도|협박하여\s*합의)/.test(text)) todo.push("합의 과정의 2차 피해·강요 정황은 가중(집행유예 부정) 사유가 될 수 있습니다. 확인 후 체크하세요.");
+  if (!/(합의|처벌불원)/.test(text)) todo.push("합의·처벌불원 정황이 없습니다. 미합의는 집행유예 주요 부정사유입니다.");
+  if (bac !== null || crime === "dui") todo.push("음주운전은 ‘3회 이상 동종 전과(5년 이내)’ 여부에 따라 징역형 권고가 달라집니다. 범죄경력조회로 확인하세요.");
+  if (crime === "dui" && /(대리운전|주차|짧은\s*거리|이동주차)/.test(text)) todo.push("대리운전 후 주차 등 짧은 운전 정황이 있습니다. ‘도로교통상 위험이 매우 낮은 경우’(특별감경) 해당 여부를 검토해 직접 체크하세요.");
+  if (crime === "dui" && /(치료|상담|단주)/.test(text)) todo.push("알코올 치료 의사가 보입니다. 계산 탭 일반감경·양형전략 탭의 치료 확인서 항목으로 연결하세요.");
+
+  // 집행유예 참작사유 자동
+  S.pos = []; S.neg = [];
+  if (/처벌불원|합의/.test(text)) S.pos.push("p1");
+  if (/(초범|전과\s*없)/.test(text)) S.pos.push("p2");
+  if (/(반성|뉘우)/.test(text)) S.pos.push("p3");
+  if (!/(합의|처벌불원|공탁|변제)/.test(text)) S.neg.push("n6");
+
+  S.parsed = true;
+  saveState();
+  filterFactors();
+
+  const html =
+    '<div class="state ok" style="margin-top:0"><b>분석 완료</b> — ' + esc(CRIMES[S.crime].name) + " · " + esc(curType().label) + "</div>" +
+    (applied.length ? "<h3 style='margin:12px 0 4px'>자동 반영</h3><ul class='tiny' style='margin:0;padding-left:17px;line-height:1.6'>" + applied.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
+    (found.length ? "<h3 style='margin:12px 0 4px'>법조</h3><ul class='tiny' style='margin:0;padding-left:17px;line-height:1.6'>" + found.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
+    (todo.length ? "<h3 style='margin:12px 0 4px'>확인 필요</h3><ul class='tiny' style='margin:0;padding-left:17px;line-height:1.6;color:var(--amber)'>" + todo.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
+    '<div class="row" style="margin-top:12px"><button class="btn-key" type="button" id="goCalc">형량 계산 탭으로</button></div>';
+
+  $("parseOut").innerHTML = html;
+  const go = $("goCalc");
+  if (go) go.addEventListener("click", () => { renderAll(); switchTab("calc"); });
+  renderAll();
+  toast("분석 완료 · 계산 탭에 반영했습니다");
+}
+
+/* ============================================================
+   6-b. 로컬 PDF 텍스트 추출기 (100% 브라우저 안 · 외부 전송 0)
+   - FlateDecode: DecompressionStream('deflate') 우선 + 순수 JS inflate 폴백
+   - ToUnicode CMap(bfchar/bfrange) / UTF-16BE / WinAnsi / EUC-KR CMap
+   - PDF 1.5 객체 스트림(ObjStm) 대응
+   ============================================================ */
+const PDFText = (() => {
+  const WS = new Set([0, 9, 10, 12, 13, 32]);
+  const isDelim = c => c === 40 || c === 41 || c === 60 || c === 62 || c === 91 || c === 93 || c === 123 || c === 125 || c === 47 || c === 37;
+
+  function latin1(u8) {
+    let s = "", CH = 0x8000;
+    for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i + CH)));
+    return s;
+  }
+
+  function skipWs(s, i) {
+    while (i < s.length) {
+      const c = s.charCodeAt(i);
+      if (c === 37) { while (i < s.length && s.charCodeAt(i) !== 10 && s.charCodeAt(i) !== 13) i++; }
+      else if (c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32) i++;
+      else break;
+    }
+    return i;
+  }
+
+  function parseName(s, i) {
+    let j = i + 1, out = "";
+    while (j < s.length) {
+      const c = s.charCodeAt(j);
+      if (WS.has(c) || isDelim(c)) break;
+      if (c === 35 && /^[0-9A-Fa-f]{2}$/.test(s.substr(j + 1, 2))) { out += String.fromCharCode(parseInt(s.substr(j + 1, 2), 16)); j += 3; }
+      else { out += s[j]; j++; }
+    }
+    return { v: { t: "name", v: out }, i: j };
+  }
+
+  /* PDF 값(딕셔너리·배열·이름·숫자·참조·문자열) 파서. 콘텐츠 스트림에서는 연산자를 {t:"kw"}로 돌려준다. */
+  function parseValue(s, i) {
+    i = skipWs(s, i);
+    if (i >= s.length) return { v: { t: "null" }, i };
+    const c = s.charCodeAt(i);
+    if (c === 60) {
+      if (s.charCodeAt(i + 1) === 60) {
+        const m = {}; i += 2;
+        for (let guard = 0; guard < 200000; guard++) {
+          i = skipWs(s, i);
+          if (i >= s.length) break;
+          if (s.charCodeAt(i) === 62 && s.charCodeAt(i + 1) === 62) { i += 2; break; }
+          let key = "";
+          if (s.charCodeAt(i) === 47) { const r = parseName(s, i); key = r.v.v; i = r.i; }
+          else { const r = parseValue(s, i); key = ""; i = r.i; }
+          const rv = parseValue(s, i); i = rv.i;
+          if (key) m[key] = rv.v;
+        }
+        return { v: { t: "dict", v: m }, i };
+      }
+      let j = i + 1, hex = "";
+      while (j < s.length && s.charCodeAt(j) !== 62) {
+        const ch = s.charAt(j);
+        if (/[0-9A-Fa-f]/.test(ch)) hex += ch;
+        j++;
+      }
+      j++;
+      if (hex.length % 2) hex += "0";
+      let out = "";
+      for (let k = 0; k < hex.length; k += 2) out += String.fromCharCode(parseInt(hex.substr(k, 2), 16));
+      return { v: { t: "str", v: out }, i: Math.min(j, s.length) };
+    }
+    if (c === 40) {
+      let j = i + 1, depth = 1, out = "";
+      while (j < s.length && depth > 0) {
+        const ch = s[j];
+        if (ch === "\\") {
+          j++;
+          const e = s[j];
+          if (e === "n") { out += "\n"; j++; }
+          else if (e === "r") { out += "\r"; j++; }
+          else if (e === "t") { out += "\t"; j++; }
+          else if (e === "b") { out += "\b"; j++; }
+          else if (e === "f") { out += "\f"; j++; }
+          else if (e === "(" || e === ")" || e === "\\") { out += e; j++; }
+          else if (e === "\r") { j++; if (s[j] === "\n") j++; }
+          else if (e === "\n") { j++; }
+          else if (e >= "0" && e <= "7") {
+            let oct = "";
+            for (let k = 0; k < 3 && s[j] >= "0" && s[j] <= "7"; k++, j++) oct += s[j];
+            out += String.fromCharCode(parseInt(oct, 8) & 255);
+          } else if (e !== undefined) { out += e; j++; }
+        } else if (ch === "(") { depth++; out += ch; j++; }
+        else if (ch === ")") { depth--; if (depth) out += ch; j++; }
+        else { out += ch; j++; }
+      }
+      return { v: { t: "str", v: out }, i: j };
+    }
+    if (c === 91) {
+      const arr = []; i++;
+      for (let guard = 0; guard < 500000; guard++) {
+        i = skipWs(s, i);
+        if (i >= s.length) break;
+        if (s.charCodeAt(i) === 93) { i++; break; }
+        const r = parseValue(s, i); i = r.i;
+        arr.push(r.v);
+      }
+      return { v: { t: "arr", v: arr }, i };
+    }
+    if (c === 47) return parseName(s, i);
+    if (c === 93 || c === 62 || c === 41 || c === 123 || c === 125) return { v: { t: "kw", v: s[i] }, i: i + 1 };
+    let j = i;
+    while (j < s.length && !WS.has(s.charCodeAt(j)) && !isDelim(s.charCodeAt(j))) j++;
+    if (j === i) return { v: { t: "kw", v: s[i] }, i: i + 1 };
+    const tok = s.slice(i, j);
+    if (/^[+-]?\d+$/.test(tok)) {
+      const m = /^\s+(\d+)\s+R(?=[\s/\]\[<>()%]|$)/.exec(s.slice(j, j + 28));
+      if (m) return { v: { t: "ref", n: parseInt(tok, 10), g: parseInt(m[1], 10) }, i: j + m[0].length };
+    }
+    const num = parseFloat(tok);
+    if (!isNaN(num) && /^[+-]?(\d+\.?\d*|\.\d+)$/.test(tok)) return { v: { t: "num", v: num }, i: j };
+    if (tok === "true") return { v: { t: "bool", v: true }, i: j };
+    if (tok === "false") return { v: { t: "bool", v: false }, i: j };
+    if (tok === "null") return { v: { t: "null" }, i: j };
+    return { v: { t: "kw", v: tok }, i: j };
+  }
+
+  /* ---------- 순수 JS inflate (DecompressionStream 미지원 환경 폴백) ---------- */
+  function inflateRaw(src) {
+    let pos = 0, bitBuf = 0, bitCnt = 0;
+    let out = new Uint8Array(Math.max(1024, src.length * 3)), outLen = 0;
+    function ensure(n) {
+      if (outLen + n > 268435456) throw new Error("PDF 압축 해제 결과가 너무 커요");
+      if (outLen + n <= out.length) return;
+      let cap = out.length * 2;
+      while (cap < outLen + n) cap *= 2;
+      const nb = new Uint8Array(cap); nb.set(out.subarray(0, outLen)); out = nb;
+    }
+    function bits(n) {
+      while (bitCnt < n) { bitBuf |= (src[pos++] || 0) << bitCnt; bitCnt += 8; }
+      const v = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n; bitCnt -= n;
+      return v;
+    }
+    function build(lengths) {
+      let maxBits = 0;
+      for (let i = 0; i < lengths.length; i++) if (lengths[i] > maxBits) maxBits = lengths[i];
+      const bl = new Array(maxBits + 1).fill(0);
+      for (const l of lengths) if (l) bl[l]++;
+      bl[0] = 0;
+      const next = new Array(maxBits + 1).fill(0);
+      let code = 0;
+      for (let b = 1; b <= maxBits; b++) { code = (code + bl[b - 1]) << 1; next[b] = code; }
+      const map = new Map();
+      for (let i = 0; i < lengths.length; i++) {
+        const l = lengths[i];
+        if (l) { map.set(l * 65536 + next[l], i); next[l]++; }
+      }
+      return { maxBits, map };
+    }
+    function dec(h) {
+      let code = 0;
+      for (let len = 1; len <= h.maxBits; len++) {
+        code = (code << 1) | bits(1);
+        const sym = h.map.get(len * 65536 + code);
+        if (sym !== undefined) return sym;
+      }
+      throw new Error("PDF 압축 해제 오류");
+    }
+    const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+    const LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    const DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    let fixedLit = null, fixedDist = null;
+    while (true) {
+      const bfinal = bits(1), btype = bits(2);
+      if (btype === 0) {
+        bitBuf = 0; bitCnt = 0;
+        const len = src[pos] | (src[pos + 1] << 8);
+        pos += 4;
+        ensure(len);
+        out.set(src.subarray(pos, pos + len), outLen);
+        outLen += len; pos += len;
+      } else {
+        let lit, dist;
+        if (btype === 1) {
+          if (!fixedLit) {
+            const ll = new Array(288);
+            for (let i = 0; i < 144; i++) ll[i] = 8;
+            for (let i = 144; i < 256; i++) ll[i] = 9;
+            for (let i = 256; i < 280; i++) ll[i] = 7;
+            for (let i = 280; i < 288; i++) ll[i] = 8;
+            fixedLit = build(ll);
+            fixedDist = build(new Array(32).fill(5));
+          }
+          lit = fixedLit; dist = fixedDist;
+        } else if (btype === 2) {
+          const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+          const order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+          const cl = new Array(19).fill(0);
+          for (let i = 0; i < hclen; i++) cl[order[i]] = bits(3);
+          const clh = build(cl);
+          const lens = [];
+          while (lens.length < hlit + hdist) {
+            const sym = dec(clh);
+            if (sym < 16) lens.push(sym);
+            else if (sym === 16) { const r = bits(2) + 3, p = lens[lens.length - 1] || 0; for (let i = 0; i < r; i++) lens.push(p); }
+            else if (sym === 17) { const r = bits(3) + 3; for (let i = 0; i < r; i++) lens.push(0); }
+            else if (sym === 18) { const r = bits(7) + 11; for (let i = 0; i < r; i++) lens.push(0); }
+            else throw new Error("PDF 압축 해제 오류");
+          }
+          lit = build(lens.slice(0, hlit));
+          dist = build(lens.slice(hlit, hlit + hdist));
+        } else throw new Error("PDF 압축 해제 오류");
+        while (true) {
+          const sym = dec(lit);
+          if (sym < 256) { ensure(1); out[outLen++] = sym; }
+          else if (sym === 256) break;
+          else {
+            const li = sym - 257;
+            if (li >= 29) throw new Error("PDF 압축 해제 오류");
+            const len = LB[li] + bits(LE[li]);
+            const ds = dec(dist);
+            if (ds >= 30) throw new Error("PDF 압축 해제 오류");
+            const d = DB[ds] + bits(DE[ds]);
+            ensure(len);
+            for (let k = 0; k < len; k++) { out[outLen] = out[outLen - d]; outLen++; }
+          }
+        }
+      }
+      if (bfinal) break;
+    }
+    return out.slice(0, outLen);
+  }
+  function inflateZlibJS(u8) {
+    if (u8.length >= 2) {
+      const cmf = u8[0], flg = u8[1];
+      if ((cmf & 15) === 8 && ((cmf << 8 | flg) % 31) === 0) {
+        let off = 2;
+        if (flg & 32) off += 4;
+        return inflateRaw(u8.subarray(off));
+      }
+    }
+    return inflateRaw(u8);
+  }
+  async function dsInflate(u8) {
+    const ds = new DecompressionStream("deflate");
+    const writer = ds.writable.getWriter();
+    const writeP = writer.write(u8).then(() => writer.close()).catch(() => {});
+    const reader = ds.readable.getReader();
+    const chunks = []; let total = 0;
+    while (true) {
+      const r = await reader.read();
+      if (r.done) break;
+      chunks.push(r.value); total += r.value.length;
+    }
+    await writeP;
+    if (!total) throw new Error("empty");
+    const out = new Uint8Array(total); let p = 0;
+    for (const c of chunks) { out.set(c, p); p += c.length; }
+    return out;
+  }
+  async function inflate(u8) {
+    if (typeof DecompressionStream === "function") {
+      try { return await dsInflate(u8); } catch (e) { /* 순수 JS 폴백 */ }
+    }
+    return inflateZlibJS(u8);
+  }
+  function ascii85(u8) {
+    const s = latin1(u8);
+    let i = 0;
+    if (s.slice(0, 2) === "<~") i = 2;
+    const out = [], grp = [];
+    for (; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "~") break;
+      if (ch === " " || ch === "\n" || ch === "\r" || ch === "\t" || ch === "\f" || ch === "\u0000") continue;
+      if (ch === "z" && grp.length === 0) { out.push(0, 0, 0, 0); continue; }
+      const c = ch.charCodeAt(0) - 33;
+      if (c < 0 || c > 84) continue;
+      grp.push(c);
+      if (grp.length === 5) {
+        const v = (((grp[0] * 85 + grp[1]) * 85 + grp[2]) * 85 + grp[3]) * 85 + grp[4];
+        out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+        grp.length = 0;
+      }
+    }
+    if (grp.length > 1) {
+      const n = grp.length;
+      while (grp.length < 5) grp.push(84);
+      const v = (((grp[0] * 85 + grp[1]) * 85 + grp[2]) * 85 + grp[3]) * 85 + grp[4];
+      const bytes = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+      for (let k = 0; k < n - 1; k++) out.push(bytes[k]);
+    }
+    return new Uint8Array(out);
+  }
+  function asciiHex(u8) {
+    const s = latin1(u8);
+    let hex = "";
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === ">") break;
+      if (/[0-9A-Fa-f]/.test(ch)) hex += ch;
+    }
+    if (hex.length % 2) hex += "0";
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+
+  /* ---------- ToUnicode CMap ---------- */
+  function hexBytes(h) {
+    h = (h || "").replace(/[^0-9A-Fa-f]/g, "");
+    if (h.length % 2) h += "0";
+    let s = "";
+    for (let i = 0; i < h.length; i += 2) s += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+    return s;
+  }
+  function hexUnits(h) {
+    h = (h || "").replace(/[^0-9A-Fa-f]/g, "");
+    while (h.length % 4) h = "0" + h;
+    const u = [];
+    for (let i = 0; i < h.length; i += 4) u.push(parseInt(h.substr(i, 4), 16));
+    return u;
+  }
+  function unitsToStr(u) {
+    let s = "";
+    for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode.apply(null, u.slice(i, i + 4096));
+    return s;
+  }
+  function parseCMap(t) {
+    const map = new Map(); const cs = [];
+    let m;
+    const reCS = /begincodespacerange([\s\S]*?)endcodespacerange/g;
+    while ((m = reCS.exec(t))) {
+      const pairs = m[1].match(/<[0-9A-Fa-f\s]+>\s*<[0-9A-Fa-f\s]+>/g) || [];
+      for (const pr of pairs) {
+        const hs = pr.match(/<([^>]*)>/g);
+        if (hs.length < 2) continue;
+        const a = parseInt(hs[0].replace(/[<>\s]/g, ""), 16), b = parseInt(hs[1].replace(/[<>\s]/g, ""), 16);
+        const len = Math.max(1, Math.ceil(hs[0].replace(/[<>\s]/g, "").length / 2));
+        cs.push({ lo: a, hi: b, len });
+      }
+    }
+    const reBC = /beginbfchar([\s\S]*?)endbfchar/g;
+    while ((m = reBC.exec(t))) {
+      const re = /<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]*)>/g; let x;
+      while ((x = re.exec(m[1]))) map.set(parseInt(x[1].replace(/\s/g, ""), 16), unitsToStr(hexUnits(x[2])));
+    }
+    const reBR = /beginbfrange([\s\S]*?)endbfrange/g;
+    while ((m = reBR.exec(t))) {
+      const re = /<([0-9A-Fa-f\s]+)>\s*<([0-9A-Fa-f\s]+)>\s*(?:<([0-9A-Fa-f\s]*)>|\[([\s\S]*?)\])/g; let x;
+      while ((x = re.exec(m[1]))) {
+        const lo = parseInt(x[1].replace(/\s/g, ""), 16), hi = parseInt(x[2].replace(/\s/g, ""), 16);
+        if (x[3] !== undefined) {
+          const base = hexUnits(x[3]);
+          for (let c = lo; c <= hi && c - lo < 65536; c++) {
+            const u = base.slice(); let carry = c - lo; let k = u.length - 1;
+            while (carry > 0 && k >= 0) { const s2 = u[k] + carry; u[k] = s2 & 0xFFFF; carry = s2 >> 16; k--; }
+            map.set(c, unitsToStr(u));
+          }
+        } else {
+          const arr = x[4].match(/<[0-9A-Fa-f\s]*>/g) || [];
+          for (let j = 0; j < arr.length && lo + j <= hi; j++) map.set(lo + j, unitsToStr(hexUnits(arr[j].slice(1, -1))));
+        }
+      }
+    }
+    return { map, cs };
+  }
+
+  /* ---------- 글리프 이름 → 유니코드 (간단 AGL) ---------- */
+  const AGL = {
+    space: " ", exclam: "!", quotedbl: "\"", numbersign: "#", dollar: "$", percent: "%", ampersand: "&", quotesingle: "'",
+    parenleft: "(", parenright: ")", asterisk: "*", plus: "+", comma: ",", hyphen: "-", minus: "-", period: ".", slash: "/",
+    zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+    colon: ":", semicolon: ";", less: "<", equal: "=", greater: ">", question: "?", at: "@",
+    bracketleft: "[", backslash: "\\", bracketright: "]", asciicircum: "^", underscore: "_", grave: "`",
+    braceleft: "{", bar: "|", braceright: "}", asciitilde: "~",
+    quoteleft: "\u2018", quoteright: "\u2019", quotedblleft: "\u201C", quotedblright: "\u201D",
+    endash: "\u2013", emdash: "\u2014", bullet: "\u2022", middot: "\u00B7", nbspace: "\u00A0",
+    won: "\u20A9", Euro: "\u20AC", degree: "\u00B0", multiply: "\u00D7", divide: "\u00F7", plusminus: "\u00B1",
+    copyright: "\u00A9", registered: "\u00AE", ellipsis: "\u2026", section: "\u00A7", dagger: "\u2020"
+  };
+  function glyphToUnicode(name) {
+    if (!name) return null;
+    if (name.length === 1) return name;
+    if (AGL[name] !== undefined) return AGL[name];
+    let m = /^uni([0-9A-Fa-f]{4,})$/.exec(name);
+    if (m) return unitsToStr(hexUnits(m[1]));
+    m = /^u([0-9A-Fa-f]{4,6})$/.exec(name);
+    if (m) { const cp = parseInt(m[1], 16); return cp <= 0x10FFFF ? String.fromCodePoint(cp) : null; }
+    return null;
+  }
+  let cp1252Table = null;
+  function cp1252(b) {
+    if (!cp1252Table) {
+      cp1252Table = [];
+      for (let i = 0; i < 256; i++) {
+        try { cp1252Table.push(new TextDecoder("windows-1252").decode(new Uint8Array([i]))); }
+        catch (e) { cp1252Table.push(String.fromCharCode(i)); }
+      }
+    }
+    return cp1252Table[b];
+  }
+  let eucKrDecoder = null;
+  function decodeEucKr(code) {
+    try {
+      if (!eucKrDecoder) eucKrDecoder = new TextDecoder("euc-kr");
+      return eucKrDecoder.decode(new Uint8Array([code >> 8, code & 255]));
+    } catch (e) { return null; }
+  }
+
+  /* ---------- 문서 ---------- */
+  class Doc {
+    constructor(u8) {
+      this.bytes = u8;
+      this.s = latin1(u8);
+      this.objs = new Map();
+    }
+    resolve(x) {
+      let guard = 0;
+      while (x && x.t === "ref" && guard++ < 8) {
+        const o = this.objs.get(x.n);
+        if (!o) return null;
+        x = o.t === "stream" ? { t: "streamref", stream: o, dict: o.dict } : o.val;
+      }
+      return x || null;
+    }
+    resolveDict(x) {
+      const r = this.resolve(x);
+      if (!r) return null;
+      if (r.t === "streamref") return r.dict;
+      return r.t === "dict" ? r : null;
+    }
+    getStreamObj(x) {
+      const r = this.resolve(x);
+      return r && r.t === "streamref" ? r.stream : null;
+    }
+    scan() {
+      const s = this.s;
+      const re = /(\d+)\s+(\d+)\s+obj\b/g;
+      let m;
+      while ((m = re.exec(s))) {
+        const num = parseInt(m[1], 10);
+        let p = m.index + m[0].length;
+        const nextEnd = s.indexOf("endobj", p);
+        const nextStr = s.indexOf("stream", p);
+        if (nextStr !== -1 && (nextEnd === -1 || nextStr < nextEnd)) {
+          let dict;
+          try { dict = parseValue(s, p).v; } catch (e) { dict = { t: "dict", v: {} }; }
+          if (dict.t !== "dict") dict = { t: "dict", v: {} };
+          let dataStart = nextStr + 6;
+          if (s[dataStart] === "\r") dataStart++;
+          if (s[dataStart] === "\n") dataStart++;
+          let len = null;
+          const L = dict.v.Length;
+          if (L && L.t === "num") len = L.v;
+          else if (L && L.t === "ref") {
+            const o = this.objs.get(L.n);
+            if (o && o.t === "obj" && o.val.t === "num") len = o.val.v;
+            else {
+              try {
+                const mm = new RegExp("(?:^|[\\r\\n\\s])" + L.n + "\\s+" + (L.g || 0) + "\\s+obj\\b\\s*(\\d+)\\s*endobj").exec(s);
+                if (mm) len = parseInt(mm[1], 10);
+              } catch (e) {}
+            }
+          }
+          let dataEnd, endPos;
+          if (len !== null && len >= 0 && dataStart + len <= s.length) {
+            dataEnd = dataStart + len;
+            const es = s.indexOf("endstream", dataEnd);
+            endPos = es === -1 ? dataEnd : es + 9;
+          } else {
+            const es = s.indexOf("endstream", dataStart);
+            dataEnd = es === -1 ? s.length : es;
+            if (s[dataEnd - 1] === "\n") dataEnd--;
+            if (s[dataEnd - 1] === "\r") dataEnd--;
+            endPos = es === -1 ? s.length : es + 9;
+          }
+          if (dataEnd < dataStart) dataEnd = dataStart;
+          this.objs.set(num, { t: "stream", dict, start: dataStart, len: dataEnd - dataStart, num });
+          re.lastIndex = Math.max(endPos, m.index + m[0].length);
+        } else {
+          let val;
+          try { val = parseValue(s, p).v; } catch (e) { val = { t: "null" }; }
+          this.objs.set(num, { t: "obj", val, num });
+          re.lastIndex = nextEnd === -1 ? s.length : nextEnd + 6;
+        }
+      }
+    }
+    async loadObjStms() {
+      const stms = [];
+      for (const o of this.objs.values()) {
+        if (o.t === "stream" && o.dict.v.Type && o.dict.v.Type.t === "name" && o.dict.v.Type.v === "ObjStm") stms.push(o);
+      }
+      for (const o of stms) {
+        try {
+          const data = await this.streamData(o);
+          const str = latin1(data);
+          const N = o.dict.v.N && o.dict.v.N.t === "num" ? o.dict.v.N.v : 0;
+          const First = o.dict.v.First && o.dict.v.First.t === "num" ? o.dict.v.First.v : 0;
+          const header = str.slice(0, First).replace(/%[^\r\n]*/g, " ").trim().split(/\s+/).map(Number);
+          for (let i = 0; i < N; i++) {
+            const onum = header[2 * i], off = header[2 * i + 1];
+            if (!isFinite(onum) || !isFinite(off)) continue;
+            const p = First + off;
+            try {
+              const v = parseValue(str, p).v;
+              if (!this.objs.has(onum)) this.objs.set(onum, { t: "obj", val: v, num: onum });
+            } catch (e) {}
+          }
+        } catch (e) {}
+      }
+    }
+    async streamData(st) {
+      if (st._data) return st._data;
+      let u8 = this.bytes.subarray(st.start, st.start + st.len);
+      const F = st.dict.v.Filter;
+      let filters = [];
+      if (F) {
+        if (F.t === "name") filters = [F.v];
+        else if (F.t === "arr") filters = F.v.map(x => x.t === "name" ? x.v : "");
+      }
+      for (const fl of filters) {
+        if (fl === "FlateDecode" || fl === "Fl") u8 = await inflate(u8);
+        else if (fl === "ASCIIHexDecode" || fl === "AHx") u8 = asciiHex(u8);
+        else if (fl === "ASCII85Decode" || fl === "A85") u8 = ascii85(u8);
+        else throw new Error("지원하지 않는 PDF 압축 방식(" + fl + ")이에요.");
+      }
+      st._data = u8;
+      return u8;
+    }
+    isEncrypted() {
+      for (const o of this.objs.values()) {
+        const d = o.t === "stream" ? o.dict : (o.val && o.val.t === "dict" ? o.val : null);
+        if (d && d.v.Filter && d.v.Filter.t === "name" && d.v.Filter.v === "Standard" && d.v.R) return true;
+      }
+      return /\/Encrypt\s*(\d+\s+\d+\s+R|<<)/.test(this.s);
+    }
+    findCatalog() {
+      const ti = this.s.lastIndexOf("trailer");
+      if (ti !== -1) {
+        try {
+          const p = parseValue(this.s, ti + 7);
+          if (p.v && p.v.t === "dict" && p.v.v.Root && p.v.v.Root.t === "ref") {
+            const r = this.resolveDict(p.v.v.Root);
+            if (r) return r;
+          }
+        } catch (e) {}
+      }
+      for (const o of this.objs.values()) {
+        const d = o.t === "stream" ? o.dict : (o.val && o.val.t === "dict" ? o.val : null);
+        if (d && d.v.Type && d.v.Type.t === "name" && d.v.Type.v === "Catalog") return d;
+      }
+      return null;
+    }
+    pages() {
+      const out = [];
+      const seen = new Set();
+      const walk = (node, depth) => {
+        if (depth > 50) return;
+        if (node && node.t === "ref") { if (seen.has(node.n)) return; seen.add(node.n); }
+        const d = this.resolveDict(node);
+        if (!d) return;
+        const ty = d.v.Type && d.v.Type.t === "name" ? d.v.Type.v : "";
+        if (ty === "Pages" || (!ty && d.v.Kids)) {
+          const kids = this.resolve(d.v.Kids);
+          if (kids && kids.t === "arr") for (const k of kids.v) walk(k, depth + 1);
+        } else if (ty === "Page") out.push(d);
+      };
+      const cat = this.findCatalog();
+      if (cat && cat.v.Pages) walk(cat.v.Pages, 0);
+      if (!out.length) {
+        for (const o of this.objs.values()) {
+          if (o.t === "obj" && o.val && o.val.t === "dict" && o.val.v.Type && o.val.v.Type.t === "name" && o.val.v.Type.v === "Page") out.push(o.val);
+        }
+      }
+      return out;
+    }
+    async fontMap(res) {
+      const m = {};
+      if (!res) return m;
+      const fonts = this.resolveDict(res.v.Font);
+      if (!fonts) return m;
+      for (const nm of Object.keys(fonts.v)) {
+        const fd = this.resolveDict(fonts.v[nm]);
+        if (!fd) continue;
+        try { m[nm] = await makeFont(this, fd); } catch (e) { m[nm] = null; }
+      }
+      return m;
+    }
+    async runPage(pd, ctx) {
+      const res = this.resolveDict(pd.v.Resources);
+      const pieces = [];
+      const collect = async (c) => {
+        if (!c) return;
+        const r = this.resolve(c);
+        if (!r) return;
+        if (r.t === "streamref") { try { pieces.push(latin1(await this.streamData(r.stream))); } catch (e) { ctx.filterError = ctx.filterError || e; } }
+        else if (r.t === "arr") { for (const x of r.v) await collect(x); }
+      };
+      await collect(pd.v.Contents);
+      if (!pieces.length) return;
+      const fonts = await this.fontMap(res);
+      const xobjs = res ? this.resolveDict(res.v.XObject) : null;
+      await this.runContent(pieces.join("\n"), { fonts, xobjs, res }, ctx, 0);
+    }
+    async runContent(s, env, ctx, depth) {
+      let i = 0;
+      const stack = [];
+      const tm = [1, 0, 0, 1, 0, 0], tlm = [1, 0, 0, 1, 0, 0];
+      const st = { font: null, size: 0, leading: 0, charSpace: 0, wordSpace: 0, hScale: 1 };
+      const translateTm = (tx, ty) => {
+        tm[4] += tx * tm[0] + ty * tm[2];
+        tm[5] += tx * tm[1] + ty * tm[3];
+      };
+      const translateLm = (tx, ty) => {
+        tlm[4] += tx * tlm[0] + ty * tlm[2];
+        tlm[5] += tx * tlm[1] + ty * tlm[3];
+        tm[0] = tlm[0]; tm[1] = tlm[1]; tm[2] = tlm[2]; tm[3] = tlm[3]; tm[4] = tlm[4]; tm[5] = tlm[5];
+      };
+      const gapBefore = () => {
+        if (ctx.curX === null) return;
+        const fs = st.size || 10;
+        const dx = tm[4] - ctx.curX, dy = tm[5] - ctx.curY;
+        if (Math.abs(dy) > Math.max(fs * 0.45, 1)) {
+          if (ctx.out && !ctx.out.endsWith("\n")) ctx.out += "\n";
+        } else if (dx > fs * 0.22 && ctx.out && !/\s$/.test(ctx.out)) {
+          ctx.out += " ";
+        } else if (dx < -fs * 2 && ctx.out && !ctx.out.endsWith("\n")) {
+          ctx.out += "\n";
+        }
+      };
+      const show = (strObj) => {
+        if (!strObj || strObj.t !== "str") return;
+        const font = st.font;
+        const bytes = strObj.v;
+        if (bytes.charCodeAt(0) === 0xFE && bytes.charCodeAt(1) === 0xFF) {
+          let u = "";
+          for (let k = 2; k + 1 < bytes.length; k += 2) u += String.fromCharCode((bytes.charCodeAt(k) << 8) | bytes.charCodeAt(k + 1));
+          gapBefore();
+          ctx.out += u;
+          translateTm(u.length * 0.5 * st.size, 0);
+          ctx.curX = tm[4]; ctx.curY = tm[5];
+          return;
+        }
+        let idx = 0, started = false;
+        while (idx < bytes.length) {
+          const nx = font ? font.nextCode(bytes, idx) : { code: bytes.charCodeAt(idx), len: 1 };
+          let u = font ? font.lookup(nx.code) : (nx.code >= 32 && nx.code < 127 ? String.fromCharCode(nx.code) : null);
+          if (u === null || u === undefined) { ctx.unknown++; u = ""; }
+          if (!started) { started = true; gapBefore(); }
+          if (u) ctx.out += u;
+          let adv = (font ? font.widthEm(nx.code) : 0.5) * st.size;
+          if (st.charSpace) adv += st.charSpace;
+          if (nx.code === 32 && font && !font.isType0 && st.wordSpace) adv += st.wordSpace;
+          adv *= st.hScale;
+          translateTm(adv, 0);
+          ctx.curX = tm[4]; ctx.curY = tm[5];
+          idx += nx.len;
+        }
+      };
+      while (i < s.length) {
+        i = skipWs(s, i);
+        if (i >= s.length) break;
+        let r;
+        try { r = parseValue(s, i); } catch (e) { break; }
+        i = r.i;
+        const v = r.v;
+        if (v.t !== "kw") { if (stack.length < 64) stack.push(v); continue; }
+        const op = v.v;
+        if (op === "BI") {
+          const seg = s.slice(i, i + 400);
+          const idm = /(?:^|[\s])ID[\s]/.exec(seg);
+          if (idm) {
+            let p = i + idm.index + idm[0].length;
+            const eim = /\sEI(?=[\s]|$)/g; eim.lastIndex = p;
+            const em = eim.exec(s);
+            i = em ? em.index + em[0].length : s.length;
+          } else i = s.length;
+          stack.length = 0;
+          continue;
+        }
+        const num = k => (stack[k] && stack[k].t === "num" ? stack[k].v : 0);
+        try {
+          if (op === "BT") {
+            tm[0] = 1; tm[1] = 0; tm[2] = 0; tm[3] = 1; tm[4] = 0; tm[5] = 0;
+            tlm[0] = 1; tlm[1] = 0; tlm[2] = 0; tlm[3] = 1; tlm[4] = 0; tlm[5] = 0;
+          } else if (op === "Tf") {
+            const nm = stack[stack.length - 2];
+            st.font = (nm && nm.t === "name") ? (env.fonts[nm.v] || null) : null;
+            st.size = num(stack.length - 1) || 0;
+          } else if (op === "Tm") {
+            if (stack.length >= 6) {
+              for (let k = 0; k < 6; k++) { tm[k] = num(stack.length - 6 + k); tlm[k] = tm[k]; }
+            }
+          } else if (op === "Td" || op === "TD") {
+            const tx = num(stack.length - 2), ty = num(stack.length - 1);
+            translateLm(tx, ty);
+            if (op === "TD") st.leading = -ty;
+          } else if (op === "T*") {
+            translateLm(0, -st.leading);
+          } else if (op === "TL") {
+            st.leading = num(stack.length - 1);
+          } else if (op === "Tc") {
+            st.charSpace = num(stack.length - 1);
+          } else if (op === "Tw") {
+            st.wordSpace = num(stack.length - 1);
+          } else if (op === "Tz") {
+            st.hScale = num(stack.length - 1) / 100 || 1;
+          } else if (op === "Tj") {
+            show(stack[stack.length - 1]);
+          } else if (op === "TJ") {
+            const arr = stack[stack.length - 1];
+            if (arr && arr.t === "arr") {
+              for (const it of arr.v) {
+                if (it.t === "str") show(it);
+                else if (it.t === "num") translateTm(-it.v / 1000 * st.size * st.hScale, 0);
+              }
+              if (stack.length) { ctx.curX = tm[4]; ctx.curY = tm[5]; }
+            }
+          } else if (op === "'") {
+            translateLm(0, -st.leading);
+            show(stack[stack.length - 1]);
+          } else if (op === "\"") {
+            st.wordSpace = num(stack.length - 3);
+            st.charSpace = num(stack.length - 2);
+            translateLm(0, -st.leading);
+            show(stack[stack.length - 1]);
+          } else if (op === "Do") {
+            const nm = stack[stack.length - 1];
+            if (nm && nm.t === "name" && env.xobjs && depth < 4) {
+              const xr = this.resolve(env.xobjs.v[nm.v]);
+              if (xr && xr.t === "streamref") {
+                const xd = xr.dict;
+                const sub = xd.v.Subtype && xd.v.Subtype.t === "name" ? xd.v.Subtype.v : "";
+                if (sub === "Form") {
+                  let data = "";
+                  try { data = latin1(await this.streamData(xr.stream)); } catch (e) {}
+                  if (data) {
+                    const fres = this.resolveDict(xd.v.Resources) || env.res;
+                    const ffonts = await this.fontMap(fres);
+                    const fx = fres ? this.resolveDict(fres.v.XObject) : null;
+                    await this.runContent(data, { fonts: ffonts, xobjs: fx, res: fres }, ctx, depth + 1);
+                  }
+                }
+              }
+            }
+          }
+        } catch (e) { /* 연산자 하나 실패해도 계속 */ }
+        stack.length = 0;
+      }
+    }
+    async extract() {
+      this.scan();
+      await this.loadObjStms();
+      if (this.isEncrypted()) throw new Error("암호가 걸린 PDF예요. 암호를 풀어 저장한 뒤 다시 올려 주세요.");
+      const pages = this.pages();
+      if (!pages.length) throw new Error("페이지를 찾지 못했어요. PDF 파일이 손상되었을 수 있어요.");
+      const texts = [];
+      let unknown = 0, filterError = null;
+      for (const pd of pages) {
+        const ctx = { out: "", curX: null, curY: null, unknown: 0, filterError: null };
+        await this.runPage(pd, ctx);
+        unknown += ctx.unknown;
+        if (ctx.filterError && !filterError) filterError = ctx.filterError;
+        texts.push(cleanText(ctx.out));
+      }
+      if (filterError && !texts.join("").replace(/\s/g, "")) throw filterError;
+      const text = texts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+      return {
+        text, pageCount: pages.length, charCount: text.length,
+        nonSpaceCount: text.replace(/\s/g, "").length, unknown
+      };
+    }
+  }
+
+  function cleanText(t) {
+    return t
+      .replace(/\u0000/g, "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/[\u0001-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/^\s+|\s+$/g, "")
+      .replace(/\n{3,}/g, "\n\n");
+  }
+
+  /* ---------- 글꼴 ---------- */
+  async function makeFont(doc, fd) {
+    const sub = fd.v.Subtype && fd.v.Subtype.t === "name" ? fd.v.Subtype.v : "";
+    const isType0 = sub === "Type0";
+    let toUni = null;
+    const tuStream = doc.getStreamObj(fd.v.ToUnicode);
+    if (tuStream) {
+      try { toUni = parseCMap(latin1(await doc.streamData(tuStream))); } catch (e) { toUni = null; }
+    }
+    let encName = "";
+    const diffs = new Map();
+    if (fd.v.Encoding && fd.v.Encoding.t === "name") encName = fd.v.Encoding.v;
+    else if (fd.v.Encoding && fd.v.Encoding.t === "dict") {
+      const e = fd.v.Encoding.v;
+      if (e.BaseEncoding && e.BaseEncoding.t === "name") encName = e.BaseEncoding.v;
+      if (e.Differences && e.Differences.t === "arr") {
+        let code = 0;
+        for (const it of e.Differences.v) {
+          if (it.t === "num") code = it.v;
+          else if (it.t === "name") { const u = glyphToUnicode(it.v); if (u !== null) diffs.set(code, u); code++; }
+        }
+      }
+    }
+    let widths = null, firstChar = 0, fm0 = 0.001, dw = 1000, wmap = null;
+    if (isType0) {
+      if (fd.v.DescendantFonts && fd.v.DescendantFonts.t === "arr" && fd.v.DescendantFonts.v.length) {
+        const df = doc.resolveDict(fd.v.DescendantFonts.v[0]);
+        if (df) {
+          if (df.v.DW && df.v.DW.t === "num") dw = df.v.DW.v;
+          if (df.v.W && df.v.W.t === "arr") {
+            wmap = new Map();
+            const a = df.v.W.v; let k = 0;
+            while (k < a.length) {
+              const c = a[k++];
+              if (!c || c.t !== "num") break;
+              const n = a[k];
+              if (!n) break;
+              if (n.t === "arr") {
+                for (let j = 0; j < n.v.length; j++) if (n.v[j].t === "num") wmap.set(c.v + j, n.v[j].v);
+                k++;
+              } else if (n.t === "num" && a[k + 1] && a[k + 1].t === "num") {
+                for (let cc = c.v; cc <= n.v; cc++) wmap.set(cc, a[k + 1].v);
+                k += 2;
+              } else k++;
+            }
+          }
+        }
+      }
+    } else {
+      if (fd.v.FirstChar && fd.v.FirstChar.t === "num") firstChar = fd.v.FirstChar.v;
+      if (fd.v.Widths && fd.v.Widths.t === "arr") widths = fd.v.Widths.v.map(x => x.t === "num" ? x.v : 0);
+      if (sub === "Type3" && fd.v.FontMatrix && fd.v.FontMatrix.t === "arr" && fd.v.FontMatrix.v[0] && fd.v.FontMatrix.v[0].t === "num") fm0 = fd.v.FontMatrix.v[0].v;
+    }
+    const cs = toUni ? toUni.cs : [];
+    const lengths = Array.from(new Set(cs.map(x => x.len))).sort((a, b) => a - b);
+    const twoByte = isType0;
+
+    function nextCode(bytes, i) {
+      if (lengths.length) {
+        for (const L of lengths) {
+          if (i + L > bytes.length) continue;
+          let code = 0;
+          for (let k = 0; k < L; k++) code = code * 256 + bytes.charCodeAt(i + k);
+          for (const r of cs) if (r.len === L && code >= r.lo && code <= r.hi) return { code, len: L };
+        }
+      }
+      if (twoByte && i + 1 < bytes.length) return { code: bytes.charCodeAt(i) * 256 + bytes.charCodeAt(i + 1), len: 2 };
+      return { code: bytes.charCodeAt(i), len: 1 };
+    }
+    function widthEm(code) {
+      if (isType0) return (wmap && wmap.has(code) ? wmap.get(code) : dw) / 1000;
+      if (widths) {
+        const idx = code - firstChar;
+        if (idx >= 0 && idx < widths.length && widths[idx] > 0) return sub === "Type3" ? widths[idx] * fm0 : widths[idx] / 1000;
+      }
+      return 0.5;
+    }
+    function lookup(code) {
+      if (toUni && toUni.map.has(code)) return toUni.map.get(code);
+      if (isType0) {
+        if (/UCS2|UTF16/i.test(encName)) return String.fromCharCode(code);
+        if (/UHC|KSC/i.test(encName)) return decodeEucKr(code);
+        if (/GBK|GB-/i.test(encName)) { try { return new TextDecoder("gbk").decode(new Uint8Array([code >> 8, code & 255])); } catch (e) { return null; } }
+        if (/B5|ETen/i.test(encName)) { try { return new TextDecoder("big5").decode(new Uint8Array([code >> 8, code & 255])); } catch (e) { return null; } }
+        return null;
+      }
+      if (diffs.has(code)) return diffs.get(code);
+      if (code === 32 || (code >= 33 && code <= 126)) return String.fromCharCode(code);
+      if (code >= 128) return cp1252(code);
+      if (code === 9) return " ";
+      return null;
+    }
+    return { nextCode, lookup, widthEm, isType0, name: fd.v.BaseFont && fd.v.BaseFont.t === "name" ? fd.v.BaseFont.v : "" };
+  }
+
+  async function extract(arrayBuffer) {
+    const u8 = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+    if (u8.length < 8) throw new Error("PDF 파일이 아니거나 손상된 파일이에요.");
+    const head = latin1(u8.subarray(0, Math.min(1024, u8.length)));
+    if (head.indexOf("%PDF-") === -1) throw new Error("PDF 파일이 아니거나 손상된 파일이에요.");
+    const doc = new Doc(u8);
+    return doc.extract();
+  }
+
+  return { extract, _internals: { inflate, inflateZlibJS, parseValue, parseCMap } };
+})();
+
+
+/* ============================================================
+   6-c. PDF·TXT 업로드 → 자동 마스킹 → 자동 분석
+   ============================================================ */
+function setPdfState(kind, html) {
+  const el = $("pdfState");
+  if (!el) return;
+  if (!html) { el.hidden = true; el.textContent = ""; el.className = "dz-state"; return; }
+  el.hidden = false;
+  el.className = "dz-state" + (kind ? " " + kind : "");
+  el.innerHTML = html;
+}
+
+function readTxtFile(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error("파일을 읽지 못했어요."));
+    r.onload = () => resolve(String(r.result || ""));
+    r.readAsText(file, "utf-8");
+  });
+}
+
+async function processUploadedFile(file) {
+  if (!file) return;
+  const name = file.name || "문서";
+  const isPdf = /\.pdf$/i.test(name) || file.type === "application/pdf";
+  const isTxt = !isPdf && (/\.txt$/i.test(name) || file.type === "text/plain");
+  if (!isPdf && !isTxt) {
+    setPdfState("bad", "<b>PDF 또는 TXT 파일만 올릴 수 있어요.</b> 공소장 PDF·TXT 파일을 골라 주세요.");
+    toast("PDF·TXT 파일만 지원합니다");
+    return;
+  }
+  if (file.size > 60 * 1024 * 1024) {
+    setPdfState("bad", "<b>파일이 너무 커요.</b> 60MB 이하 PDF로 나눠서 올려 주세요.");
+    return;
+  }
+  const drop = $("pdfDrop");
+  if (drop) { drop.classList.add("busy"); drop.setAttribute("aria-busy", "true"); }
+  setPdfState("", "<b>" + esc(name) + "</b> 읽는 중…");
+  try {
+    let text = "", pageCount = 0, unknown = 0;
+    if (isPdf) {
+      const res = await PDFText.extract(await file.arrayBuffer());
+      text = res.text; pageCount = res.pageCount; unknown = res.unknown;
+      const meaningful = text.replace(/\s/g, "").length;
+      if (meaningful < 20) {
+        if (unknown > 0) {
+          setPdfState("warn", "<b>글자를 추출하지 못했어요.</b> 이 PDF의 글꼴 인코딩은 지원하지 않아요. 텍스트를 복사해 붙여 넣어 주세요. <span class=\"muted\">(" + esc(name) + " · " + pageCount + "쪽)</span>");
+        } else {
+          setPdfState("warn", "<b>텍스트가 없는 스캔 이미지 PDF로 보여요.</b> 텍스트를 복사해 붙여 넣어 주세요. <span class=\"muted\">(" + esc(name) + " · " + pageCount + "쪽)</span>");
+        }
+        toast("텍스트가 없는 PDF — 직접 붙여넣어 주세요");
+        return;
+      }
+    } else {
+      text = await readTxtFile(file);
+      if (!text.trim()) { setPdfState("warn", "<b>빈 파일이에요.</b> 내용이 있는 TXT 파일을 골라 주세요."); return; }
+    }
+
+    $("factsInput").value = text;
+    S.facts = text;
+    saveState();
+
+    // 업로드 즉시 개인정보 자동 마스킹 → 키워드 분석까지 한 번에
+    const masked = doMask(true);
+    analyze();
+
+    const chars = text.replace(/\s/g, "").length;
+    const head = isPdf ? "PDF 텍스트 추출 완료" : "TXT 불러오기 완료";
+    const meta = esc(name) + (isPdf ? " · " + pageCount + "쪽" : "") + " · " + chars.toLocaleString("ko-KR") + "자";
+    const maskTxt = masked ? "개인정보 자동 마스킹(" + esc(masked) + ")" : "가릴 개인정보 패턴 없음";
+    setPdfState("ok", "<b>" + head + "</b> — " + meta + " · " + maskTxt + " · 자동 분석 완료");
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : "PDF를 읽지 못했어요.";
+    setPdfState("bad", "<b>PDF를 읽지 못했어요.</b> " + esc(msg) + " 텍스트를 복사해 붙여 넣어 주세요.");
+    toast("PDF를 읽지 못했습니다");
+  } finally {
+    if (drop) { drop.classList.remove("busy"); drop.removeAttribute("aria-busy"); }
+  }
+}
+
+/* ============================================================
+   7. 초안 저장 · 백업
+   ============================================================ */
+function readDrafts() {
+  try { const a = JSON.parse(localStorage.getItem(LS.drafts) || "[]"); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+function renderDrafts() {
+  const list = readDrafts();
+  const sel = $("draftSel");
+  const keep = sel.value;
+  sel.innerHTML = list.length
+    ? list.map(d => '<option value="' + d.id + '">' + esc(d.name) + " · " + esc(new Date(d.ts).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })) + "</option>").join("")
+    : '<option value="">— 저장된 초안 없음 —</option>';
+  if (keep && list.some(d => d.id === keep)) sel.value = keep;
+}
+function saveDraft() {
+  const list = readDrafts();
+  const id = "d" + Date.now();
+  const name = CRIMES[S.crime].name + " 분석";
+  try {
+    localStorage.setItem(LS.work + ":" + id, JSON.stringify(S));
+    list.unshift({ id, name: name || "초안", ts: Date.now() });
+    localStorage.setItem(LS.drafts, JSON.stringify(list.slice(0, 30)));
+  } catch (e) { toast("저장 공간이 부족합니다"); return; }
+  renderDrafts();
+  $("draftSel").value = id;
+  toast("초안을 저장했습니다");
+}
+function loadDraft() {
+  const id = $("draftSel").value;
+  if (!id) { toast("불러올 초안이 없습니다"); return; }
+  try {
+    const o = JSON.parse(localStorage.getItem(LS.work + ":" + id) || "null");
+    if (!o) { toast("초안을 찾을 수 없습니다"); return; }
+    Object.keys(S).forEach(k => { if (o[k] !== undefined) S[k] = o[k]; });
+    filterFactors();
+    renderAll();
+    switchTab("calc");
+    toast("초안을 불러왔습니다");
+  } catch (e) { toast("초안이 손상되었습니다"); }
+}
+function delDraft() {
+  const id = $("draftSel").value;
+  if (!id) { toast("삭제할 초안이 없습니다"); return; }
+  const list = readDrafts().filter(d => d.id !== id);
+  localStorage.removeItem(LS.work + ":" + id);
+  localStorage.setItem(LS.drafts, JSON.stringify(list));
+  renderDrafts();
+  toast("초안을 삭제했습니다");
+}
+function backupJson() {
+  const data = JSON.stringify({ app: "sentencing-estimator", version: 1, savedAt: new Date().toISOString(), state: S }, null, 1);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "양형분석_백업_" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  toast("JSON 백업 파일을 만들었습니다");
+}
+
+/* ============================================================
+   8. 이벤트
+   ============================================================ */
+function bind() {
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  $("btnPrintTop").addEventListener("click", () => { renderSheet(); window.print(); });
+  $("btnPrint").addEventListener("click", () => { renderSheet(); window.print(); });
+
+  $("crimeChips").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-crime]");
+    if (!b) return;
+    S.crime = b.dataset.crime;
+    S.type = CRIMES[S.crime].types[0].id;
+    filterFactors();
+    S.extra = S.extra;
+    renderChips(); renderTypes(); renderFactors(); renderResult(); renderPlan(); renderSheet(); saveState();
+  });
+  $("typeSel").addEventListener("change", e => { S.type = e.target.value; renderResult(); renderPlan(); renderSheet(); saveState(); });
+
+  document.addEventListener("change", ev => {
+    const t = ev.target;
+    if (t.matches("[data-dir]")) {
+      const dir = t.dataset.dir, id = t.dataset.id;
+      if (t.checked) { if (!S[dir].includes(id)) S[dir].push(id); }
+      else S[dir] = S[dir].filter(x => x !== id);
+      $("cnt" + dir.charAt(0).toUpperCase() + dir.slice(1)).textContent = S[dir].length + "개";
+      renderResult(); renderPlan(); renderSheet(); saveState();
+      return;
+    }
+    if (t.matches("[data-prob]")) {
+      const dir = t.dataset.prob, id = t.dataset.id;
+      if (t.checked) { if (!S[dir].includes(id)) S[dir].push(id); }
+      else S[dir] = S[dir].filter(x => x !== id);
+      updateProbOnly();
+      renderSheet(); saveState();
+      return;
+    }
+    if (t.matches("[data-disq]")) { S.disq.prior3 = t.checked; renderResult(); renderSheet(); saveState(); return; }
+    if (t.matches("[data-plan]")) { S.checks[t.dataset.plan] = t.checked; updatePlanProgress(); renderTexts(); renderSheet(); saveState(); return; }
+    if (t.matches("[data-extra]")) {
+      const i = +t.dataset.i, k = t.dataset.extra;
+      if (k === "del") return;
+      if (k === "crime") { S.extra[i].crime = t.value; S.extra[i].type = CRIMES[t.value].types[0].id; S.extra[i].sector = "base"; }
+      if (k === "type") S.extra[i].type = t.value;
+      if (k === "sector") S.extra[i].sector = t.value;
+      renderMulti(); renderSheet(); saveState();
+    }
+  });
+
+  document.addEventListener("click", ev => {
+    const ex = ev.target.closest("[data-extra]");
+    if (ex && ex.dataset.extra === "del") { S.extra.splice(+ex.dataset.i, 1); renderMulti(); renderSheet(); saveState(); }
+    const sp = ev.target.closest("[data-sample]");
+    if (sp) { fillSample(sp.dataset.sample); }
+    const cp = ev.target.closest("[data-copy]");
+    if (cp) { selectText($(cp.dataset.copy === "memo" ? "memoOut" : "opOut")); }
+  });
+
+  $("btnAddExtra").addEventListener("click", () => {
+    if (S.extra.length >= 3) { toast("경합 범죄는 3개까지 넣을 수 있습니다"); return; }
+    S.extra.push({ crime: "theft", type: "t2", sector: "base" });
+    renderMulti(); renderSheet(); saveState();
+  });
+
+  $("factsInput").addEventListener("input", e => { S.facts = e.target.value; saveState(); });
+
+  $("btnMask").addEventListener("click", () => doMask());
+  $("btnUndoMask").addEventListener("click", undoMask);
+  $("btnAnalyze").addEventListener("click", analyze);
+  $("btnTxt").addEventListener("click", () => $("txtFile").click());
+  $("txtFile").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (file) processUploadedFile(file);
+  });
+
+  // PDF 드롭존 (클릭 선택 + 드래그 앤 드롭)
+  const dz = $("pdfDrop");
+  dz.addEventListener("click", () => $("pdfFile").click());
+  $("pdfFile").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (file) processUploadedFile(file);
+  });
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation(); dz.classList.add("over");
+  }));
+  ["dragleave", "dragend"].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.classList.remove("over");
+  }));
+  dz.addEventListener("drop", e => {
+    e.preventDefault(); e.stopPropagation(); dz.classList.remove("over");
+    const dt = e.dataTransfer;
+    const file = dt && dt.files && dt.files[0];
+    if (file) processUploadedFile(file);
+  });
+  // 드롭존 밖에 파일을 떨어뜨려 페이지가 문서로 바뀌는 것만 막는다
+  const hasFiles = e => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") !== -1;
+  window.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("drop", e => { if (hasFiles(e)) e.preventDefault(); });
+
+  $("btnSave").addEventListener("click", saveDraft);
+  $("btnLoad").addEventListener("click", loadDraft);
+  $("btnDel").addEventListener("click", delDraft);
+  $("btnBackup").addEventListener("click", backupJson);
+  $("btnRestore").addEventListener("click", () => $("jsonFile").click());
+  $("jsonFile").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const o = JSON.parse(String(r.result || "{}"));
+        const st = o.state || o;
+        Object.keys(S).forEach(k => { if (st[k] !== undefined) S[k] = st[k]; });
+        filterFactors(); renderAll(); switchTab("calc"); toast("백업을 불러왔습니다");
+      } catch (err) { toast("JSON을 읽지 못했습니다"); }
+    };
+    r.readAsText(file, "utf-8");
+    e.target.value = "";
+  });
+}
+
+function selectText(el) {
+  if (!el) return;
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    toast("선택했습니다 · 길게 눌러 복사하세요");
+  } catch (e) { toast("텍스트를 길게 눌러 선택해 주세요"); }
+}
+
+/* 가상 샘플 공소장 3종 */
+const SAMPLES = {
+  fraud: "공 소 장 (가상 예시 — 실제 사건과 무관)\n\n피고인 김민수, 1980년 1월 1일생, 주민등록번호 800101-1234567\n주거 부산광역시 해운대구 센텀중앙로 123, 101동 1001호\n\n죄명: 사기\n적용법조: 형법 제347조 제1항\n\n공소사실의 요지\n피고인은 2026. 3. 경 인터넷 중고거래 게시판에서 피해자 박지영에게 “최신형 스마트폰을 48만 원에 보내주겠다”고 거짓말하였다. 피고인은 실제로 해당 기기를 보유하지 않았고 판매할 의사나 능력이 없었음에도, 이에 속은 피해자로부터 2026. 3. 15. 피고인 명의 부산은행 계좌(123-456-789012)로 480,000원을 송금받아 이를 편취하였다.\n\n양형 관련\n피고인은 수사단계에서 범행을 모두 인정하고 피해자에게 480,000원을 반환하고 합의하여, 피해자는 피고인에 대한 처벌을 원하지 않는다는 의사를 표시하였다. 피고인은 초범이고, 생활고로 인한 범행임을 호소하고 있다.",
+  injury: "공 소 장 (가상 예시 — 실제 사건과 무관)\n\n피고인 이철호, 1990년 5월 5일생, 주민등록번호 900505-1234567\n주거 부산광역시 부산진구 서면로 45\n\n죄명: 상해\n적용법조: 형법 제257조 제1항\n\n공소사실의 요지\n피고인은 2026. 4. 2. 23:40경 부산 부산진구 소재 ○○주점 앞 노상에서, 피해자 최수진(여, 28세)과 시비가 되어 주먹으로 피해자의 얼굴을 1회 때려 약 3주간의 치료가 필요한 코뼈 골절상을 가하였다.\n\n양형 관련\n피고인은 범행을 인정하고 반성하고 있다. 피해자에게 치료비 120만 원을 지급하고 합의서를 작성하였으며 피해자는 처벌을 원하지 않는다. 피고인은 2024년 폭력행위로 벌금 100만 원을 선고받은 전력이 있다.",
+  dui: "공 소 장 (가상 예시 — 실제 사건과 무관)\n\n피고인 박성호, 1985년 8월 8일생, 주민등록번호 850808-1234567\n주거 부산광역시 수영구 광안해변로 200\n\n죄명: 도로교통법위반(음주운전)\n적용법조: 도로교통법 제148조의2 제3항 제2호\n\n공소사실의 요지\n피고인은 2026. 5. 10. 02:10경 혈중알코올농도 0.121%의 술에 취한 상태에서 부산 수영구 광안해변로에서 부산진구 서면로까지 약 3km 구간에서 승용차를 운전하였다.\n\n양형 관련\n피고인은 음주운전으로 2021년 벌금 300만 원을 선고받은 전력이 1회 있다. 피고인은 대리운전을 부른 뒤 주차를 위해 짧은 거리를 운전하였다고 진술하고 있으며, 알코올 치료를 받겠다는 의사를 밝히고 있다."
+};
+
+function fillSample(kind, silent) {
+  const text = SAMPLES[kind] || "";
+  $("factsInput").value = text;
+  S.facts = text;
+  saveState();
+  $("maskOut").textContent = "가상 샘플을 넣었습니다. 필요하면 개인정보 자동 마스킹을 눌러 동작을 확인하세요(샘플의 주민등록번호·계좌번호·주소는 모두 가상입니다).";
+  renderSheet();
+  if (!silent) toast("가상 샘플을 넣었습니다");
+}
+
+/* ============================================================
+   9. 시작
+   ============================================================ */
+(function init() {
+  loadState();
+  bind();
+  renderAll();
+  $("parseOut").innerHTML = '<p class="muted tiny" style="margin:0">아직 분석하지 않았습니다. 텍스트를 넣고 <b>공소장 자동 분석</b>을 눌러 주세요.</p>';
+  if (!S.facts) fillSample("fraud", true);
+})();
+</script>
+</body>
+</html>

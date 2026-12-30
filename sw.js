@@ -2,7 +2,7 @@
  * - 정적 셸(index.html, manifest, 아이콘 등): 캐시 우선 + 뒤에서 조용히 최신본으로 교체
  * - data/posts.json: 네트워크 우선(항상 최신 목록), 오프라인일 때만 캐시 폴백
  */
-const VERSION = "v21-2026-12-30";
+const VERSION = "v22-2026-12-30";
 const SHELL_CACHE = "community-hot-shell-" + VERSION;
 const DATA_CACHE = "community-hot-data-" + VERSION;
 const SHELL_FILES = [
@@ -118,6 +118,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf(new URL("./", self.location.href).pathname) !== 0) return;
+  // 무료 도구(/apps/)는 서비스워커 캐시를 거치지 않고 브라우저가 항상 최신 파일을 직접 불러온다
+  if (url.pathname === "/apps" || url.pathname.indexOf("/apps/") === 0) return;
 
   if (/\/data\/posts\.json$/.test(url.pathname)) {
     event.respondWith(networkFirst(req, DATA_CACHE));
