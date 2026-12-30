@@ -409,6 +409,18 @@ def parse_items(page):
 
 # ── 새 커뮤니티 파서 ───────────────────────────────────────────────────────
 DC_URL = "https://gall.dcinside.com/board/lists/?id=dcbest"
+# 대체 경로: www.dcinside.com 첫 화면의 '실시간 베스트' 가 쓰는 공개 JSON(AJAX).
+# 2026-12-30 09:00 KST 부터 gall.dcinside.com 이 Cloudflare 챌린지(403 'Just a moment...')로
+# 막혀 www 쪽 JSON 으로 수집한다. 페이지당 카드 4 + 행 24 = 28건, page=1 이 가장 최신.
+DC_WWW_URL = "https://www.dcinside.com/main/realtime_best_page"
+DC_WWW_PAGES = 2
+DC_WWW_HEADERS = {
+    "User-Agent": UPSTREAM_UA,
+    "Accept": "application/json, text/javascript, */*; q=0.01",
+    "Accept-Language": "ko-KR,ko;q=0.9",
+    "Referer": "https://www.dcinside.com/",
+    "X-Requested-With": "XMLHttpRequest",
+}
 DC_ROW_RE = re.compile(
     r'<tr[^>]*class="[^"]*\bus-post\b[^"]*"[^>]*>(.*?)</tr>', re.S | re.I
 )
@@ -421,8 +433,91 @@ DC_VIEW_RE = re.compile(r'<td[^>]*class="gall_count"[^>]*>\s*([^<]*)</td>')
 DC_REC_RE = re.compile(r'<td[^>]*class="gall_recommend"[^>]*>\s*([^<]*)</td>')
 
 
-def fetch_dcinside(now):
-    """디시인사이드 실시간 베스트 (로그인 없이 공개)."""
+def _dc_www_ts(raw, now):
+    """www JSON 의 conv_copy_date('10:21' / '12-29') → KST epoch 초."""
+    s = (raw or "").strip()
+    kst_now = datetime.fromtimestamp(now, KST)
+    m = re.match(r"^(\d{1,2}):(\d{2})$", s)
+    if m:
+        try:
+            dt = kst_now.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0)
+            if dt.timestamp() > now + 300:  # 자정 직후엔 어제 시각
+                dt -= timedelta(days=1)
+            return int(dt.timestamp())
+        except Exception:
+            return 0
+    m = re.match(r"^(\d{1,2})-(\d{1,2})$", s)
+    if m:
+        try:
+            dt = datetime(kst_now.year, int(m.group(1)), int(m.group(2)), tzinfo=KST)
+            if dt > kst_now:
+                dt = dt.replace(year=dt.year - 1)
+            return int(dt.timestamp())
+        except Exception:
+            return 0
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", s)
+    if m:
+        try:
+            return int(datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST).timestamp())
+        except Exception:
+            return 0
+    return 0
+
+
+def _fetch_dcinside_www(now):
+    """www.dcinside.com 실시간 베스트 JSON → 디시 글 목록."""
+    def one(page_no):
+        resp = requests.get(
+            DC_WWW_URL,
+            params={"page": page_no, "_dcbest": 10},
+            timeout=SITE_TIMEOUT,
+            headers=DC_WWW_HEADERS,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        if not isinstance(data, dict):
+            return []
+        return (data.get("cards") or []) + (data.get("items") or [])
+
+    entries = []
+    last_err = None
+    with ThreadPoolExecutor(max_workers=DC_WWW_PAGES) as pool:
+        futs = [pool.submit(one, n) for n in range(1, DC_WWW_PAGES + 1)]
+        for f in futs:
+            try:
+                entries.extend(f.result() or [])
+            except Exception as exc:  # noqa: BLE001 - 한 페이지 실패는 다른 페이지로 계속
+                last_err = exc
+    if not entries and last_err is not None:
+        raise last_err
+    items = []
+    seen = set()
+    for x in entries:
+        no = str(x.get("no") or "").strip()
+        subject = _clean(x.get("subject") or "")
+        if not no or not subject or no in seen:
+            continue
+        seen.add(no)
+        gall = _clean(x.get("gall_name") or "")
+        title = ("[%s] %s" % (gall, subject)) if gall else subject
+        ts = _dc_www_ts(x.get("conv_copy_date"), now)
+        items.append(
+            _item(
+                "dcinside",
+                title,
+                "https://gall.dcinside.com/board/view/?id=dcbest&no=" + no,
+                comments=_num(x.get("total_comment")),
+                views=_num(x.get("hit")),
+                author="",
+                ts=ts,
+                time_rel=_rel_time(ts, now),
+            )
+        )
+    return items
+
+
+def _fetch_dcinside_gall(now):
+    """디시인사이드 실시간 베스트 — 갤러리 목록 HTML(Cloudflare 차단 시 403)."""
     page = _get_html(DC_URL, SITE_TIMEOUT, referer="https://gall.dcinside.com/")
     items = []
     for row in DC_ROW_RE.findall(page):
@@ -471,6 +566,28 @@ def fetch_dcinside(now):
             )
         )
     return items
+
+
+def fetch_dcinside(now):
+    """디시인사이드 실시간 베스트 (로그인 없이 공개).
+
+    1순위 gall.dcinside.com 목록 HTML, 비면/막히면(403 Cloudflare 챌린지) www.dcinside.com JSON.
+    """
+    gall_err = None
+    try:
+        items = _fetch_dcinside_gall(now)
+        if items:
+            return items
+        gall_err = "empty result"
+    except Exception as exc:  # noqa: BLE001 - www 경로로 폴백
+        gall_err = exc
+    try:
+        items = _fetch_dcinside_www(now)
+        if items:
+            return items
+    except Exception as exc:  # noqa: BLE001 - 두 경로 모두 실패 시 원인 병기
+        raise RuntimeError("gall: %s / www: %s" % (_err_text(gall_err), _err_text(exc)))
+    raise RuntimeError("gall: %s / www: empty result" % _err_text(gall_err))
 
 
 PANN_URL = "https://pann.nate.com/talk/ranking"
